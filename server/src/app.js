@@ -3,6 +3,7 @@ import { createAccountService } from './services/account.js';
 import { createFollowService } from './services/follow.js';
 import { createMessageService } from './services/message.js';
 import { createPostService } from './services/post.js';
+import { validateMedia } from './media/validate.js';
 
 export function createApp({ db } = {}) {
   const services = db ? {
@@ -21,6 +22,11 @@ export function createApp({ db } = {}) {
         if (method === 'POST' && path === '/api/messages') return ok(await services.messages.send(body.conversationId, body.senderId, headers['idempotency-key'] || body.clientMessageId, body.body), 201);
         if (method === 'POST' && path === '/api/posts') return ok(await services.posts.create(body.authorId, body.caption, body.mediaIds), 201);
         if (method === 'POST' && path.startsWith('/api/posts/') && path.endsWith('/publish')) return ok(await services.posts.publish(path.split('/')[3]));
+        if (method === 'POST' && (path === '/api/stories' || path === '/api/reels')) {
+          const model = path === '/api/stories' ? 'story' : 'reel';
+          const media = validateMedia(body.media);
+          return ok(await db[model].create({ data: { authorId: body.authorId, mediaId: body.mediaId, ...(model === 'story' ? { expiresAt: new Date(Date.now() + 86_400_000) } : {}), state: 'PROCESSING' } }), 201);
+        }
       } catch (error) {
         return fail(new AppError(400, error.message || 'BAD_REQUEST', `errors.${error.message || 'badRequest'}`));
       }
