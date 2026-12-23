@@ -32,6 +32,8 @@ model Account {
   createdAt     DateTime        @default(now())
   profile       Profile?
   posts         Post[]
+  stories       Story[]
+  reels         Reel[]
   media         Media[]
   sentMessages  Message[]       @relation("sentMessages")
   following     Follow[]        @relation("following")
