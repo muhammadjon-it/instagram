@@ -6,8 +6,10 @@ import { createPostService } from './services/post.js';
 import { validateMedia } from './media/validate.js';
 import { createProfileService } from './services/profile.js';
 import { createLikeService } from './services/like.js';
+import { matchRoute } from './http/router.js';
+import { moduleRoutes } from './modules/index.js';
 
-export function createApp({ db } = {}) {
+export function createApp({ db, routes = moduleRoutes } = {}) {
   const services = db ? {
     accounts: createAccountService(db),
     follows: createFollowService(db),
@@ -17,9 +19,17 @@ export function createApp({ db } = {}) {
     likes: createLikeService(db),
   } : null;
   return {
-    async inject({ method, path, body = {}, headers = {} }) {
+    async inject({ method, path, query = {}, body = {}, headers = {} }) {
       if (method === 'GET' && path === '/health') return { statusCode: 200, body: { ok: true } };
       if (!services) return fail(new AppError(503, 'DB_UNAVAILABLE', 'errors.databaseUnavailable'));
+      const match = matchRoute(routes, method, path);
+      if (match) {
+        try {
+          return await match.route.handler({ db, params: match.params, query, body, headers });
+        } catch (error) {
+          return fail(error instanceof AppError ? error : new AppError(500, 'INTERNAL_ERROR', 'errors.internal'));
+        }
+      }
       try {
         if (method === 'POST' && path === '/api/accounts') return ok(await services.accounts.create(body), 201);
         if (method === 'PATCH' && path.startsWith('/api/accounts/') && path.endsWith('/visibility')) {

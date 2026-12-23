@@ -19,6 +19,7 @@ Source of truth is `workflow.config.json`, not this file.
 - Do not push, merge or change GitHub settings without an explicit "go".
 
 ## Where to find what
+- Folder structure and who owns what: `docs/STRUCTURE.md`.
 - Current state: `PROGRESS.md` and `changes/NNN-*/` (spec.md, plan.md, evidence.md).
 - Client requirements: `tz/TZ.md`, `tz/features.md`, `tz/discovery.md`; raw client input in `tz/inputs/`.
 - Truth about the system: `specs/<capability>.md`. Why something was decided: `docs/adr/`.
