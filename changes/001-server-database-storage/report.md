@@ -15,9 +15,9 @@ change: "001"
 | 001-AC6 | ❌ иҷро нашуда | private storage adapter ва cleanup/retry ҳанӯз нест. |
 | 001-AC7 | ⚠️ қисман | uniqueness, migration ва in-memory idempotency ҳастанд; transaction-и воқеии PostgreSQL ҳанӯз бо DB тасдиқ нашудааст. |
 | 001-AC8 | ⚠️ қисман | account/follow/post/message service boundary ҳаст; publication workflow ва integration persistence ҳанӯз нест. |
-| 001-AC9 | ⚠️ қисман | message service retry-safe key дорад; REST mutation boundary ва WebSocket Direct ҳанӯз нестанд. |
+| 001-AC9 | ⚠️ қисман | message service ва REST contract бо retry-safe key доранд; WebSocket Direct ҳанӯз нест. |
 | 001-AC10 | ⚠️ қисман | health route safe аст; safe logger ва failure-path-и пурра ҳанӯз нест. |
-| 001-AC11 | ❌ иҷро нашуда | error-key contract ва API routes ҳанӯз татбиқ нашудаанд. |
+| 001-AC11 | ✅ исботшуда | `server/tests/api-contract.test.js` барои unknown route code/messageKey/requestId-и устуворро месанҷад. |
 
 ## Вазъи task-ҳо
 
@@ -26,7 +26,7 @@ change: "001"
 - T3 — қисман: permission helper ва account/follow/post/message services ҳастанд; story/reel/media/conversation services ва integration ҳанӯз нестанд.
 - T4 — қисман: media validation ҳаст; storage, signed reads ва optimization нестанд.
 - T5 — қисман: in-memory idempotency ҳаст; DB transaction boundary нест.
-- T6 — иҷро нашуда: REST routes ва WebSocket нест.
+- T6 — қисман: account/follow/message REST routes ва API error contract ҳастанд; WebSocket Direct ва route-ҳои media/publication ҳанӯз нестанд.
 - T7 — иҷро нашуда: integration/e2e coverage нест.
 
 ## Нақшаи идома
