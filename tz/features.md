@@ -28,4 +28,5 @@
 | Notifications | R-121 | 5 |
 | Profile, Follow controls, Settings ва Privacy | R-122, R-123, R-124, R-125, R-127, R-128 | 3 |
 | Direct ва гузариши Public/Private | R-129, R-130 | 3 |
+| Direct, WebRTC ва дороиҳои ройгони Story | R-131, R-132, R-133 | 7 |
 | Business Dashboard | R-126 | 3 |
