@@ -7,9 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum AccountType { PERSONAL BUSINESS }
-enum Visibility { PUBLIC PRIVATE }
-enum PublicationState { PROCESSING PUBLISHED FAILED ARCHIVED }
+enum AccountType {
+  PERSONAL
+  BUSINESS
+}
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+enum PublicationState {
+  PROCESSING
+  PUBLISHED
+  FAILED
+  ARCHIVED
+}
 
 model Account {
   id            String          @id @default(cuid())
