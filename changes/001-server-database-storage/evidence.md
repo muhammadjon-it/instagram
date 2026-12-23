@@ -8,8 +8,8 @@ change: "001"
 ## Evidence
 | AC | Status | Evidence |
 |---|---|---|
-| 001-AC1 | ⚠️ | `schema.test.js`, `services.test.js`, `api-contract.test.js` |
-| 001-AC2 | ✅ | `permissions.test.js` owner/accepted-follower read path |
+| 001-AC1 | ⚠️ | `schema.test.js`, `services.test.js`, `api-contract.test.js`, `profile-api.test.js` |
+| 001-AC2 | ✅ | permissions, follow decision and visibility API tests |
 | 001-AC3 | ✅ | `permissions.test.js`, `direct.test.js` stranger denial |
 | 001-AC4 | ✅ | `media.test.js` MIME/size/duration validation |
 | 001-AC5 | ⚠️ | `queue.test.js` worker success/failure/retry; real codec optimizer remains open |
@@ -23,7 +23,7 @@ change: "001"
 ## Checks
 - [x] typecheck
 - [x] lint
-- [x] tests (`22 passed`)
+- [x] tests (`27 passed`, sequential)
 - [ ] review (gate 4)
 
 ## Not done
