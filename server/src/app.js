@@ -1,11 +1,30 @@
 import { AppError, errorBody } from './http/errors.js';
+import { createAccountService } from './services/account.js';
+import { createFollowService } from './services/follow.js';
+import { createMessageService } from './services/message.js';
 
-export function createApp() {
+export function createApp({ db } = {}) {
+  const services = db ? {
+    accounts: createAccountService(db),
+    follows: createFollowService(db),
+    messages: createMessageService(db),
+  } : null;
   return {
-    async inject({ method, path }) {
+    async inject({ method, path, body = {}, headers = {} }) {
       if (method === 'GET' && path === '/health') return { statusCode: 200, body: { ok: true } };
+      if (!services) return fail(new AppError(503, 'DB_UNAVAILABLE', 'errors.databaseUnavailable'));
+      try {
+        if (method === 'POST' && path === '/api/accounts') return ok(await services.accounts.create(body), 201);
+        if (method === 'POST' && path === '/api/follows') return ok(await services.follows.request(body.followerId, body.followingId, body.privateTarget));
+        if (method === 'POST' && path === '/api/messages') return ok(await services.messages.send(body.conversationId, body.senderId, headers['idempotency-key'] || body.clientMessageId, body.body), 201);
+      } catch (error) {
+        return fail(new AppError(400, error.message || 'BAD_REQUEST', `errors.${error.message || 'badRequest'}`));
+      }
       const error = new AppError(404, 'NOT_FOUND', 'errors.notFound');
-      return { statusCode: error.statusCode, body: errorBody(error) };
+      return fail(error);
     },
   };
 }
+
+function ok(body, statusCode = 200) { return { statusCode, body }; }
+function fail(error) { return { statusCode: error.statusCode, body: errorBody(error) }; }
