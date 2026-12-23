@@ -12,7 +12,7 @@ test('[001-AC1] account service creates account with profile', async () => {
 
 test('[001-AC8] private follow starts pending and public follow accepted', async () => {
   const calls = [];
-  const db = { follow: { upsert: async (args) => (calls.push(args), args.data.create) } };
+  const db = { follow: { upsert: async (args) => (calls.push(args), args.create) } };
   const service = createFollowService(db);
   assert.equal((await service.request('a', 'b', true)).status, 'PENDING');
   assert.equal((await service.request('a', 'c', false)).status, 'ACCEPTED');
