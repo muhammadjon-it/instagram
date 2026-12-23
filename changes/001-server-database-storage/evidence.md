@@ -16,14 +16,14 @@ change: "001"
 | 001-AC6 | ⚠️ | `storage.test.js` private put/get/remove; signed reads remain open |
 | 001-AC7 | ⚠️ | `schema.test.js`, `idempotency.test.js`, `transaction.test.js`; DB transaction not integration-verified |
 | 001-AC8 | ⚠️ | `services.test.js` follow state boundary; publication workflow remains open |
-| 001-AC9 | ⚠️ | `api-contract.test.js`, `direct.test.js`; production WebSocket transport remains open |
+| 001-AC9 | ⚠️ | `api-contract.test.js`, `direct.test.js`, `direct-transport.test.js`; adapter exists, concrete WebSocket server integration remains open |
 | 001-AC10 | ✅ | `health.test.js`, `logger.test.js` |
 | 001-AC11 | ✅ | `api-contract.test.js` stable error contract |
 
 ## Checks
 - [x] typecheck
 - [x] lint
-- [x] tests (`28 passed`, sequential)
+- [x] tests (`29 passed`, sequential)
 - [ ] review (gate 4)
 
 ## Not done
