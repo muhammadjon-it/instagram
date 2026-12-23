@@ -1,70 +1,106 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
 
 enum AccountType { PERSONAL BUSINESS }
 enum Visibility { PUBLIC PRIVATE }
 enum PublicationState { PROCESSING PUBLISHED FAILED ARCHIVED }
 
 model Account {
-  id String @id @default(cuid())
-  username String @unique
-  email String @unique
-  passwordHash String
-  accountType AccountType @default(PERSONAL)
-  visibility Visibility @default(PUBLIC)
-  createdAt DateTime @default(now())
-  profile Profile?
-  posts Post[]
-  media Media[]
-  sentMessages Message[] @relation("sentMessages")
-  following Follow[] @relation("following")
-  followers Follow[] @relation("followers")
+  id            String          @id @default(cuid())
+  username      String          @unique
+  email         String          @unique
+  passwordHash  String
+  accountType   AccountType     @default(PERSONAL)
+  visibility    Visibility      @default(PUBLIC)
+  createdAt     DateTime        @default(now())
+  profile       Profile?
+  posts         Post[]
+  media         Media[]
+  sentMessages  Message[]       @relation("sentMessages")
+  following     Follow[]        @relation("following")
+  followers     Follow[]        @relation("followers")
 }
 
 model Profile {
-  id String @id @default(cuid())
-  accountId String @unique
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  displayName String?
-  bio String?
+  id           String  @id @default(cuid())
+  accountId    String  @unique
+  account      Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  displayName  String?
+  bio          String?
   avatarMediaId String?
-  language String @default("tg")
+  language     String  @default("tg")
 }
 
 model Follow {
-  id String @id @default(cuid())
-  followerId String
+  id          String  @id @default(cuid())
+  followerId  String
   followingId String
-  status String @default("ACCEPTED")
-  follower Account @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
-  following Account @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
+  status      String  @default("ACCEPTED")
+  follower    Account @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  following   Account @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
   @@unique([followerId, followingId])
 }
 
 model Media {
-  id String @id @default(cuid())
-  ownerId String
-  objectKey String @unique
-  mimeType String
-  byteSize BigInt
+  id         String          @id @default(cuid())
+  ownerId    String
+  objectKey  String          @unique
+  mimeType   String
+  byteSize   BigInt
   durationMs Int?
-  state PublicationState @default(PROCESSING)
-  owner Account @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  posts Post[]
+  state      PublicationState @default(PROCESSING)
+  owner      Account         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  posts      Post[]
 }
 
 model Post {
-  id String @id @default(cuid())
-  authorId String
-  caption String?
-  state PublicationState @default(PROCESSING)
-  createdAt DateTime @default(now())
-  author Account @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media Media[]
+  id        String          @id @default(cuid())
+  authorId  String
+  caption   String?
+  state     PublicationState @default(PROCESSING)
+  createdAt DateTime        @default(now())
+  author    Account         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media     Media[]
   @@index([authorId, createdAt])
 }
 
-model Story { id String @id @default(cuid()); authorId String; mediaId String; state PublicationState @default(PROCESSING); expiresAt DateTime; author Account @relation(fields: [authorId], references: [id], onDelete: Cascade) }
-model Reel { id String @id @default(cuid()); authorId String; mediaId String; state PublicationState @default(PROCESSING); author Account @relation(fields: [authorId], references: [id], onDelete: Cascade) }
-model Conversation { id String @id @default(cuid()); createdAt DateTime @default(now()); messages Message[] }
-model Message { id String @id @default(cuid()); conversationId String; senderId String; clientMessageId String; body String?; createdAt DateTime @default(now()); conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade); sender Account @relation("sentMessages", fields: [senderId], references: [id], onDelete: Cascade); @@unique([conversationId, senderId, clientMessageId]) }
+model Story {
+  id        String          @id @default(cuid())
+  authorId  String
+  mediaId   String
+  state     PublicationState @default(PROCESSING)
+  expiresAt DateTime
+  author    Account         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Reel {
+  id       String          @id @default(cuid())
+  authorId String
+  mediaId  String
+  state    PublicationState @default(PROCESSING)
+  author   Account         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id              String       @id @default(cuid())
+  conversationId  String
+  senderId        String
+  clientMessageId String
+  body            String?
+  createdAt       DateTime     @default(now())
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender          Account      @relation("sentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  @@unique([conversationId, senderId, clientMessageId])
+}
