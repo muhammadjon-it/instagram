@@ -59,7 +59,7 @@
 
 ### Authentication
 
-- Login бо username/email ва password.
+- Login бо username ва password.
 - Create Account бо email, username, password ва email verification.
 - Forgot Password.
 - 2FA бо Email ё Google Authenticator.
