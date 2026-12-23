@@ -25,22 +25,24 @@ enum PublicationState {
 }
 
 model Account {
-  id           String      @id @default(cuid())
-  username     String      @unique
-  email        String      @unique
-  passwordHash String
-  accountType  AccountType @default(PERSONAL)
-  visibility   Visibility  @default(PUBLIC)
-  createdAt    DateTime    @default(now())
-  profile      Profile?
-  posts        Post[]
-  likes        Like[]
-  stories      Story[]
-  reels        Reel[]
-  media        Media[]
-  sentMessages Message[]   @relation("sentMessages")
-  following    Follow[]    @relation("following")
-  followers    Follow[]    @relation("followers")
+  id                 String                    @id @default(cuid())
+  username           String                    @unique
+  email              String                    @unique
+  passwordHash       String
+  accountType        AccountType               @default(PERSONAL)
+  visibility         Visibility                @default(PUBLIC)
+  createdAt          DateTime                  @default(now())
+  profile            Profile?
+  posts              Post[]
+  likes              Like[]
+  stories            Story[]
+  reels              Reel[]
+  media              Media[]
+  sentMessages       Message[]                 @relation("sentMessages")
+  following          Follow[]                  @relation("following")
+  followers          Follow[]                  @relation("followers")
+  participations     ConversationParticipant[]
+  idempotencyRecords IdempotencyRecord[]
 }
 
 model Profile {
@@ -65,15 +67,31 @@ model Follow {
 }
 
 model Media {
-  id         String           @id @default(cuid())
-  ownerId    String
-  objectKey  String           @unique
-  mimeType   String
-  byteSize   BigInt
-  durationMs Int?
-  state      PublicationState @default(PROCESSING)
-  owner      Account          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  posts      Post[]
+  id              String           @id @default(cuid())
+  ownerId         String
+  kind            String
+  // objectKey пайдо мешавад, вақте файли аслӣ аз санҷиш гузашт ва нигоҳ дошта шуд
+  objectKey       String?          @unique
+  mimeType        String
+  byteSize        BigInt
+  durationMs      Int?
+  // Нусхаи хурдтар барои намоиш. Агар он хурдтар нашавад, холӣ мемонад ва асл намоиш дода мешавад
+  displayKey      String?          @unique
+  displayMimeType String?
+  displayByteSize BigInt?
+  width           Int?
+  height          Int?
+  failureCode     String?
+  queuedAt        DateTime?
+  createdAt       DateTime         @default(now())
+  state           PublicationState @default(PROCESSING)
+  owner           Account          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  posts           Post[]
+  stories         Story[]
+  reels           Reel[]
+
+  @@index([ownerId])
+  @@index([state, queuedAt])
 }
 
 model Post {
@@ -105,22 +123,44 @@ model Story {
   authorId  String
   mediaId   String
   state     PublicationState @default(PROCESSING)
+  createdAt DateTime         @default(now())
   expiresAt DateTime
+  media     Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId, expiresAt])
+  @@index([mediaId])
 }
 
 model Reel {
-  id       String           @id @default(cuid())
-  authorId String
-  mediaId  String
-  state    PublicationState @default(PROCESSING)
-  author   Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  id        String           @id @default(cuid())
+  authorId  String
+  mediaId   String
+  state     PublicationState @default(PROCESSING)
+  createdAt DateTime         @default(now())
+  media     Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId, createdAt])
+  @@index([mediaId])
 }
 
 model Conversation {
-  id        String    @id @default(cuid())
-  createdAt DateTime  @default(now())
-  messages  Message[]
+  id           String                    @id @default(cuid())
+  createdAt    DateTime                  @default(now())
+  messages     Message[]
+  participants ConversationParticipant[]
+}
+
+model ConversationParticipant {
+  conversationId String
+  accountId      String
+  joinedAt       DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  account        Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, accountId])
+  @@index([accountId])
 }
 
 model Message {
@@ -134,4 +174,19 @@ model Message {
   sender          Account      @relation("sentMessages", fields: [senderId], references: [id], onDelete: Cascade)
 
   @@unique([conversationId, senderId, clientMessageId])
+  @@index([conversationId, createdAt])
+}
+
+// Ҷавоби дархостҳои бо калиди Idempotency-Key иҷрошуда
+model IdempotencyRecord {
+  accountId   String
+  key         String
+  fingerprint String
+  statusCode  Int
+  body        Json
+  createdAt   DateTime @default(now())
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, key])
+  @@index([createdAt])
 }

@@ -1,0 +1,72 @@
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { PrismaClient } from '@prisma/client';
+import ffmpeg from '@ffmpeg-installer/ffmpeg';
+import { createStack } from '../../src/index.js';
+
+const run = promisify(execFile);
+
+// Санҷишҳо ҳеҷ гоҳ ба базаи корӣ даст намерасонанд: номи база ҳамеша бо _test тамом мешавад.
+export function testDatabaseUrl() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL лозим аст: .env-ро мувофиқи docs/database-setup.md созед');
+  const url = new URL(process.env.DATABASE_URL);
+  if (!url.pathname.endsWith('_test')) url.pathname += '_test';
+  return url.href;
+}
+
+export async function openTestDb() {
+  const url = testDatabaseUrl();
+  await run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { env: { ...process.env, DATABASE_URL: url } });
+  const db = new PrismaClient({ datasources: { db: { url } } });
+  await db.$executeRawUnsafe('TRUNCATE "Account", "Conversation" CASCADE');
+  return db;
+}
+
+// Дар санҷишҳо сарлавҳаи x-test-user ҷойи сессияи 002-ро мегирад.
+export const testAuth = async (headers) => headers['x-test-user'] ?? null;
+
+export async function startStack(options = {}) {
+  const db = options.db ?? await openTestDb();
+  const root = options.root ?? await mkdtemp(path.join(os.tmpdir(), 'instagram-it-'));
+  const logs = [];
+  const stack = createStack({ authenticate: testAuth, write: (line) => logs.push(line), ...options, db, config: { mediaRoot: root } });
+  await new Promise((resolve) => stack.server.listen(0, '127.0.0.1', resolve));
+  const { port } = stack.server.address();
+  const base = `http://127.0.0.1:${port}`;
+  return {
+    ...stack, db, root, logs, base, port,
+    async call(user, method, url, body, headers = {}) {
+      const res = await fetch(base + url, {
+        method,
+        headers: { ...(user ? { 'x-test-user': user } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: res.status, body: await res.json() };
+    },
+    async upload(user, kind, mimeType, bytes, durationMs) {
+      const init = await this.call(user, 'POST', '/api/uploads/init', { kind, mimeType, byteSize: bytes.length, durationMs });
+      if (init.status !== 201) return init;
+      const { id } = init.body;
+      const put = await fetch(`${base}/api/uploads/${id}/content`, { method: 'PUT', headers: { 'x-test-user': user }, body: bytes });
+      if (put.status !== 200) return { status: put.status, body: await put.json(), id };
+      return { ...(await this.call(user, 'POST', `/api/uploads/${id}/complete`)), id };
+    },
+    async close({ keep = false } = {}) {
+      await stack.close();
+      if (!keep) { await db.$disconnect(); await rm(root, { recursive: true, force: true }); }
+    },
+  };
+}
+
+export const makeAccount = (db, username, visibility = 'PUBLIC') => db.account.create({
+  data: { username, email: `${username}@example.test`, passwordHash: 'HASH-SECRET', visibility, profile: { create: {} } },
+});
+
+export async function makeVideo(dir, name, args) {
+  const file = path.join(dir, name);
+  await run(ffmpeg.path, ['-y', '-v', 'error', ...args, file]);
+  return file;
+}
