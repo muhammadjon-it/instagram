@@ -27,4 +27,5 @@
 | Create, Stories ва Highlights | R-117, R-118, R-119, R-120 | 5 |
 | Notifications | R-121 | 5 |
 | Profile, Follow controls, Settings ва Privacy | R-122, R-123, R-124, R-125, R-127, R-128 | 3 |
+| Direct ва гузариши Public/Private | R-129, R-130 | 3 |
 | Business Dashboard | R-126 | 3 |
