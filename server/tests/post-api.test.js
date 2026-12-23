@@ -4,6 +4,7 @@ import { createApp } from '../src/app.js';
 
 test('[001-AC8] post API creates and publishes through service boundary', async () => {
   const db = {
+    $transaction: async (work) => work(db),
     post: {
       create: async ({ data }) => ({ id: 'p1', ...data }),
       update: async ({ data }) => ({ id: 'p1', ...data }),
