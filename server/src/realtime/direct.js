@@ -17,3 +17,19 @@ export function createDirectHub({ conversationMembers, onMessage }) {
     },
   };
 }
+
+export function attachDirectTransport(server, hub, authenticate) {
+  server.on('connection', (socket, request) => {
+    const userId = authenticate(request);
+    if (!userId) return socket.close?.(1008, 'unauthorized');
+    const disconnect = hub.connect({ userId, send: (event) => socket.send(JSON.stringify(event)) });
+    socket.on('message', async (raw) => {
+      try {
+        const payload = JSON.parse(raw.toString());
+        await hub.receive({ userId, ...payload });
+      } catch { socket.close?.(1008, 'invalid message'); }
+    });
+    socket.on('close', disconnect);
+  });
+  return server;
+}
