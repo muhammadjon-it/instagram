@@ -4,6 +4,7 @@ import { createFollowService } from './services/follow.js';
 import { createMessageService } from './services/message.js';
 import { createPostService } from './services/post.js';
 import { validateMedia } from './media/validate.js';
+import { createProfileService } from './services/profile.js';
 
 export function createApp({ db } = {}) {
   const services = db ? {
@@ -11,6 +12,7 @@ export function createApp({ db } = {}) {
     follows: createFollowService(db),
     messages: createMessageService(db),
     posts: createPostService(db),
+    profiles: createProfileService(db),
   } : null;
   return {
     async inject({ method, path, body = {}, headers = {} }) {
@@ -23,6 +25,7 @@ export function createApp({ db } = {}) {
           const id = path.split('/')[3];
           return ok(await db.account.update({ where: { id }, data: { visibility: body.visibility } }));
         }
+        if (method === 'PATCH' && path.startsWith('/api/profiles/')) return ok(await services.profiles.update(path.split('/')[3], body));
         if (method === 'POST' && path === '/api/follows') return ok(await services.follows.request(body.followerId, body.followingId, body.privateTarget));
         if (method === 'PATCH' && path === '/api/follows/decision') return ok(await services.follows.decide(body.followerId, body.followingId, body.accepted === true));
         if (method === 'POST' && path === '/api/messages') return ok(await services.messages.send(body.conversationId, body.senderId, headers['idempotency-key'] || body.clientMessageId, body.body), 201);
