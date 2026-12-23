@@ -29,6 +29,11 @@ export function createApp({ db } = {}) {
         if (method === 'POST' && path === '/api/follows') return ok(await services.follows.request(body.followerId, body.followingId, body.privateTarget));
         if (method === 'PATCH' && path === '/api/follows/decision') return ok(await services.follows.decide(body.followerId, body.followingId, body.accepted === true));
         if (method === 'POST' && path === '/api/messages') return ok(await services.messages.send(body.conversationId, body.senderId, headers['idempotency-key'] || body.clientMessageId, body.body), 201);
+        if (method === 'POST' && path === '/api/media') {
+          const media = validateMedia(body.media);
+          if (!media.ok) throw new Error(media.code);
+          return ok(await db.media.create({ data: { ownerId: body.ownerId, objectKey: body.objectKey, mimeType: body.media.mimeType, byteSize: body.media.byteSize, durationMs: body.media.durationMs, state: 'PROCESSING' } }), 201);
+        }
         if (method === 'POST' && path === '/api/posts') return ok(await services.posts.create(body.authorId, body.caption, body.mediaIds), 201);
         if (method === 'POST' && path.startsWith('/api/posts/') && path.endsWith('/publish')) return ok(await services.posts.publish(path.split('/')[3]));
         if (method === 'POST' && (path === '/api/stories' || path === '/api/reels')) {
