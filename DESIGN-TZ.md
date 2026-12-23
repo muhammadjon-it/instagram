@@ -1,0 +1,184 @@
+# Design TZ — Instagram-like Social Web App
+
+## 1. Мақсад
+
+Сохтани клони таълимии Instagram барои имтиҳон. Интерфейс бояд то ҳадди имкон ба Instagram монанд бошад: layout, рангҳо, ҷойгиршавии менюҳо, тугмаҳо, card-ҳо ва рафтори экранҳо мисли Instagram. Ин лоиҳа барои омӯзиш ва имтиҳон аст, на барои нашри тиҷоратӣ.
+
+Ин ҳуҷҷат барои AI design/code generator навишта шудааст. Ҳамаи экранҳо бояд бо маълумоти demo, ҳолатҳои loading, empty, error, no permission ва offline сохта шаванд.
+
+## 2. Забони визуалӣ
+
+- Услуб: Instagram Web/App clone, minimal, mobile-first, content-first.
+- Заминаи Light: `#FFFFFF`, сатҳи дуюм `#FAFAFA`, border `#DBDBDB`.
+- Матни асосӣ: `#111111`, матни дуюм `#737373`.
+- Ранги primary: gradient-и Instagram аз `#833AB4` ба `#E1306C`, `#FD1D1D` ва `#FCAF45`.
+- Success: `#16A34A`, danger: `#DC2626`, warning: `#D97706`.
+- Radius: card `16px`, button `10px`, avatar `999px`.
+- Соя: хеле нарм, бе card-ҳои вазнини 3D.
+- Font: Inter ё системаи `ui-sans-serif`.
+- Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px, бо tooltip дар веб.
+- Dark mode: background `#0B0B0F`, surface `#15151B`, border `#2A2A33`, text `#F5F5F5`.
+
+## 3. Layout-и умумӣ
+
+### Desktop, аз 1200px
+
+- Sidebar-и собити чап `240px`.
+- Content-и марказӣ max-width `680px`.
+- Панели рости `300px` бо profile ва suggestions.
+- Header-и content sticky.
+- Grid-и Explore ва Profile бо 3 сутун.
+
+### Tablet, 768–1199px
+
+- Sidebar `72px` бо иконкаҳо.
+- Панели рост пинҳон.
+- Content max-width `680px`.
+
+### Mobile, 360–767px
+
+- Sidebar ба bottom navigation мегузарад.
+- Header compact.
+- Content full width.
+- Stories horizontal scroll.
+- Comments, Share ва Filters ҳамчун bottom sheet.
+- Ҳамаи target-ҳои touch ҳадди ақал `44px`.
+
+## 4. Ранг ва компонентҳо
+
+- Primary button gradient, матни сафед.
+- Secondary button transparent бо border.
+- Danger button сурх танҳо барои Delete/Block/Report.
+- Input height `44px`, focus ring бо primary.
+- Skeleton бо gradient-и нарм.
+- Toast барои success/error.
+- Modal дар desktop centered, дар mobile bottom sheet.
+- Confirm dialog барои Delete, Unsend, Logout all devices ва Delete Account.
+
+## 5. Саҳифаҳо
+
+### Authentication
+
+- Login бо username/email ва password.
+- Create Account бо email, username, password ва email verification.
+- Forgot Password.
+- 2FA бо Email ё Google Authenticator.
+- Backup Codes.
+- Desktop split layout бо visual panel, mobile single column.
+
+### Home Feed
+
+- Sidebar: Home, Search, Explore, Reels, Messages, Notifications, Create, Profile, More.
+- Story rail дар боло.
+- Post card бо avatar, username, timestamp, media, Like, Comment, Repost, Share, Save.
+- Carousel то 20 файл бо counter ва dots.
+- Tabs: For You, Following, Favorites.
+- Infinite scroll, skeleton, retry ва empty state.
+
+### Search
+
+- Search overlay/panel бо debounce.
+- Tabs: Top, Accounts, Posts, Reels, Tags, Places, Audio.
+- Recent searches, Clear all ва no results.
+
+### Explore
+
+- Responsive masonry/grid.
+- Hover overlay бо likes/comments.
+- Filter chips ва category tabs.
+- Post modal бо Next/Previous.
+- For You, Trending ва Reels.
+
+### Reels
+
+- Fullscreen vertical video.
+- Right action rail: Like, Comment, Repost, Share, Save.
+- Bottom metadata: avatar, Follow, caption, audio.
+- Tabs: For You, Following, Friends.
+- Keyboard controls desktop ва swipe controls mobile.
+
+### Direct
+
+- Chat list бо unread badge.
+- Conversation panel.
+- Message bubble, reply preview, emoji reaction, edit, unsend.
+- Image/video/voice message preview.
+- Message Requests.
+- Group Chat.
+- Audio/Video Call screen бо permission state.
+
+### Stories
+
+- Story viewer fullscreen бо progress bars.
+- Next/Previous, pause, mute, reply ва like.
+- Close Friends бо green indicator.
+- Archive ва Highlights.
+- Poll, Questions, Slider, Link ва Stickers.
+
+### Profile
+
+- Header бо avatar, username, bio, links ва buttons.
+- Stats: posts, followers, following.
+- Tabs: Posts, Reels, Saved, Tagged.
+- Edit Profile, Share Profile, QR.
+- Private profile locked state.
+- Business dashboard entry.
+
+### Notifications
+
+- Tabs All, Following ва Requests.
+- Notification rows бо avatar, message, timestamp ва action.
+- Read/unread state.
+- Mark all as read.
+
+### Settings
+
+- Account, Privacy, Security, Notifications, Language, Appearance, Content Preferences.
+- Language selector: тоҷикӣ, русӣ, English.
+- Light/Dark/System.
+- Login Activity, 2FA, Backup Codes, Blocked Accounts.
+- Deactivate/Delete account.
+
+## 6. UX-и муҳим
+
+- Like фавран optimistic мешавад ва ҳангоми хатои сервер rollback мешавад.
+- Follow ҳолатҳои Follow, Requested ва Following дорад.
+- Private content пеш аз render permission мегирад.
+- Пайванди share иҷозаи нав намедиҳад.
+- Offline banner дар боло нишон дода мешавад.
+- Ҳангоми loading layout ҷаҳиш намекунад.
+- Ҳар form validation message-и равшан дорад.
+- Keyboard navigation ва visible focus ҳатмӣ аст.
+- Ҳамаи матнҳо аз translation dictionary меоянд.
+
+## 7. Accessibility
+
+- Контраст WCAG AA.
+- Alt text барои тасвирҳо.
+- Label барои ҳар input.
+- `aria-label` барои icon button.
+- Escape барои бастани modal.
+- Focus trap дар dialog.
+- Reduced motion дастгирӣ мешавад.
+
+## 8. AI generator rules
+
+- Аввал design system ва component library-и монанди Instagram соз.
+- Баъд layout-и desktop, tablet ва mobile-ро соз.
+- Ҳамаи экранҳоро бо route-ҳои воқеӣ ва state-и demo пайваст кун.
+- Component-ҳои такрориро дубора нанавис.
+- Саҳифаҳои incomplete, placeholder-и холӣ ё тугмаҳои бе амал насоз.
+- Барои ҳар экран loading, empty, error, permission denied ва offline state илова кун.
+- Барои ин имтиҳони дохилӣ layout, logo placement, рангҳо, spacing ва icon behavior-ро ба Instagram наздиктарин соз.
+- Номи лоиҳа дар муҳити имтиҳонӣ Instagram мемонад. Дар production ин бренд бе иҷозат истифода намешавад.
+
+## 9. Deliverables
+
+- Design tokens.
+- Responsive component library.
+- Ҳамаи саҳифаҳои номбаршуда.
+- Light ва Dark mode.
+- Се забон.
+- Keyboard/accessibility states.
+- Prototype-и кликабел.
+- Screenshot барои desktop `1440x900`, tablet `1024x768` ва mobile `390x844`.

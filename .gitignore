@@ -1,0 +1,7 @@
+.workflow/local/
+node_modules/
+dist/
+.env
+.env.*
+test-results/
+playwright-report/
