@@ -18,6 +18,11 @@ export function createApp({ db } = {}) {
       if (!services) return fail(new AppError(503, 'DB_UNAVAILABLE', 'errors.databaseUnavailable'));
       try {
         if (method === 'POST' && path === '/api/accounts') return ok(await services.accounts.create(body), 201);
+        if (method === 'PATCH' && path.startsWith('/api/accounts/') && path.endsWith('/visibility')) {
+          if (!['PUBLIC', 'PRIVATE'].includes(body.visibility)) throw new Error('INVALID_VISIBILITY');
+          const id = path.split('/')[3];
+          return ok(await db.account.update({ where: { id }, data: { visibility: body.visibility } }));
+        }
         if (method === 'POST' && path === '/api/follows') return ok(await services.follows.request(body.followerId, body.followingId, body.privateTarget));
         if (method === 'POST' && path === '/api/messages') return ok(await services.messages.send(body.conversationId, body.senderId, headers['idempotency-key'] || body.clientMessageId, body.body), 201);
         if (method === 'POST' && path === '/api/posts') return ok(await services.posts.create(body.authorId, body.caption, body.mediaIds), 201);
