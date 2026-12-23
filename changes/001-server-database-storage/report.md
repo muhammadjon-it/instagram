@@ -35,5 +35,5 @@ change: "001"
 
 ## Номуайянӣ
 
-- Prisma migration то пайвастшавӣ ба PostgreSQL иҷро ва тасдиқ нашудааст.
+- Prisma CLI дар workspace насб нест (`PRISMA_CLI_MISSING`), бинобар ин migration то пайвастшавӣ ба PostgreSQL иҷро ва тасдиқ нашудааст.
 - Ҳоло media танҳо metadata validation аст, binary storage ё transcoding надорад.
