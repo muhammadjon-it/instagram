@@ -17,7 +17,7 @@ change: "001"
 | 001-AC8 | ⚠️ қисман | account/follow/post/message service ва publication state transitions ҳастанд; integration persistence ҳанӯз нест. |
 | 001-AC9 | ⚠️ қисман | message service, REST contract ва authorized Direct hub бо deduplication ҳастанд; production WebSocket transport ҳанӯз нест. |
 | 001-AC10 | ✅ исботшуда | health route ва credential-safe logger бо тестҳои `[001-AC10]` тасдиқ шудаанд. |
-| 001-AC11 | ✅ исботшуда | `server/tests/api-contract.test.js` барои unknown route code/messageKey/requestId-и устуворро месанҷад. |
+| 001-AC11 | ✅ исботшуда | `server/tests/api-contract.test.js` unknown-route contract ва `server/src/index.js` HTTP JSON entrypoint-ро месанҷад. |
 
 ## Вазъи task-ҳо
 
@@ -26,7 +26,7 @@ change: "001"
 - T3 — қисман: permission helper ва account/follow/post/message services ҳастанд; story/reel/media/conversation services ва integration ҳанӯз нестанд.
 - T4 — қисман: media validation, private storage/cleanup, signed reads ва retry-capable worker ҳаст; production object-store/codec integration нест.
 - T5 — қисман: in-memory idempotency ҳаст; DB transaction boundary нест.
-- T6 — қисман: account/follow/message REST routes ва API error contract ҳастанд; WebSocket Direct ва route-ҳои media/publication ҳанӯз нестанд.
+- T6 — қисман: account/follow/message/post/story/reel REST routes ва HTTP error contract ҳастанд; production WebSocket transport ҳанӯз нест.
 - T7 — иҷро нашуда: integration/e2e coverage нест.
 
 ## Нақшаи идома
