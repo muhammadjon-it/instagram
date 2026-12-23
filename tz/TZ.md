@@ -1,6 +1,6 @@
 ---
-status: draft
-version: 0.13
+status: approved
+version: 1.0
 ---
 
 # Супориши техникӣ — Instagram
