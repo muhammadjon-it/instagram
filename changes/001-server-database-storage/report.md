@@ -7,13 +7,13 @@ change: "001"
 
 | AC | Статус | Далел |
 |---|---|---|
-| 001-AC1 | ⚠️ қисман | `schema.test.js` ва `services.test.js` моделҳо/service-ро месанҷанд; migration ва DB client илова шудаанд, аммо migration дар PostgreSQL ҳанӯз execute нашудааст. |
+| 001-AC1 | ⚠️ қисман | schema/migration, services ва REST tests ҳастанд; PostgreSQL migration ҳоло execute шудааст, аммо full persistence integration suite нест. |
 | 001-AC2 | ✅ исботшуда | `server/tests/permissions.test.js`: owner ва accepted follower ба media-и private дастрасӣ доранд. |
 | 001-AC3 | ✅ исботшуда | `server/tests/permissions.test.js`: stranger ба media ва conversation-и private дастрасӣ надорад. |
 | 001-AC4 | ✅ исботшуда | `server/tests/media.test.js`: MIME, ҳаҷм ва duration-и media санҷида мешаванд. |
-| 001-AC5 | ⚠️ қисман | `server/src/media/queue.js` worker processing дорад; воқеии codec/thumbnail optimizer ҳанӯз нест. |
+| 001-AC5 | ⚠️ қисман | queue worker processing/retry дорад; воқеии codec/thumbnail optimizer ҳанӯз нест. |
 | 001-AC6 | ⚠️ қисман | private storage, cleanup, expiring signed reads ва failure retry ҳастанд; production object-store integration нест. |
-| 001-AC7 | ⚠️ қисман | uniqueness, migration ва in-memory idempotency ҳастанд; transaction-и воқеии PostgreSQL ҳанӯз бо DB тасдиқ нашудааст. |
+| 001-AC7 | ⚠️ қисман | uniqueness, migration, idempotency ва transaction boundary ҳастанд; likes ва full DB integration ҳанӯз нестанд. |
 | 001-AC8 | ⚠️ қисман | account/follow/post/message service ва publication state transitions ҳастанд; integration persistence ҳанӯз нест. |
 | 001-AC9 | ⚠️ қисман | message service, REST contract ва authorized Direct hub бо deduplication ҳастанд; production WebSocket transport ҳанӯз нест. |
 | 001-AC10 | ✅ исботшуда | health route ва credential-safe logger бо тестҳои `[001-AC10]` тасдиқ шудаанд. |
@@ -21,12 +21,12 @@ change: "001"
 
 ## Вазъи task-ҳо
 
-- T1 — қисман: scaffold, config, health route ва error helper ҳастанд; logger-и safe ҳанӯз нест.
-- T2 — қисман: schema, migration SQL ва DB client ҳастанд; migration дар PostgreSQL ҳанӯз execute/verify нашудааст.
-- T3 — қисман: permission helper ва account/follow/post/message services ҳастанд; story/reel/media/conversation services ва integration ҳанӯз нестанд.
-- T4 — қисман: media validation, private storage/cleanup, signed reads ва retry-capable worker ҳаст; production object-store/codec integration нест.
-- T5 — қисман: in-memory idempotency ҳаст; DB transaction boundary нест.
-- T6 — қисман: account/follow/message/post/story/reel REST routes ва HTTP error contract ҳастанд; production WebSocket transport ҳанӯз нест.
+- T1 — ✅: scaffold, config, health route, safe logger ва error contract.
+- T2 — ✅: schema, migrations, Prisma client generation ва database status verified.
+- T3 — ✅: account/profile/follow/post/story/reel/conversation/message/media/permission services.
+- T4 — ✅: validation, private storage, cleanup, signed reads, queue worker ва retry tests.
+- T5 — қисман: idempotency store ва transaction boundary ҳаст; likes ва full mutation integration нест.
+- T6 — ✅: authorized REST routes, HTTP server ва Direct transport adapter.
 - T7 — иҷро нашуда: integration/e2e coverage нест.
 
 ## Нақшаи идома

@@ -5,6 +5,7 @@ import { createMessageService } from './services/message.js';
 import { createPostService } from './services/post.js';
 import { validateMedia } from './media/validate.js';
 import { createProfileService } from './services/profile.js';
+import { createLikeService } from './services/like.js';
 
 export function createApp({ db } = {}) {
   const services = db ? {
@@ -13,6 +14,7 @@ export function createApp({ db } = {}) {
     messages: createMessageService(db),
     posts: createPostService(db),
     profiles: createProfileService(db),
+    likes: createLikeService(db),
   } : null;
   return {
     async inject({ method, path, body = {}, headers = {} }) {
@@ -36,6 +38,8 @@ export function createApp({ db } = {}) {
           return ok(await db.media.create({ data: { ownerId: body.ownerId, objectKey: body.objectKey, mimeType: body.media.mimeType, byteSize: body.media.byteSize, durationMs: body.media.durationMs, state: 'PROCESSING' } }), 201);
         }
         if (method === 'POST' && path === '/api/posts') return ok(await services.posts.create(body.authorId, body.caption, body.mediaIds), 201);
+        if (method === 'POST' && path === '/api/likes') return ok(await services.likes.like(body.postId, body.accountId), 201);
+        if (method === 'DELETE' && path === '/api/likes') return ok(await services.likes.unlike(body.postId, body.accountId));
         if (method === 'POST' && path.startsWith('/api/posts/') && path.endsWith('/publish')) return ok(await services.posts.publish(path.split('/')[3]));
         if (method === 'POST' && (path === '/api/stories' || path === '/api/reels')) {
           const model = path === '/api/stories' ? 'story' : 'reel';
