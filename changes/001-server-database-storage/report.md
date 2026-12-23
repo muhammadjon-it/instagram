@@ -12,10 +12,10 @@ change: "001"
 | 001-AC3 | ✅ исботшуда | `server/tests/permissions.test.js`: stranger ба media ва conversation-и private дастрасӣ надорад. |
 | 001-AC4 | ✅ исботшуда | `server/tests/media.test.js`: MIME, ҳаҷм ва duration-и media санҷида мешаванд. |
 | 001-AC5 | ❌ иҷро нашуда | optimization queue/worker ҳанӯз сохта нашудааст. |
-| 001-AC6 | ❌ иҷро нашуда | private storage adapter ва cleanup/retry ҳанӯз нест. |
+| 001-AC6 | ⚠️ қисман | `server/src/media/storage.js` private local adapter ва cleanup дорад; signed reads/retry workflow ҳанӯз нест. |
 | 001-AC7 | ⚠️ қисман | uniqueness, migration ва in-memory idempotency ҳастанд; transaction-и воқеии PostgreSQL ҳанӯз бо DB тасдиқ нашудааст. |
 | 001-AC8 | ⚠️ қисман | account/follow/post/message service boundary ҳаст; publication workflow ва integration persistence ҳанӯз нест. |
-| 001-AC9 | ⚠️ қисман | message service ва REST contract бо retry-safe key доранд; WebSocket Direct ҳанӯз нест. |
+| 001-AC9 | ⚠️ қисман | message service, REST contract ва authorized Direct hub бо deduplication ҳастанд; production WebSocket transport ҳанӯз нест. |
 | 001-AC10 | ⚠️ қисман | health route safe аст; safe logger ва failure-path-и пурра ҳанӯз нест. |
 | 001-AC11 | ✅ исботшуда | `server/tests/api-contract.test.js` барои unknown route code/messageKey/requestId-и устуворро месанҷад. |
 
@@ -24,7 +24,7 @@ change: "001"
 - T1 — қисман: scaffold, config, health route ва error helper ҳастанд; logger-и safe ҳанӯз нест.
 - T2 — қисман: schema, migration SQL ва DB client ҳастанд; migration дар PostgreSQL ҳанӯз execute/verify нашудааст.
 - T3 — қисман: permission helper ва account/follow/post/message services ҳастанд; story/reel/media/conversation services ва integration ҳанӯз нестанд.
-- T4 — қисман: media validation ҳаст; storage, signed reads ва optimization нестанд.
+- T4 — қисман: media validation ва private local storage/cleanup ҳаст; signed reads ва optimization нестанд.
 - T5 — қисман: in-memory idempotency ҳаст; DB transaction boundary нест.
 - T6 — қисман: account/follow/message REST routes ва API error contract ҳастанд; WebSocket Direct ва route-ҳои media/publication ҳанӯз нестанд.
 - T7 — иҷро нашуда: integration/e2e coverage нест.
