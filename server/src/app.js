@@ -25,6 +25,7 @@ export function createApp({ db } = {}) {
         if (method === 'POST' && (path === '/api/stories' || path === '/api/reels')) {
           const model = path === '/api/stories' ? 'story' : 'reel';
           const media = validateMedia(body.media);
+          if (!media.ok) throw new Error(media.code);
           return ok(await db[model].create({ data: { authorId: body.authorId, mediaId: body.mediaId, ...(model === 'story' ? { expiresAt: new Date(Date.now() + 86_400_000) } : {}), state: 'PROCESSING' } }), 201);
         }
       } catch (error) {
