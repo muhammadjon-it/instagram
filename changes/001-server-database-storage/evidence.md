@@ -23,11 +23,11 @@ change: "001"
 ## Checks
 - [x] typecheck
 - [x] lint
-- [x] tests (`32 passed`, sequential)
+- [x] tests (`33 passed`, sequential)
 - [ ] review (gate 4)
 
 ## Not done
-- Optimization queue, signed reads, production WebSocket transport, and DB integration remain open.
+- Likes, full integration/e2e coverage, production codec/object-store integration remain open.
 
 ## Unsure about
-- PostgreSQL migration has not been run against a live database in this workspace.
+- PostgreSQL migration status is verified as up to date; full persistence integration coverage is still open.
