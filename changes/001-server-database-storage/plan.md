@@ -33,8 +33,8 @@ Create `server/`, `server/src/db/`, `server/src/http/`, `server/src/auth/`, `ser
 
 ## Tasks
 
-- [x] T1 — Scaffold the server package, test runner, environment validation, health route, and safe logger · AC: 001-AC10, 001-AC11 · files: package.json, server/src/app.ts, server/src/config.ts, server/src/http/errors.ts, server/tests/health.test.ts
-- [x] T2 — Define Prisma schema, indexes, uniqueness constraints, publication states, and initial migration · AC: 001-AC1, 001-AC7, 001-AC8 · files: prisma/schema.prisma, prisma/migrations/, server/src/db/client.ts
+- [ ] T1 — Scaffold the server package, test runner, environment validation, health route, and safe logger · AC: 001-AC10, 001-AC11 · files: package.json, server/src/app.ts, server/src/config.ts, server/src/http/errors.ts, server/tests/health.test.ts
+- [ ] T2 — Define Prisma schema, indexes, uniqueness constraints, publication states, and initial migration · AC: 001-AC1, 001-AC7, 001-AC8 · files: prisma/schema.prisma, prisma/migrations/, server/src/db/client.ts
 - [ ] T3 — Implement account, profile, follow, post, story, reel, conversation, message, media and permission services · AC: 001-AC1, 001-AC2, 001-AC3, 001-AC8 · files: server/src/services/, server/src/auth/permissions.ts, server/tests/permissions.test.ts
 - [ ] T4 — Implement media intake, validation, private storage adapter, signed reads, optimization queue, and failure cleanup · AC: 001-AC4, 001-AC5, 001-AC6, 001-AC10 · files: server/src/media/, server/tests/media.test.ts, .env.example
 - [ ] T5 — Implement idempotent mutation middleware and transaction boundaries for follows, likes, uploads, publications, and messages · AC: 001-AC7, 001-AC8, 001-AC9 · files: server/src/http/idempotency.ts, server/src/services/, server/tests/idempotency.test.ts
