@@ -19,11 +19,11 @@ before(async () => {
 after(() => s?.close());
 
 const publish = async (user, caption = "салом") => {
-  const up = await s.upload(user, "post-image", "image/jpeg", image);
-  assert.equal(up.status, 202);
+  const up = await s.put(user, "post-image", "image/jpeg", image);
+  assert.equal(up.status, 200);
   const post = await s.call(user, "POST", "/api/posts", {
     caption,
-    mediaIds: [up.id],
+    media: [{ id: up.id }],
   });
   assert.equal(post.status, 201);
   await s.pipeline.idle();
@@ -209,13 +209,18 @@ test("[001-AC3] a stranger cannot read a conversation or send to it", async () =
 });
 
 test("[001-AC7] concurrent requests with one key run once and answer the same", async () => {
-  const { mediaId } = await publish(ali.id);
+  const { id: mediaId } = await s.put(
+    ali.id,
+    "post-image",
+    "image/jpeg",
+    image,
+  );
   const send = () =>
     s.call(
       ali.id,
       "POST",
       "/api/posts",
-      { caption: "як бор", mediaIds: [mediaId] },
+      { caption: "як бор", media: [{ id: mediaId }] },
       { "idempotency-key": "post-1" },
     );
   const all = await Promise.all(Array.from({ length: 8 }, send));
@@ -226,7 +231,7 @@ test("[001-AC7] concurrent requests with one key run once and answer the same", 
     ali.id,
     "POST",
     "/api/posts",
-    { caption: "дигар", mediaIds: [mediaId] },
+    { caption: "дигар", media: [{ id: mediaId }] },
     { "idempotency-key": "post-1" },
   );
   assert.equal(reused.status, 422);
@@ -353,7 +358,7 @@ test("[001-AC11] validation errors carry code, message key and field errors", as
   assert.equal(bad.status, 400);
   assert.equal((await bad.json()).code, "INVALID_JSON");
   assert.equal(
-    (await s.call(ali.id, "POST", "/api/posts", { mediaIds: "x" })).status,
+    (await s.call(ali.id, "POST", "/api/posts", { media: "x" })).status,
     400,
   );
   assert.equal(
@@ -394,7 +399,7 @@ test("[001-AC3] [001-AC11] a follow decision without a proper followerId changes
 test("[001-AC7] creating without a key is refused, and a double click creates one publication", async () => {
   const { mediaId } = await publish(ali.id);
   for (const [url, body] of [
-    ["/api/posts", { mediaIds: [mediaId] }],
+    ["/api/posts", { media: [{ id: mediaId }] }],
     ["/api/stories", { mediaId }],
     ["/api/reels", { mediaId }],
     [

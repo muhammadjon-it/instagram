@@ -25,16 +25,19 @@ export function testDatabaseUrl() {
 
 export async function openTestDb({ clean = true } = {}) {
   const url = testDatabaseUrl();
+  const db = new PrismaClient({ datasources: { db: { url } } });
+  const empty = () =>
+    db.$executeRawUnsafe(
+      'TRUNCATE "Account", "Conversation", "EmailChallenge", "LoginThrottle" CASCADE',
+    );
+  // Пеш аз migration: маълумоти санҷиши пешина набояд ба он халал расонад. Базаи нав ҳанӯз ҷадвал надорад.
+  if (clean) await empty().catch(() => {});
   await run(
     process.execPath,
     ["node_modules/prisma/build/index.js", "migrate", "deploy"],
     { env: { ...process.env, DATABASE_URL: url } },
   );
-  const db = new PrismaClient({ datasources: { db: { url } } });
-  if (clean)
-    await db.$executeRawUnsafe(
-      'TRUNCATE "Account", "Conversation", "EmailChallenge", "LoginThrottle" CASCADE',
-    );
+  if (clean) await empty();
   return db;
 }
 

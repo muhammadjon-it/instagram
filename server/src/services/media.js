@@ -7,7 +7,7 @@ export async function readableMedia(db, id, viewerId) {
   const media = await db.media.findUnique({
     where: { id },
     include: {
-      posts: { where: live, select: { id: true }, take: 1 },
+      post: { select: { state: true } },
       reels: { where: live, select: { id: true }, take: 1 },
       stories: {
         where: { ...live, expiresAt: { gt: new Date() } },
@@ -39,8 +39,11 @@ export async function readableMedia(db, id, viewerId) {
       media.owner.profile?.avatarMediaId === id &&
       !media.owner.restrictions.length;
     if (!isAvatar && !media.messages.length) {
-      if (!media.posts.length && !media.reels.length && !media.stories.length)
-        throw forbidden();
+      const isPublic =
+        media.post?.state === live.state ||
+        media.reels.length > 0 ||
+        media.stories.length > 0;
+      if (!isPublic) throw forbidden();
       if (!(await canViewAccount(db, media.ownerId, viewerId)))
         throw forbidden();
     }

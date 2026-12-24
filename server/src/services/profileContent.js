@@ -17,7 +17,7 @@ const order = [{ createdAt: "desc" }, { id: "desc" }];
 const include = (model, viewerId) =>
   model === "post"
     ? {
-        media: { orderBy: { createdAt: "asc" } },
+        media: { orderBy: { position: "asc" } },
         _count: { select: { likes: true } },
         likes: { where: { accountId: viewerId }, select: { id: true } },
       }

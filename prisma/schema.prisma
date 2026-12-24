@@ -111,28 +111,40 @@ model Media {
   createdAt       DateTime         @default(now())
   state           PublicationState @default(PROCESSING)
   owner           Account          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  posts           Post[]
+  // Файли пост: танҳо ба як пост, бо тартиб ва буридани худ (ADR-0032)
+  postId          String?
+  position        Int?
+  cropX           Float?
+  cropY           Float?
+  cropZoom        Float?
+  post            Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
   stories         Story[]
   reels           Reel[]
   messages        Message[]
 
+  @@unique([postId, position])
   @@index([ownerId])
   @@index([state, queuedAt])
 }
 
 model Post {
-  id        String           @id @default(cuid())
-  authorId  String
-  caption   String?
-  state     PublicationState @default(PROCESSING)
-  createdAt DateTime         @default(now())
+  id          String           @id @default(cuid())
+  authorId    String
+  caption     String?
+  state       PublicationState @default(PROCESSING)
+  createdAt   DateTime         @default(now())
   // Дар болои профил маҳкамшуда (R-122)
-  pinnedAt  DateTime?
-  author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media     Media[]
-  likes     Like[]
+  pinnedAt    DateTime?
+  // Таносуби паҳно ба баландӣ, барои ҳамаи слайдҳо як (0.8–1.91)
+  aspect      Float?
+  // Лаҳзаи нашр, на сохтан: лента аз рӯйи ин тартиб мешавад
+  publishedAt DateTime?
+  author      Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media       Media[]
+  likes       Like[]
 
   @@index([authorId, createdAt])
+  @@index([authorId, publishedAt, id])
 }
 
 model Like {

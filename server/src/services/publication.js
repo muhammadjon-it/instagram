@@ -41,7 +41,7 @@ const published = (model) =>
 // Файлҳои як карусел ҳолаташро якҷоя муайян мекунанд, пас тағйирҳои онҳо навбат ба навбат мераванд.
 // Онро пеш аз иваз кардани ҳолати Media даъват кунед.
 export async function lockPosts(tx, mediaId) {
-  await tx.$queryRaw`SELECT p."id" FROM "Post" p JOIN "_MediaToPost" l ON l."B" = p."id" WHERE l."A" = ${mediaId} ORDER BY p."id" FOR UPDATE OF p`;
+  await tx.$queryRaw`SELECT p."id" FROM "Post" p JOIN "Media" m ON m."postId" = p."id" WHERE m."id" = ${mediaId} FOR UPDATE OF p`;
 }
 
 export async function publishReady(tx, mediaId) {
@@ -52,6 +52,7 @@ export async function publishReady(tx, mediaId) {
     },
     "PROCESSING",
     "PUBLISHED",
+    { publishedAt: new Date() },
   );
   for (const model of ["story", "reel"])
     await createPublicationService(tx, model).transition(
@@ -83,11 +84,19 @@ export async function retryPublications(tx, mediaId) {
     );
 }
 
-const include = {
-  post: {
-    media: { orderBy: { createdAt: "asc" } },
-    _count: { select: { likes: true } },
+export const postInclude = {
+  media: { orderBy: { position: "asc" } },
+  _count: { select: { likes: true } },
+  author: {
+    select: {
+      id: true,
+      username: true,
+      profile: { select: { displayName: true, avatarMediaId: true } },
+    },
   },
+};
+const include = {
+  post: postInclude,
   story: { media: true },
   reel: { media: true },
 };
@@ -100,69 +109,50 @@ export const toMedia = (m) => ({
   height: m.height,
   durationMs: m.durationMs,
 });
+export const toPostDto = (row) => ({
+  id: row.id,
+  authorId: row.authorId,
+  author: {
+    id: row.author.id,
+    username: row.author.username,
+    displayName: row.author.profile?.displayName ?? null,
+    avatarMediaId: row.author.profile?.avatarMediaId ?? null,
+  },
+  state: row.state,
+  caption: row.caption,
+  aspect: row.aspect,
+  createdAt: row.createdAt,
+  publishedAt: row.publishedAt,
+  media: row.media.map(toMedia),
+  likeCount: row._count.likes,
+});
 const toDto = (model, row) => ({
   id: row.id,
   authorId: row.authorId,
   state: row.state,
   createdAt: row.createdAt,
   media: [row.media].flat().map(toMedia),
-  ...(model === "post"
-    ? { caption: row.caption, likeCount: row._count.likes }
-    : {}),
   ...(model === "story" ? { expiresAt: row.expiresAt } : {}),
 });
 
-export async function createPublication(
-  db,
-  model,
-  authorId,
-  { mediaIds, caption },
-) {
-  const max = model === "post" ? 20 : 1;
-  if (
-    !Array.isArray(mediaIds) ||
-    !mediaIds.length ||
-    mediaIds.length > max ||
-    new Set(mediaIds).size !== mediaIds.length ||
-    mediaIds.some((id) => typeof id !== "string")
-  )
-    throw invalid("mediaIds");
-  if (
-    caption !== undefined &&
-    caption !== null &&
-    (typeof caption !== "string" || caption.length > 2200)
-  )
-    throw invalid("caption");
+// Story ва Reel як файл доранд. Постро services/post.js месозад.
+export async function createPublication(db, model, authorId, { mediaId }) {
+  if (typeof mediaId !== "string" || !mediaId) throw invalid("mediaIds");
   return withTransaction(db, async (tx) => {
     // Қулф намегузорад, ки коркарди файл дар байни санҷиш ва сохтани нашр тамом шавад.
-    await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ANY(${mediaIds}) ORDER BY "id" FOR UPDATE`;
-    const media = await tx.media.findMany({ where: { id: { in: mediaIds } } });
-    if (
-      media.length !== mediaIds.length ||
-      media.some((m) => m.ownerId !== authorId)
-    )
-      throw forbidden();
-    if (media.some((m) => !kinds[model].includes(m.kind)))
+    await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ${mediaId} FOR UPDATE`;
+    const media = await tx.media.findUnique({ where: { id: mediaId } });
+    if (media?.ownerId !== authorId) throw forbidden();
+    if (!kinds[model].includes(media.kind))
       throw invalid("mediaIds", "WRONG_KIND");
-    if (media.some((m) => !m.queuedAt))
-      throw appError(409, "UPLOAD_INCOMPLETE");
-    if (media.some((m) => m.state === "FAILED"))
+    if (!media.queuedAt) throw appError(409, "UPLOAD_INCOMPLETE");
+    if (media.state === "FAILED")
       throw appError(409, "MEDIA_PROCESSING_FAILED");
-    const state = media.every((m) => m.state === "PUBLISHED")
-      ? "PUBLISHED"
-      : "PROCESSING";
-    const link =
-      model === "post"
-        ? {
-            caption: caption ?? null,
-            media: { connect: mediaIds.map((id) => ({ id })) },
-          }
-        : { mediaId: mediaIds[0] };
     const row = await tx[model].create({
       data: {
         authorId,
-        state,
-        ...link,
+        state: media.state === "PUBLISHED" ? "PUBLISHED" : "PROCESSING",
+        mediaId,
         ...(model === "story"
           ? { expiresAt: new Date(Date.now() + DAY_MS) }
           : {}),
@@ -188,5 +178,5 @@ export async function readPublication(db, model, id, viewerId) {
       throw forbidden();
     if (!(await canViewAccount(db, row.authorId, viewerId))) throw forbidden();
   }
-  return toDto(model, row);
+  return model === "post" ? toPostDto(row) : toDto(model, row);
 }
