@@ -13,10 +13,10 @@ export default {
     logout: "Баромадан",
     wait: (time: string) => `Баъди ${time} дубора кӯшиш кунед`,
     login: {
-      title: "Воридшавӣ",
+      title: "Ба Instagram ворид шавед",
       submit: "Ворид шудан",
       forgot: "Паролро фаромӯш кардед?",
-      toSignup: "Сохтани аккаунт",
+      toSignup: "Сохтани аккаунти нав",
       headline: "Лаҳзаҳои наздиконатонро ҳар рӯз бинед",
     },
     signup: {
@@ -81,10 +81,10 @@ export default {
     logout: "Выйти",
     wait: (time: string) => `Попробуйте снова через ${time}`,
     login: {
-      title: "Вход",
+      title: "Войти в Instagram",
       submit: "Войти",
       forgot: "Забыли пароль?",
-      toSignup: "Создать аккаунт",
+      toSignup: "Создать новый аккаунт",
       headline: "Смотрите, чем живут ваши близкие",
     },
     signup: {
@@ -149,10 +149,10 @@ export default {
     logout: "Log out",
     wait: (time: string) => `Try again in ${time}`,
     login: {
-      title: "Log in",
+      title: "Log in to Instagram",
       submit: "Log in",
       forgot: "Forgot password?",
-      toSignup: "Create account",
+      toSignup: "Create new account",
       headline: "See what your closest people are up to",
     },
     signup: {

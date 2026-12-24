@@ -62,11 +62,11 @@ function SideMenu() {
       className="group/nav fixed inset-y-0 left-0 z-50 flex w-18 flex-col overflow-hidden bg-bg py-6 transition-[width] duration-150 hover:w-[238px] has-focus-visible:w-[238px] max-md:hidden"
     >
       {/* Дар экрани паст бандҳо ҳаракат мекунанд, More дар ҷояш мемонад. */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-2 [scrollbar-width:none]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 [scrollbar-width:none]">
         <SafeLink
           href="/"
           aria-label="Instagram"
-          className="flex size-14 shrink-0 items-center justify-center rounded-xl hover:bg-surface"
+          className="flex h-14 w-12 shrink-0 items-center justify-center rounded-xl hover:bg-surface"
         >
           <GlyphIcon />
         </SafeLink>
@@ -107,7 +107,7 @@ function SideMenu() {
           label={t.shell.profile}
         />
       </div>
-      <div className="px-2">
+      <div className="px-3">
         <MoreMenu />
       </div>
     </nav>

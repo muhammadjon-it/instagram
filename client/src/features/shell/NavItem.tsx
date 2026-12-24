@@ -11,7 +11,7 @@ export const navItemClass = (active: boolean, compact = false) =>
     "relative flex items-center transition-colors duration-150",
     compact
       ? "h-12.5 flex-1 justify-center"
-      : "h-14 w-full shrink-0 rounded-xl px-4 text-base hover:bg-surface",
+      : "h-14 w-full shrink-0 rounded-xl px-3 text-base hover:bg-surface",
     active && "font-bold",
   );
 
@@ -49,8 +49,8 @@ export function NavItemContent({
           <span
             aria-hidden="true"
             className={cn(
-              "absolute left-3 min-w-4.5 rounded-full bg-badge px-1 text-center text-[11px] leading-4.5 font-medium text-white",
-              badge === "top" ? "-top-2" : "-bottom-1.5",
+              "absolute left-[11px] min-w-5.5 rounded-full border-2 border-bg bg-badge px-0.5 text-center text-[11px] leading-4.5 font-normal text-white",
+              badge === "top" ? "-top-[7px]" : "top-[9px]",
             )}
           >
             {unread > 99 ? "99+" : unread}

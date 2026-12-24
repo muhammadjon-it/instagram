@@ -312,6 +312,12 @@ test("[002-AC42] menu icons, spacing and active icons follow Instagram", async (
   await expect(item("Instagram").locator("svg")).toHaveCSS("stroke", ink);
   for (const name of ["Reels", "Messages", "Search"])
     expect(await look(name)).toEqual(["none", "2px"]);
+  // Дар instagram.com чен шуд: банд аз 12 то 226px, иконка дар 24px.
+  await visibleNav(page).hover();
+  await expect.poll(() => width(visibleNav(page))).toBe(238);
+  const box = await item("Reels").boundingBox();
+  expect([box.x, box.width]).toEqual([12, 214]);
+  expect((await item("Reels").locator("svg").boundingBox()).x).toBe(24);
   // Фаъол: шакл пур мешавад, ҷустуҷӯ танҳо ғафс мешавад.
   for (const [name, path, active] of [
     ["Home", "/", [ink, "2px"]],

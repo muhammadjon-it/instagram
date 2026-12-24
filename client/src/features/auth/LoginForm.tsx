@@ -80,7 +80,12 @@ export function LoginForm() {
       <Button asChild variant="ghost" size="auth">
         <SafeLink href="/password/reset">{t.auth.login.forgot}</SafeLink>
       </Button>
-      <Button asChild variant="outline" size="auth" className="mt-8">
+      <Button
+        asChild
+        variant="outline"
+        size="auth"
+        className="mt-8 border-primary text-primary"
+      >
         <SafeLink href="/signup">{t.auth.login.toSignup}</SafeLink>
       </Button>
     </form>

@@ -56,7 +56,7 @@
 ## 4. Ранг ва компонентҳо
 
 - Primary button кабуд, матни сафед. Дар вуруд то пур шудани майдонҳо камранг ва ғайрифаъол, дар сабти ном ҳамеша фаъол.
-- Secondary button: заминаи `#F0F2F5` бе border, матни сиёҳ. Дар саҳифаи вуруд transparent бо border.
+- Secondary button: заминаи `#F0F2F5` бе border, матни сиёҳ. Дар саҳифаи вуруд transparent, «Сохтани аккаунти нав» бо border ва матни кабуд. Аз 1200px саҳифа ним ба ним аст, матн болои тасвир.
 - Danger button сурх танҳо барои Delete/Block/Report.
 - Input height `60px` дар вуруд ва сабти ном, `44px` дар ҷойҳои дигар, focus ring бо primary.
 - Skeleton бо gradient-и нарм.
