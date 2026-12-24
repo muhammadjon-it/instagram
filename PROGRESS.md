@@ -25,7 +25,8 @@
 ## Ваҳоб · branch `vahob`
 
 - **Вазифа:** 003 — код ва санҷишҳо тайёранд, дар branch-и `vahob` аст. Тавсиф: `specs/profile-follow-privacy.md`, исбот: `changes/003-profile-follow-privacy/evidence.md`.
-- **Қадами баъдӣ:** Ваҳоб spec ва plan-и 003-ро мехонад ва тасдиқ мекунад, баъд баррасӣ ва 005.
+- **Қадами баъдӣ:** 005, вазифаи T1. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **005** (`changes/005-security-settings/`): spec, plan ва се чизи нав (TOTP, `TOTP_KEY`, ZIP) тасдиқ шуданд, код нест. Пеш аз T1 ба Муҳаммадҷон рӯйхати файлҳои plan-ро нишон диҳед.
 - **Ба Муҳаммадҷон гуфтан:** migration-и нав `20261224200000_profile_privacy` (баъди merge `npm run db:local`), `Avatar` акнун `mediaId` дорад, рамзи хатои `pinLimit` илова шуд, `services/{access,account,media,message}.js` Block-ро месанҷанд.
 - **Дар `features/shell/AppShell.tsx` иваз шуд (Муҳаммадҷон хабар дорад):** панели рост танҳо дар Home, профил то 1064px, акси профил дар меню.
 - **Барои 009 ҳаст:** канали зинда `server/src/live.js` (Socket.IO).
