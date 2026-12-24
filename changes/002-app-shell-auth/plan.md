@@ -27,6 +27,7 @@ Build the server side first: tables, password and code rules, sessions, then the
 - D12 — Month names and date formats are our own tables for tg, ru and en. Browsers do not all have Tajik date data.
 - D13 — One CSS menu for all widths; expanding is CSS `:hover` and `:focus-within`. No screen-size check in JavaScript, so nothing jumps while loading.
 - D14 — Menu links do nothing while offline, because Next.js would otherwise replace the open page with the browser's error page.
+- D15 — The client is TypeScript: `.tsx` for files with JSX, `.ts` for the rest, checked by `npm run typecheck:client`. The server, `client/server.mjs` and the tests stay JavaScript.
 
 ## Contracts
 
@@ -57,14 +58,14 @@ Create `server/src/modules/auth/`, `client/server.mjs`, `client/src/features/{au
 - [ ] T7 — WebSocket by session, Origin check, closing on logout and expiry · AC: 002-AC39, 002-AC40 · files: server/src/realtime/direct.js, server/src/index.js, server/tests/integration/002-socket.test.js
 - [ ] T8 — Web server in front of Next.js · AC: 002-AC12, 002-AC39 · files: client/server.mjs, client/package.json, package.json, server/tests/integration/002-web-server.test.js
 - [ ] T9 — Playwright harness: own database, own ports, outbox reader, installed Chrome, one worker · AC: 002-AC1 · files: playwright.config.js, e2e/helpers.js, e2e/002-guest.spec.js
-- [ ] T10 — Language: `useT`, first-visit choice from the browser, cookie, dates, all texts in three languages, a test that no key is missing · AC: 002-AC16, 002-AC33, 002-AC36 · files: client/src/shared/i18n/, client/src/app/layout.js, client/src/features/auth/messages.js, server/tests/i18n.test.js, e2e/002-language.spec.js
+- [ ] T10 — Language: `useT`, first-visit choice from the browser, cookie, dates, all texts in three languages, a test that no key is missing · AC: 002-AC16, 002-AC33, 002-AC36 · files: client/src/shared/i18n/, client/src/app/layout.tsx, client/src/features/auth/messages.ts, server/tests/i18n.test.js, e2e/002-language.spec.js
 - [ ] T11 — UI kit and colours from `DESIGN-TZ.md`: button, input, select, modal, toast, skeleton · AC: 002-AC29, 002-AC42 · files: client/src/shared/ui/, client/src/app/globals.css
-- [ ] T12 — Login page · AC: 002-AC1, 002-AC10, 002-AC11, 002-AC12, 002-AC26 · files: client/src/app/(guest)/login/page.js, client/src/features/auth/LoginForm.js, client/src/shared/api/client.js, e2e/002-guest.spec.js
-- [ ] T13 — Sign-up page and code step · AC: 002-AC2, 002-AC3, 002-AC4, 002-AC5, 002-AC6, 002-AC7, 002-AC8, 002-AC9, 002-AC27, 002-AC30, 002-AC31, 002-AC35 · files: client/src/app/(guest)/signup/page.js, client/src/features/auth/SignupForm.js, client/src/features/auth/CodeForm.js, e2e/002-signup.spec.js
-- [ ] T14 — Session gate, Skeleton, error page with retry, re-check on navigation and on the Back button · AC: 002-AC13, 002-AC14, 002-AC17, 002-AC26, 002-AC45 · files: client/src/app/(app)/layout.js, client/src/app/(guest)/layout.js, client/src/app/error.js, client/src/features/auth/SessionProvider.js, e2e/002-session.spec.js
+- [ ] T12 — Login page · AC: 002-AC1, 002-AC10, 002-AC11, 002-AC12, 002-AC26 · files: client/src/app/(guest)/login/page.tsx, client/src/features/auth/LoginForm.tsx, client/src/shared/api/client.ts, e2e/002-guest.spec.js
+- [ ] T13 — Sign-up page and code step · AC: 002-AC2, 002-AC3, 002-AC4, 002-AC5, 002-AC6, 002-AC7, 002-AC8, 002-AC9, 002-AC27, 002-AC30, 002-AC31, 002-AC35 · files: client/src/app/(guest)/signup/page.tsx, client/src/features/auth/SignupForm.tsx, client/src/features/auth/CodeForm.tsx, e2e/002-signup.spec.js
+- [ ] T14 — Session gate, Skeleton, error page with retry, re-check on navigation and on the Back button · AC: 002-AC13, 002-AC14, 002-AC17, 002-AC26, 002-AC45 · files: client/src/app/(app)/layout.tsx, client/src/app/(guest)/layout.tsx, client/src/app/error.tsx, client/src/features/auth/SessionProvider.tsx, e2e/002-session.spec.js
 - [ ] T15 — Menu for three widths, expanding, active and hover states, unread badges · AC: 002-AC18, 002-AC19, 002-AC20, 002-AC21, 002-AC25, 002-AC38, 002-AC46 · files: client/src/features/shell/, e2e/002-shell.spec.js
-- [ ] T16 — Notifications panel, Create, More, empty Home, "not ready yet" pages · AC: 002-AC16, 002-AC22, 002-AC23, 002-AC24, 002-AC34, 002-AC37 · files: client/src/features/shell/, client/src/app/(app)/, client/src/app/(guest)/password/reset/page.js, e2e/002-panels.spec.js
-- [ ] T17 — Offline bar and safe menu links · AC: 002-AC41 · files: client/src/features/shell/OfflineBar.js, client/src/features/shell/NavLink.js, e2e/002-offline.spec.js
+- [ ] T16 — Notifications panel, Create, More, empty Home, "not ready yet" pages · AC: 002-AC16, 002-AC22, 002-AC23, 002-AC24, 002-AC34, 002-AC37 · files: client/src/features/shell/, client/src/app/(app)/, client/src/app/(guest)/password/reset/page.tsx, e2e/002-panels.spec.js
+- [ ] T17 — Offline bar and safe menu links · AC: 002-AC41 · files: client/src/features/shell/OfflineBar.tsx, client/src/features/shell/NavLink.tsx, e2e/002-offline.spec.js
 - [ ] T18 — Walk at 360 and 1440 pixels in three languages, keyboard walk, screenshots, living specs and start guide · AC: 002-AC28, 002-AC29, 002-AC42 · files: e2e/002-layout.spec.js, specs/auth.md, specs/app-shell.md, specs/server-database-storage.md, docs/STRUCTURE.md, docs/database-setup.md
 
 ## Coverage matrix
@@ -135,3 +136,4 @@ Must NOT: an API test signs up, logs in and fails on purpose, then searches logs
 ## Log
 
 - 2026-12-24 — created. Checked before writing: visitor address through Next.js, WebSocket pipe, built-in Argon2id.
+- 2026-12-24 — client moved from JavaScript to TypeScript at the user's request: D15 added, client file names in T10, T12, T13, T14, T16 and T17 changed. Scope and ACs are the same.

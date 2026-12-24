@@ -7,3 +7,5 @@ test-results/
 playwright-report/
 .next/
 var/
+next-env.d.ts
+*.tsbuildinfo

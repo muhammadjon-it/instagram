@@ -11,6 +11,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "dev:client": "npm --prefix client run dev",
+    "typecheck:client": "npm --prefix client run typecheck",
     "build:client": "npm --prefix client run build",
     "dev:server": "node --env-file-if-exists=.env --watch server/src/index.js",
     "prisma:deploy": "prisma migrate deploy",

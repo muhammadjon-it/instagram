@@ -1,9 +1,9 @@
 # Структураи лоиҳа
 
 ```
-client/                     Next.js
+client/                     Next.js, TypeScript (.tsx, .ts)
   src/app/                  саҳифаҳо (файли кӯтоҳ, танҳо компонентро аз features мегирад)
-  src/features/<ном>/       коди ҳар қисм: компонентҳо, дархостҳо, messages.js
+  src/features/<ном>/       коди ҳар қисм: компонентҳо, дархостҳо, messages.ts
   src/shared/               муштарак: ui, api, i18n
 server/
   src/modules/<ном>/        routes.js ва service-ҳои ҳар қисм
@@ -41,7 +41,7 @@ prisma/                     база (муштарак)
 
 ## Муштарак — пеш аз тағйир хабар диҳед
 
-`client/src/shared/`, `client/src/app/layout.js`, `client/src/app/globals.css`, `client/src/app/page.js`, `server/src/` берун аз `modules/`, `prisma/`, `package.json`.
+`client/src/shared/`, `client/src/app/layout.tsx`, `client/src/app/globals.css`, `client/src/app/page.tsx`, `server/src/` берун аз `modules/`, `prisma/`, `package.json`.
 
 ## Чӣ тавр кор кунем
 
@@ -54,7 +54,7 @@ prisma/                     база (муштарак)
    ```
    `actorId` ID-и корбари воридшуда аст. Онро ҳеҷ гоҳ аз `body` нагиред. Route-и бе вуруд `public: true` мехоҳад.
 3. Route-ҳои 001 дар `server/src/http/routes.js` ҳастанд. Route-и модул пеш аз онҳо кор мекунад, пас метавонед онро дар модули худ аз нав нависед.
-4. Матнҳо дар `messages.js`-и худатон, ба ҳар се забон.
+4. Матнҳо дар `messages.ts`-и худатон, ба ҳар се забон.
 
 ## Оғоз
 
