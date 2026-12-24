@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSafeLogger } from '../src/http/logger.js';
+import { createSafeLogger } from '../src/utils/logger.js';
 
 test('[001-AC10] safe logger redacts credentials', () => {
   const lines = [];

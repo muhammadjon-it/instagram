@@ -8,13 +8,20 @@ client/                     Next.js, TypeScript (.tsx, .ts)
   src/features/<ном>/       коди ҳар қисм: компонентҳо, дархостҳо, messages.ts
   src/shared/               муштарак: ui, api, i18n
 server/                     Express.js, JavaScript
-  src/modules/<ном>/        routes.js ва service-ҳои ҳар қисм
-  src/services, media, ...  асоси вазифаи 001 (муштарак)
-  tests/<ном>/              санҷишҳои ҳар қисм
+  src/server.js             серверро оғоз мекунад
+  src/app.js                Express ва тартиби middleware-ҳо
+  src/routes/               суроғаҳо: <ном>.routes.js; ҳама дар index.js пайваст мешаванд
+  src/controllers/          <ном>.controller.js: дархостро мегирад, service-ро мехонад, ҷавоб медиҳад
+  src/middleware/           санҷиши вуруд, JSON, такрори дархост, хатоҳо
+  src/services/             қоидаҳо ва кор бо база
+  src/media, db, utils      файлҳо, пайвасти база, хатоҳо ва log
+  tests/                    санҷишҳо
 prisma/                     база (муштарак)
 ```
 
-Номи папка дар ҳар се ҷо якхела аст: `client/src/features/profile`, `server/src/modules/profile`, `server/tests/profile`.
+Роҳи дархост: `routes` → `middleware` → `controllers` → `services` → база.
+
+Номи қисм дар ҳама ҷо якхела аст: `client/src/features/search`, `server/src/routes/search.routes.js`, `server/src/controllers/search.controller.js`, `server/src/services/search.js`.
 
 ## Папкаҳои Муҳаммадҷон
 
@@ -43,19 +50,25 @@ prisma/                     база (муштарак)
 
 ## Муштарак — пеш аз тағйир хабар диҳед
 
-`client/src/shared/`, `client/src/app/layout.tsx`, `client/src/app/globals.css`, `client/src/app/page.tsx`, `server/src/` берун аз `modules/`, `prisma/`, `package.json`.
+`client/src/shared/`, `client/src/app/layout.tsx`, `client/src/app/globals.css`, `client/src/app/page.tsx`, `server/src/{app,server,config}.js`, `server/src/routes/index.js`, `server/src/{middleware,media,db,utils}/`, `prisma/`, `package.json`.
 
 ## Чӣ тавр кор кунем
 
-1. Танҳо дар папкаҳои худ нависед. Агар аз папкаи шарик чизе лозим бошад, аз ӯ пурсед, худатон таҳрир накунед.
-2. Route-и нав дар `routes.js`-и модули худ илова мешавад. `app.js` ва `modules/index.js`-ро тағйир додан лозим нест:
+1. Танҳо дар папкаҳо ва файлҳои қисми худ нависед. Агар аз папкаи шарик чизе лозим бошад, аз ӯ пурсед, худатон таҳрир накунед.
+2. Қисми нав дар сервер се файл ва як сатр аст:
    ```js
-   export const routes = [
-     { method: 'GET', path: '/api/search', handler: async ({ db, actorId, query }) => ({ statusCode: 200, body: [] }) },
-   ];
+   // controllers/search.controller.js
+   export const search = async ({ db, actorId, query }) => ok(await createSearchService(db).find(query.q, actorId));
+
+   // routes/search.routes.js
+   export const searchRoutes = Router();
+   searchRoutes.get('/', handle(search));
+
+   // routes/index.js, поёни requireAuth ва readJson
+   apiRoutes.use('/search', searchRoutes);
    ```
-   `actorId` ID-и корбари воридшуда аст. Онро ҳеҷ гоҳ аз `body` нагиред. Route-и бе вуруд `public: true` мехоҳад.
-3. Route-ҳои 001 дар `server/src/http/routes.js` ҳастанд. Route-и модул пеш аз онҳо кор мекунад, пас метавонед онро дар модули худ аз нав нависед.
+   `actorId` ID-и корбари воридшуда аст. Онро ҳеҷ гоҳ аз `body` нагиред. Танҳо route-и бе вуруд болои `requireAuth` меистад.
+3. Агар route барои қисми шумо аллакай бошад (масалан `profile`, `follow`), ҳамон файлро давом диҳед, нусха насозед.
 4. Матнҳо дар `messages.ts`-и худатон, ба ҳар се забон.
 
 ## Оғоз

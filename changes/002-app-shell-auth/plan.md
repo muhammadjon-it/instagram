@@ -29,7 +29,7 @@ Build the server side first: tables, password and code rules, sessions, then the
 - D14 — Menu links do nothing while offline, because Next.js would otherwise replace the open page with the browser's error page.
 - D15 — The client is TypeScript: `.tsx` for files with JSX, `.ts` for the rest, checked by `npm run typecheck:client`. The server, `client/server.mjs` and the tests stay JavaScript.
 - D16 — Client libraries chosen by the user: TanStack Query for server data, Zustand for shared screen state, Zod for forms, shadcn/ui for `shared/ui`. Server data is never copied into Zustand. ADR: `docs/adr/0031-approved-technology-stack.md`.
-- D17 — The API runs on Express.js 5. T3 adds to `server/src/app.js`, not to a router of our own.
+- D17 — The API runs on Express.js 5. T3 adds to `server/src/app.js`, not to a router of our own. Layout: `routes` → `middleware` → `controllers` → `services`.
 
 ## Contracts
 
@@ -47,17 +47,17 @@ Build the server side first: tables, password and code rules, sessions, then the
 
 ## Files
 
-Create `server/src/modules/auth/`, `client/server.mjs`, `client/src/features/{auth,shell}/`, pages under `client/src/app/`, `e2e/`, `playwright.config.js`, one migration, `specs/auth.md`, `specs/app-shell.md`. Modify `server/src/{app,index,config}.js`, `server/src/auth/authenticate.js`, `server/src/http/errors.js`, `server/src/realtime/direct.js`, `server/src/services/account.js`, `client/src/shared/`, `package.json`, `client/package.json`.
+Create `server/src/routes/auth.routes.js`, `server/src/controllers/auth.controller.js`, services for auth, `server/src/mail/`, `client/server.mjs`, `client/src/features/{auth,shell}/`, pages under `client/src/app/`, `e2e/`, `playwright.config.js`, one migration, `specs/auth.md`, `specs/app-shell.md`. Modify `server/src/{app,server,config}.js`, `server/src/middleware/auth.js`, `server/src/utils/errors.js`, `server/src/services/account.js`, `client/src/shared/`, `package.json`, `client/package.json`.
 
 ## Tasks
 
 - [ ] T1 — Tables, `birthDate`, lower-case checks and migration; tests create accounts through them · AC: 002-AC8, 002-AC10 · files: prisma/schema.prisma, prisma/migrations/, server/tests/integration/002-schema.test.js
-- [ ] T2 — Field rules, common-password list, reserved names, age check, Argon2id · AC: 002-AC9, 002-AC30, 002-AC31 · files: server/src/modules/auth/rules.js, server/src/modules/auth/common-passwords.js, server/src/modules/auth/password.js, server/tests/auth-rules.test.js
-- [ ] T3 — Session service, real `authenticate`, visitor address, Origin check, cookies, `retryAfterSeconds` · AC: 002-AC10, 002-AC14, 002-AC15, 002-AC32, 002-AC40, 002-AC44 · files: server/src/modules/auth/sessions.js, server/src/auth/authenticate.js, server/src/app.js, server/src/index.js, server/src/config.js, server/src/http/errors.js, server/tests/helpers/env.js, server/tests/integration/002-session.test.js
-- [ ] T4 — Email challenges and mailer: SMTP with 10-second timeouts, outbox, three languages; adds `nodemailer` · AC: 002-AC2, 002-AC4, 002-AC5, 002-AC6, 002-AC7, 002-AC35 · files: server/src/modules/auth/challenges.js, server/src/mail/mailer.js, server/src/mail/templates.js, package.json, server/tests/integration/002-codes.test.js
-- [ ] T5 — Sign-up, resend and verify routes; account, profile and session in one transaction · AC: 002-AC2, 002-AC3, 002-AC8, 002-AC27, 002-AC36, 002-AC43 · files: server/src/modules/auth/routes.js, server/src/modules/auth/signup.js, server/src/services/account.js, server/tests/integration/002-signup.test.js
-- [ ] T6 — Login with throttle, logout, me · AC: 002-AC10, 002-AC11, 002-AC12, 002-AC13, 002-AC17 · files: server/src/modules/auth/login.js, server/src/modules/auth/throttle.js, server/src/modules/auth/routes.js, server/tests/integration/002-login.test.js
-- [ ] T7 — WebSocket by session, Origin check, closing on logout and expiry · AC: 002-AC39, 002-AC40 · files: server/src/realtime/direct.js, server/src/index.js, server/tests/integration/002-socket.test.js
+- [ ] T2 — Field rules, common-password list, reserved names, age check, Argon2id · AC: 002-AC9, 002-AC30, 002-AC31 · files: server/src/services/authRules.js, server/src/services/commonPasswords.js, server/src/services/password.js, server/tests/auth-rules.test.js
+- [ ] T3 — Session service, real `authenticate`, visitor address, Origin check, cookies, `retryAfterSeconds` · AC: 002-AC10, 002-AC14, 002-AC15, 002-AC32, 002-AC40, 002-AC44 · files: server/src/services/sessions.js, server/src/middleware/auth.js, server/src/app.js, server/src/server.js, server/src/config.js, server/src/utils/errors.js, server/tests/helpers/env.js, server/tests/integration/002-session.test.js
+- [ ] T4 — Email challenges and mailer: SMTP with 10-second timeouts, outbox, three languages; adds `nodemailer` · AC: 002-AC2, 002-AC4, 002-AC5, 002-AC6, 002-AC7, 002-AC35 · files: server/src/services/challenges.js, server/src/mail/mailer.js, server/src/mail/templates.js, package.json, server/tests/integration/002-codes.test.js
+- [ ] T5 — Sign-up, resend and verify routes; account, profile and session in one transaction · AC: 002-AC2, 002-AC3, 002-AC8, 002-AC27, 002-AC36, 002-AC43 · files: server/src/routes/auth.routes.js, server/src/controllers/auth.controller.js, server/src/routes/index.js, server/src/services/signup.js, server/src/services/account.js, server/tests/integration/002-signup.test.js
+- [ ] T6 — Login with throttle, logout, me · AC: 002-AC10, 002-AC11, 002-AC12, 002-AC13, 002-AC17 · files: server/src/services/login.js, server/src/services/throttle.js, server/src/routes/auth.routes.js, server/src/controllers/auth.controller.js, server/src/routes/index.js, server/tests/integration/002-login.test.js
+- [ ] T7 — ON HOLD: live channel by session, Origin check, closing on logout and expiry. Waits for the user's choice of technology · AC: 002-AC39, 002-AC40 (live part) · files: chosen with the technology
 - [ ] T8 — Web server in front of Next.js · AC: 002-AC12, 002-AC39 · files: client/server.mjs, client/package.json, package.json, server/tests/integration/002-web-server.test.js
 - [ ] T9 — Playwright harness: own database, own ports, outbox reader, installed Chrome, one worker · AC: 002-AC1 · files: playwright.config.js, e2e/helpers.js, e2e/002-guest.spec.js
 - [ ] T10 — Language: `useT`, first-visit choice from the browser, cookie, dates, all texts in three languages, a test that no key is missing; the chosen language lives in a Zustand store · AC: 002-AC16, 002-AC33, 002-AC36 · files: client/src/shared/i18n/, client/src/app/layout.tsx, client/src/features/auth/messages.ts, server/tests/i18n.test.js, e2e/002-language.spec.js
@@ -140,3 +140,4 @@ Must NOT: an API test signs up, logs in and fails on purpose, then searches logs
 - 2026-12-24 — created. Checked before writing: visitor address through Next.js, WebSocket pipe, built-in Argon2id.
 - 2026-12-24 — client moved from JavaScript to TypeScript at the user's request: D15 added, client file names in T10, T12, T13, T14, T16 and T17 changed. Scope and ACs are the same.
 - 2026-12-24 — D16 and D17 added after the user confirmed the stack; T4, T10–T14 and T16 name the library they use. Express is already in place. Scope and ACs are the same.
+- 2026-12-24 — the user removed `ws` and `sharp` and asked for routes, controllers and middleware. File names updated. T7 is on hold, so 002-AC39 and the live part of 002-AC40 cannot be met until a technology is chosen; the spec is unchanged.

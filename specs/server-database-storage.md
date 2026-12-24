@@ -3,8 +3,8 @@
 Манбаъ: 001. Рафтори ҷории система.
 
 ## Дастрасӣ
-- Ҳар route ғайр аз `/health` сессия мехоҳад. Route-и кушода `public: true` дорад.
-- `actorId` танҳо аз `server/src/auth/authenticate.js` меояд. То 002 он `null` медиҳад, яъне API баста аст.
+- Ҳар route ғайр аз `/health` сессия мехоҳад. Route-и кушода дар `routes/index.js` болои `requireAuth` меистад.
+- `actorId` танҳо аз `server/src/middleware/auth.js` меояд. То 002 он `null` медиҳад, яъне API баста аст.
 - Маводи Private-ро танҳо соҳиб ва обуначии қабулшуда мебинад. Файл танҳо тавассути маводи дастрас кушода мешавад.
 - Маводи махфӣ ва мавҷуднабуда якхела `403` медиҳанд.
 - `passwordHash` ҳеҷ гоҳ ба ҷавоб намеравад. `email` ва `language`-ро танҳо соҳиб мебинад.
@@ -25,8 +25,8 @@
 - `Idempotency-Key`: ҷавоб 24 соат барои ҳамон ҳисоб нигоҳ дошта мешавад. Ҳамон калид бо дархости дигар `422` медиҳад.
 - Паём: `clientMessageId`.
 
-## WebSocket `/ws`
-Фиристодан: `{ conversationId, clientMessageId, body?, mediaId? }`. Ҷавоб: `direct.message.ack` ё `error`. Ба иштирокчиён: `direct.message.created`.
+## Паёми зинда
+Ҳоло нест. Паём бо `POST /api/messages` меравад. Технологияи R-110 пеш аз 009 интихоб мешавад (ADR-0031).
 
 ## Хато
 `{ code, messageKey, fieldErrors?, requestId }`. Хатои дохилӣ ба корбар нишон дода намешавад.

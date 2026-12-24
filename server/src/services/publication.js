@@ -1,6 +1,6 @@
-import { canViewAccount } from '../auth/access.js';
+import { canViewAccount } from './access.js';
 import { withTransaction } from '../db/transaction.js';
-import { appError, forbidden, invalid } from '../http/errors.js';
+import { appError, forbidden, invalid } from '../utils/errors.js';
 
 const DAY_MS = 86_400_000;
 const transitions = {

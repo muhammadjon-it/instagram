@@ -1,5 +1,5 @@
-import { canViewAccount } from '../auth/access.js';
-import { appError, forbidden } from '../http/errors.js';
+import { canViewAccount } from './access.js';
+import { appError, forbidden } from '../utils/errors.js';
 
 // Файл танҳо тавассути маводе кушода мешавад, ки бинанда ҳуқуқи дидани онро дорад.
 export async function readableMedia(db, id, viewerId) {

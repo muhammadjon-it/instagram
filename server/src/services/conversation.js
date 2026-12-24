@@ -1,5 +1,5 @@
-import { canAccessConversation } from '../auth/permissions.js';
-import { forbidden } from '../http/errors.js';
+import { canAccessConversation } from './permissions.js';
+import { forbidden } from '../utils/errors.js';
 import { toMessage } from './message.js';
 
 export function createConversationService(db) {

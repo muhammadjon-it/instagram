@@ -2,6 +2,8 @@
 
 Status: accepted
 
+Update 2026-12-24: the API has no `/ws` until the user chooses a technology for live messages (ADR-0031). The rest stands.
+
 ## Decision
 
 `client/server.mjs` replaces `next dev` and `next start`. It overwrites `X-Forwarded-For` with the real socket address, hands HTTP to Next.js and pipes `/ws` to the API. The API trusts that header only from a loopback peer.

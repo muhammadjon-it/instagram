@@ -1,4 +1,4 @@
-import { appError, forbidden, invalid } from '../http/errors.js';
+import { appError, forbidden, invalid } from '../utils/errors.js';
 import { createConversationService } from './conversation.js';
 import { toMedia } from './publication.js';
 

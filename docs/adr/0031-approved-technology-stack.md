@@ -14,4 +14,6 @@ The user had named Express.js in `tz/discovery.md`, but 001 was built on `node:h
 
 ## Consequences
 
-Express 5 is the only router; `server/src/http/router.js` is gone. The shape of `routes.js` in the modules did not change.
+Express 5 is the only router. The server is split into `routes`, `controllers`, `middleware` and `services`, as the user asked.
+
+The user rejected `sharp` and `ws`. FFmpeg shrinks photos: it reads the EXIF direction, but it does not convert wide-gamut colour profiles and cannot read animated WebP. The live message channel of 001 was removed; R-110 needs a technology the user has approved before 009.

@@ -1,4 +1,4 @@
-import { forbidden, invalid, notFound } from '../http/errors.js';
+import { forbidden, invalid, notFound } from '../utils/errors.js';
 
 // passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email ва language-ро танҳо соҳиб мебинад.
 export function toAccount(row, viewerId) {

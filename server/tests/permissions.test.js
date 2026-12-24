@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canReadPrivateMedia, canAccessConversation } from '../src/auth/permissions.js';
+import { canReadPrivateMedia, canAccessConversation } from '../src/services/permissions.js';
 
 test('[001-AC2] owner and accepted follower can read private media', () => {
   assert.equal(canReadPrivateMedia({ ownerId: 'a', viewerId: 'a', visibility: 'PRIVATE', acceptedFollower: false }), true);

@@ -1,5 +1,5 @@
 import { withTransaction } from '../db/transaction.js';
-import { appError, forbidden } from '../http/errors.js';
+import { appError, forbidden } from '../utils/errors.js';
 import { lockPosts, retryPublications } from '../services/publication.js';
 import { probeMedia } from './probe.js';
 import { mediaRules, validateMedia } from './validate.js';

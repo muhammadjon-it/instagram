@@ -1,4 +1,4 @@
-import { forbidden, invalid, notFound } from '../http/errors.js';
+import { forbidden, invalid, notFound } from '../utils/errors.js';
 
 const languages = new Set(['tg', 'ru', 'en']);
 const toProfile = (row, viewerId) => ({

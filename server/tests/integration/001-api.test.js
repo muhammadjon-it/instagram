@@ -199,3 +199,12 @@ test('[001-AC1] [001-AC3] a file sent in Direct opens for participants only', as
   assert.equal((await s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'none' })).status, 400);
   assert.ok((await s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'empty', body: 'x', mediaId: '' })).body.fieldErrors.mediaId);
 });
+
+test('[001-AC9] resending a message after a lost answer keeps one message', async () => {
+  const c = await s.services.conversations.create([ali.id, vali.id]);
+  const send = () => s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'again', body: 'салом' });
+  const [first, second] = [await send(), await send()];
+  assert.deepEqual([first.status, second.status], [201, 200]);
+  assert.equal(first.body.id, second.body.id);
+  assert.equal(await s.db.message.count({ where: { conversationId: c.id, clientMessageId: 'again' } }), 1);
+});

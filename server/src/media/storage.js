@@ -3,7 +3,7 @@ import { mkdir, open, writeFile, readFile, rm, rename, stat } from 'node:fs/prom
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import { appError } from '../http/errors.js';
+import { appError } from '../utils/errors.js';
 
 const KEY = /^[a-z0-9-]+(\.[a-z0-9]+)?$/i;
 

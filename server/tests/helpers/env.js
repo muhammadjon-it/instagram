@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { PrismaClient } from '@prisma/client';
 import ffmpeg from '@ffmpeg-installer/ffmpeg';
-import { createStack } from '../../src/index.js';
+import { createStack } from '../../src/server.js';
 
 const run = promisify(execFile);
 

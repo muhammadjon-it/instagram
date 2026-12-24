@@ -1,4 +1,4 @@
-import { invalid, notFound } from '../http/errors.js';
+import { invalid, notFound } from '../utils/errors.js';
 
 const toDto = ({ followerId, followingId, status }) => ({ followerId, followingId, status });
 
