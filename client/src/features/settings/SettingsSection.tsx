@@ -1,0 +1,28 @@
+"use client";
+
+import type { ComponentType } from "react";
+import { AccountSection } from "./AccountSection";
+import { AppearanceSection } from "./AppearanceSection";
+import { DataSection } from "./DataSection";
+import { DevicesSection } from "./DevicesSection";
+import { LanguageSection } from "./LanguageSection";
+import { PasswordSection } from "./PasswordSection";
+import { PrivacySection } from "./PrivacySection";
+import type { SectionId } from "./sections";
+import { TwoFactorSection } from "./TwoFactorSection";
+
+const screens: Record<SectionId, ComponentType> = {
+  password: PasswordSection,
+  "two-factor": TwoFactorSection,
+  sessions: DevicesSection,
+  privacy: PrivacySection,
+  language: LanguageSection,
+  appearance: AppearanceSection,
+  data: DataSection,
+  account: AccountSection,
+};
+
+export function SettingsSection({ id }: { id: SectionId }) {
+  const Screen = screens[id];
+  return <Screen />;
+}

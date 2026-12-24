@@ -108,7 +108,7 @@ function ContentGrid({
             {t.profile.emptyOwner}
             <SafeLink
               href={kind === "posts" ? "/create/post" : "/create/reel"}
-              className="mt-4 block font-semibold text-primary"
+              className="mt-4 block font-semibold text-link"
             >
               {t.profile.createFirst}
             </SafeLink>

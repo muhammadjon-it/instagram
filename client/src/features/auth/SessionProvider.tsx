@@ -4,7 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { api } from "@/shared/api/client";
-import { SESSION_KEY, type Session } from "./session";
+import {
+  ACCOUNT_CHANNEL,
+  isLeaving,
+  SESSION_KEY,
+  type Session,
+} from "./session";
 
 // Сессияро аз сервер мегирад ва ҳангоми гузариш ба саҳифаи дигар аз нав месанҷад.
 // Агар он тамом шуда бошад, QueryProvider саҳифаи вурудро мекушояд.
@@ -19,12 +24,25 @@ export function SessionProvider({
   const pathname = usePathname();
   const checked = useRef(pathname);
   // initialDataUpdatedAt 0: браузер худаш ҳам мепурсад, то муҳлати cookie дароз шавад.
-  useQuery({
+  const { data } = useQuery({
     queryKey: SESSION_KEY,
     queryFn: () => api<Session>("/auth/me"),
     initialData: session,
     initialDataUpdatedAt: 0,
   });
+
+  // Дар варақаи дигар ҳисоб иваз шуд: маълумоти ҳисоби пешина набояд намоён монад.
+  const changed = data.account.id !== session.account.id;
+  useEffect(() => {
+    // Худи ҳамин варақа аллакай ба саҳифаи нав меравад.
+    const reload = () => {
+      if (!isLeaving()) window.location.replace("/");
+    };
+    if (changed) reload();
+    const channel = new BroadcastChannel(ACCOUNT_CHANNEL);
+    channel.onmessage = reload;
+    return () => channel.close();
+  }, [changed]);
 
   useEffect(() => {
     if (checked.current === pathname) return;
@@ -41,5 +59,5 @@ export function SessionProvider({
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  return children;
+  return changed ? null : children;
 }

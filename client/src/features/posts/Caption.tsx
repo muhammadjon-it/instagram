@@ -43,7 +43,7 @@ export function Caption({
         </SafeLink>{" "}
         {splitCaption(text).map((part, i) =>
           part.href ? (
-            <SafeLink key={i} href={part.href} className="text-primary">
+            <SafeLink key={i} href={part.href} className="text-link">
               {part.text}
             </SafeLink>
           ) : (

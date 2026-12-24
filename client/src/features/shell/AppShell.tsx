@@ -29,7 +29,8 @@ import { usePanel } from "./panelStore";
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // Профил шабакаи васеъ дорад (4 × 263px), саҳифаҳои дигар 680px.
-  const isProfile = "username" in useParams();
+  const params = useParams();
+  const isWide = "username" in params || pathname.startsWith("/settings");
   const setNotifications = usePanel((state) => state.setNotifications);
   useEffect(() => setNotifications(false), [pathname, setNotifications]);
   return (
@@ -40,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           className={cn(
             "w-full min-w-0",
-            isProfile ? "max-w-[1064px]" : "max-w-[680px]",
+            isWide ? "max-w-[1064px]" : "max-w-[680px]",
           )}
         >
           {children}

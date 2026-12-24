@@ -6,6 +6,8 @@ import { Dialog, DialogClose, DialogContent } from "@/shared/ui/dialog";
 
 // Равзанаҳои хурди профил дар компютер 400px-анд.
 export const SMALL_DIALOG = "md:w-[400px]";
+// Сурхи торик: матни сафед дар он ба осонӣ хонда мешавад (WCAG AA), дар #ed4956 не.
+export const DANGER = "bg-[#c7253a]";
 
 // Тасдиқи амал. Бекор ё Esc ҳеҷ чизро иваз намекунад.
 export function ConfirmDialog({
@@ -36,6 +38,7 @@ export function ConfirmDialog({
           <Button
             size="profile"
             variant={danger ? "danger" : "primary"}
+            className={danger ? DANGER : undefined}
             pending={pending}
             onClick={onConfirm}
           >

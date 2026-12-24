@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Ellipsis, Heart, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 import { formatDate } from "@/shared/i18n/dates";
+import { useMe } from "@/features/auth/session";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
@@ -24,6 +25,7 @@ export function PostViewer({
 }) {
   const t = useT();
   const { locale } = useLocale();
+  const { timeZone } = useMe();
   const like = useLike();
   const pin = usePin(profile.id);
   const { username } = profile;
@@ -111,7 +113,7 @@ export function PostViewer({
                 </div>
               )}
               <time dateTime={item.createdAt} className="text-xs text-muted">
-                {formatDate(new Date(item.createdAt), locale)}
+                {formatDate(new Date(item.createdAt), locale, timeZone)}
               </time>
             </div>
           </div>

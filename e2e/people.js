@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { localDatabaseUrl } from "../prisma/local.mjs";
 import { signIn, unique } from "./helpers.js";
+import { DATABASE } from "./slot.js";
 
 const url = new URL(
   localDatabaseUrl(
@@ -11,7 +12,7 @@ const url = new URL(
       : (process.loadEnvFile(".env"), process.env),
   ),
 );
-url.pathname += "_e2e_test";
+url.pathname += DATABASE;
 export const db = new PrismaClient({ datasources: { db: { url: url.href } } });
 
 // Пароли ҳама sanjish-2026, мисли ali.

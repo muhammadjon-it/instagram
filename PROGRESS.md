@@ -13,6 +13,7 @@
 - Сервер ва база (001): аккаунт, профил, обуна, пост, лайк, файл, паём. API дар `server/src/routes/`.
 - Вуруд, забон ва меню (002): сабти ном бо рамзи Email, вуруд, баромад, меню барои компютер ва телефон, огоҳиномаҳо, Create, More, се забон, навори офлайн. Тавсиф: `specs/auth.md`, `specs/app-shell.md`. Тугма, input ва равзана: `client/src/shared/ui/README.md`.
 - Нашр ва лента (004): Create бо буриш ва тартиб, лентаи Following, саҳифаи пост, таҳрир, ҳазф, карусел, плеер. Тавсиф: `specs/posts.md`, `specs/feed.md`.
+- Амният ва танзимот (005): Settings, 2FA, барқарорсозии парол, More, чанд ҳисоб, намуди торик, архив, хомӯшкунӣ ва ҳазфи ҳисоб.
 - База локалӣ аст: `npm run db:local` дар ҳар компютер ҳамон ҷадвалҳо ва аккаунтҳои `ali`, `vali`, `madina`-ро месозад. Neon (Frankfurt) санҷида шуд ва то охири лоиҳа хомӯш аст.
 
 Дар браузер: сабти ном ё вуруд бо `ali`, `vali`, `madina`, баъд Home бо меню. Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд. Бе `SMTP_URL` рамзи Email дар `var/outbox/` аст.
@@ -31,11 +32,16 @@
 
 ## Ваҳоб · branch `vahob`
 
-- **Вазифа:** 003 — код ва санҷишҳо тайёранд, дар branch-и `vahob` аст. Тавсиф: `specs/profile-follow-privacy.md`, исбот: `changes/003-profile-follow-privacy/evidence.md`.
-- **Қадами баъдӣ:** 005, вазифаи T1. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
-- **005** (`changes/005-security-settings/`): spec, plan ва се чизи нав (TOTP, `TOTP_KEY`, ZIP) тасдиқ шуданд, код нест. Пеш аз T1 ба Муҳаммадҷон рӯйхати файлҳои plan-ро нишон диҳед.
-- **Ба Муҳаммадҷон гуфтан:** migration-и нав `20261224200000_profile_privacy` (баъди merge `npm run db:local`), `Avatar` акнун `mediaId` дорад, рамзи хатои `pinLimit` илова шуд, `services/{access,account,media,message}.js` Block-ро месанҷанд.
-- **Дар `features/shell/AppShell.tsx` иваз шуд (Муҳаммадҷон хабар дорад):** панели рост танҳо дар Home, профил то 1064px, акси профил дар меню.
+- **Вазифа:** 005 — T1–T17 тайёр: 2FA, барқарорсозии парол, Settings, More, чанд ҳисоб, архив, хомӯшкунӣ ва ҳазф. Тавсиф: `specs/settings.md`, `specs/account-security.md`, исбот: `changes/005-security-settings/evidence.md`.
+- **Мондааст дар 005:** T18 (баъди 006), T19 (бо 007), T20 (бо 009).
+- **Қадами баъдӣ:** `TOTP_KEY`-ро ба `.env` гузоштан (`docs/database-setup.md`), QR-ро бо телефон санҷидан, баъд баррасии 005 ва Pull Request ба `main`. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **Ба Муҳаммадҷон гуфтан (005):**
+  - migration-и нав `20261224171321_security_settings`: баъди merge `npm run db:local`.
+  - Ҳар рӯйхати нави одамон ё мавод `visibleAccount`-ро аз `server/src/services/accountState.js` истифода барад, вагарна ҳисоби хомӯш он ҷо мебарояд.
+  - Дар файлҳои ӯ иваз шуд: `features/auth/` (вуруди дуқадама), `features/shell/{MoreMenu,AppShell}.tsx`, `app/{layout.tsx,globals.css}` (намуди торик, ранги `link`), `shared/i18n/{dates,errors}.ts`, `posts/{PostCard,Caption}.tsx`, сервер `login.js`, `sessions.js`, `challenges.js`, `throttle.js`, `feed.js`, `like.js`, `publication.js`, `live.js`, тестҳо `e2e/{api,helpers,people}.js`, `e2e/002-login.spec.js`, `playwright.config.js`.
+  - Санаро бо `formatDate(date, locale, timeZone)` нишон диҳед, `timeZone` аз `useMe()`.
+  - Паём `sender.deleted` дорад: барои 009 матни `t.settings.deletedUser`.
+- **Аз 003:** migration `20261224200000_profile_privacy`, `Avatar` бо `mediaId`, хатои `pinLimit`, `services/{access,account,media,message}.js` Block-ро месанҷанд.
 - **Барои 009 ҳаст:** канали зинда `server/src/live.js` (Socket.IO).
 
 ## Барои ҳарду муҳим

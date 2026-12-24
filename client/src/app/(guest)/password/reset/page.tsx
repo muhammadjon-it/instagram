@@ -1,5 +1,5 @@
-import { NotReady } from "@/shared/ui/NotReady";
+import { RecoveryScreen } from "@/features/auth/RecoveryScreen";
 
 export default function PasswordResetPage() {
-  return <NotReady backTo="/login" />;
+  return <RecoveryScreen />;
 }

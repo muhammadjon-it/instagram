@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { makeImage, makeVideo } from "../server/tests/helpers/env.js";
 import { signIn } from "./helpers.js";
 import { addAccount, addFollow, db, publish } from "./people.js";
+import { WEB } from "./slot.js";
 
 // Скриншотҳо барои evidence танҳо бо EVIDENCE=папка нав мешаванд.
 const { EVIDENCE } = process.env;
@@ -208,7 +209,7 @@ test("[003-AC1] share copies the link and shows a QR code", async ({
   await button(share, "Copy link").click();
   await expect(page.getByText("Link copied")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `http://localhost:3100/${me.username}`,
+    `${WEB}/${me.username}`,
   );
   const file = page.waitForEvent("download");
   await button(share, "Download QR").click();
@@ -239,7 +240,7 @@ test("[003-AC8] [003-AC9] [003-AC10] [003-AC11] private profile from request to 
   const owner = await addAccount("priv", { visibility: "PRIVATE" });
   const fan = await addAccount("fan");
   await publish(page, owner, [await photo()], { caption: "махфӣ" });
-  const other = await browser.newPage({ baseURL: "http://localhost:3100" });
+  const other = await browser.newPage({ baseURL: WEB });
   await visit(other, fan, owner);
   await expect(
     other.getByRole("heading", { name: "This account is private" }),
@@ -360,7 +361,7 @@ test("[003-AC12] block, unblock, restrict and mute", async ({
   ).toBeVisible();
   await shot(page, info, "blocked-1280");
 
-  const theirs = await browser.newPage({ baseURL: "http://localhost:3100" });
+  const theirs = await browser.newPage({ baseURL: WEB });
   await signIn(theirs, other.username);
   await theirs.goto(`/${me.username}`);
   await expect(theirs.getByText("This page isn't available")).toBeVisible();
