@@ -16,7 +16,7 @@
 - Ранги primary (тугмаҳо): кабуд `#4A5DF9`.
 - Gradient-и `#833AB4`, `#E1306C`, `#FD1D1D`, `#FCAF45` танҳо барои лого ва ҳалқаи Story.
 - Success: `#16A34A`, danger: `#ED4956`, warning: `#D97706`.
-- Radius: card ва input `16px`, button `22px` (капсула, баландӣ `44px`), avatar `999px`.
+- Radius: card ва input `16px`, button дар вуруд ва сабти ном `22px` (баландӣ `44px`), дар дохили барнома `8px` (баландӣ `32px`), дар Profile `12px` (баландӣ `44px`), avatar `999px`.
 - Соя: хеле нарм, бе card-ҳои вазнини 3D.
 - Font: Inter ё системаи `ui-sans-serif`.
 - Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px, бо tooltip дар веб.
@@ -36,7 +36,7 @@
 - Панели рости `319px` бо profile ва suggestions.
 - Шумораи нохонда: доираи сурх дар кунҷи иконка.
 - Header-и content sticky.
-- Grid-и Explore ва Profile бо 3 сутун.
+- Grid-и Explore ва Profile бо 4 сутун.
 
 ### Tablet, 768–1199px
 
@@ -56,12 +56,12 @@
 ## 4. Ранг ва компонентҳо
 
 - Primary button кабуд, матни сафед. Дар вуруд то пур шудани майдонҳо камранг ва ғайрифаъол, дар сабти ном ҳамеша фаъол.
-- Secondary button transparent бо border.
+- Secondary button: заминаи `#F0F2F5` бе border, матни сиёҳ. Дар саҳифаи вуруд transparent бо border.
 - Danger button сурх танҳо барои Delete/Block/Report.
 - Input height `60px` дар вуруд ва сабти ном, `44px` дар ҷойҳои дигар, focus ring бо primary.
 - Skeleton бо gradient-и нарм.
 - Toast барои success/error.
-- Modal дар desktop centered, дар mobile bottom sheet.
+- Modal дар desktop centered: `680px`, radius тақрибан `28px`, сарлавҳа дар боло, ✕ дар кунҷи рости экран, заминаи торик. Дар mobile bottom sheet.
 - Confirm dialog барои Delete, Unsend, Logout all devices ва Delete Account.
 
 ## 5. Саҳифаҳо
@@ -84,6 +84,11 @@
 - Tabs: For You, Following, Favorites.
 - Infinite scroll, skeleton, retry ва empty state.
 
+### Create
+
+- Desktop: modal `680 × 724px`, иконка, матни «Акс ва видеоро ба ин ҷо кашед» ва тугмаи «Аз компютер интихоб кунед».
+- Mobile: менюи хурди `200px` болои тугмаи +, ҳар банд бо ном ва иконка.
+
 ### Search
 
 - Майдони ҷустуҷӯ дар болои саҳифаи Explore (`590px`, баландӣ `40px`, капсула) бо debounce. Панели паҳлуӣ нест.
@@ -92,7 +97,7 @@
 
 ### Explore
 
-- Responsive masonry/grid.
+- Шабака бо 4 сутун дар desktop: ҳар банд `263 × 350px` (3:4), фосила `1px`, паҳнои умумӣ `1055px`. Нишони намуд дар кунҷи рости боло.
 - Hover overlay бо likes/comments.
 - Filter chips ва category tabs.
 - Post modal бо Next/Previous.
@@ -100,16 +105,16 @@
 
 ### Reels
 
-- Fullscreen vertical video.
-- Right action rail: Like, Comment, Repost, Share, Save.
+- Видеои амудӣ дар марказ, `488 × 868px` дар экрани `900px`, тугмаҳои «пешина» ва «навбатӣ» (`44px`, доира) дар рост.
+- Дар рости видео: Like, Comment, Repost, Share, Save, More ва аудио, иконкаҳо `24px`, қадам `64px`, шумора дар зер.
 - Bottom metadata: avatar, Follow, caption, audio.
 - Tabs: For You, Following, Friends.
 - Keyboard controls desktop ва swipe controls mobile.
 
 ### Direct
 
-- Chat list бо unread badge.
-- Conversation panel.
+- Chat list бо unread badge, паҳно тақрибан `400px`: номи аккаунт, ҷустуҷӯ (`40px`, капсула), Notes, рӯйхат бо аватари `56px` ва қадами `72px`.
+- Conversation panel. То интихоби чат: иконка, «Паёмҳои шумо» ва тугмаи «Фиристодани паём».
 - Message bubble, reply preview, emoji reaction, edit, unsend.
 - Image/video/voice message preview.
 - Message Requests.
@@ -126,7 +131,8 @@
 
 ### Profile
 
-- Header бо avatar, username, bio, links ва buttons.
+- Header `680px`: avatar `150px`, дар mobile `77px`, username, bio, links ва ду тугма дар як қатор. Highlights `85px`.
+- Шабака бо 4 сутун, банди `263 × 350px`. Дар mobile 3 сутун.
 - Stats: posts, followers, following.
 - Tabs: Posts, Reels, Saved, Tagged.
 - Edit Profile, Share Profile, QR.
@@ -136,12 +142,14 @@
 ### Notifications
 
 - Tabs All, Following ва Requests.
+- Desktop: панели паҳлуии `460px` бо ✕. Mobile: саҳифаи пурра. Филтрҳо капсулаи `32px`. Гурӯҳҳо аз рӯйи вақт.
 - Notification rows бо avatar, message, timestamp ва action.
 - Read/unread state.
 - Mark all as read.
 
 ### Settings
 
+- Desktop: рӯйхати бахшҳо дар чап бо ҷустуҷӯ, мундариҷа `610px` дар рост. Майдонҳо radius `12px`.
 - Account, Privacy, Security, Notifications, Language, Appearance, Content Preferences.
 - Language selector: тоҷикӣ, русӣ, English.
 - Light/Dark/System.
