@@ -10,6 +10,7 @@ import {
   useCreate,
   type Item,
 } from "./createStore";
+import { applyLook } from "./looks";
 
 const PARALLEL = 2;
 const { getState: get, setState: set } = useCreate;
@@ -23,14 +24,16 @@ export const cancelUpload = () => abort.abort();
 async function sendItem(item: Item, signal: AbortSignal) {
   try {
     let { uploadId } = item;
+    const { body, mimeType } = await applyLook(item);
+    if (signal.aborted) return;
     if (!uploadId) {
       ({ id: uploadId } = await api<{ id: string }>("/uploads/init", {
         method: "POST",
-        headers: { "idempotency-key": item.key },
+        headers: { "idempotency-key": item.uploadKey },
         body: {
           kind: item.isVideo ? "post-video" : "post-image",
-          mimeType: item.mimeType,
-          byteSize: item.file.size,
+          mimeType,
+          byteSize: body.size,
           durationMs: item.durationMs,
         },
       }));
@@ -38,7 +41,7 @@ async function sendItem(item: Item, signal: AbortSignal) {
     }
     await sendFile(
       `/uploads/${uploadId}/content`,
-      item.file,
+      body,
       (progress) => changeItem(item.key, { progress }),
       signal,
     ).catch((error: ApiError) => {

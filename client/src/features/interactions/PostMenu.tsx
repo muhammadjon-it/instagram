@@ -12,13 +12,19 @@ import {
 } from "@/features/profile/useProfile";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from "@/shared/ui/action-menu";
 import { showToast } from "@/shared/ui/toast";
 import { AboutDialog } from "./AboutDialog";
 import { useHidePost } from "./api";
 import { useCopyLink } from "./copyLink";
 import { dropAuthor } from "./patchPost";
 import { ReportDialog } from "./ReportDialog";
+import { ShareDialog } from "./SharePost";
 
 type Props = { post: Post; inFeed?: boolean };
 
@@ -26,7 +32,9 @@ type Props = { post: Post; inFeed?: boolean };
 export function PostMenu({ post, inFeed = false }: Props) {
   const t = useT();
   const client = useQueryClient();
-  const [dialog, setDialog] = useState<"report" | "about" | null>(null);
+  const [dialog, setDialog] = useState<"report" | "about" | "share" | null>(
+    null,
+  );
   const follow = useFollow();
   const restrict = useRestrict();
   const hide = useHidePost(post.id);
@@ -56,9 +64,9 @@ export function PostMenu({ post, inFeed = false }: Props) {
             <Ellipsis aria-hidden="true" />
           </Button>
         </MenuTrigger>
-        <MenuContent align="end" className="w-72">
+        <MenuContent label={t.posts.options}>
           <MenuItem
-            className="text-danger-ink"
+            className="font-bold text-danger-ink"
             onSelect={() => setDialog("report")}
           >
             {t.interactions.report}
@@ -79,6 +87,9 @@ export function PostMenu({ post, inFeed = false }: Props) {
             {t.interactions.hide}
           </MenuItem>
           {inFeed && <GoToPost id={post.id} />}
+          <MenuItem onSelect={() => setDialog("share")}>
+            {t.posts.share}
+          </MenuItem>
           <MenuItem onSelect={link.copy}>{t.interactions.copyLink}</MenuItem>
           <MenuItem onSelect={() => setDialog("about")}>
             {t.interactions.about}
@@ -86,6 +97,7 @@ export function PostMenu({ post, inFeed = false }: Props) {
           <MenuItem>{t.interactions.cancel}</MenuItem>
         </MenuContent>
       </Menu>
+      {dialog === "share" && <ShareDialog postId={post.id} onClose={close} />}
       {dialog === "report" && (
         <ReportDialog kind="POST" targetId={post.id} onClose={close} />
       )}

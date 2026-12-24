@@ -6,6 +6,7 @@ import { countCharacters, MAX_CAPTION } from "@/features/posts/captionText";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
+import { EmojiButton } from "@/shared/ui/EmojiButton";
 import { useSendComment, type Comment } from "./api";
 import { openReplies } from "./repliesStore";
 
@@ -34,7 +35,7 @@ export function CommentForm({
   const tooLong = count > MAX_CAPTION;
   return (
     <form
-      className="border-t border-line p-3"
+      className="border-t border-line px-1 py-1.5"
       onSubmit={(event) => {
         event.preventDefault();
         const parentId = target ? (target.parentId ?? target.id) : undefined;
@@ -51,7 +52,7 @@ export function CommentForm({
       }}
     >
       {target && (
-        <p className="flex items-center justify-between pl-1 text-sm text-muted">
+        <p className="flex items-center justify-between pl-3 text-sm text-muted">
           <span className="truncate">
             {t.interactions.replyingTo(target.author.username)}
           </span>
@@ -69,7 +70,8 @@ export function CommentForm({
           </Button>
         </p>
       )}
-      <div className="flex items-end gap-2">
+      <div className="flex items-end">
+        <EmojiButton field={fieldRef} onChange={setText} />
         <textarea
           ref={fieldRef}
           rows={1}
@@ -78,12 +80,13 @@ export function CommentForm({
           placeholder={t.interactions.write}
           aria-invalid={tooLong}
           aria-describedby={tooLong || send.error ? `${id}-error` : undefined}
-          className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-line bg-bg px-3 py-2 text-base"
+          className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base md:text-sm md:leading-6"
           onChange={(event) => setText(event.target.value)}
         />
         <Button
           type="submit"
-          size="profile"
+          variant="ghost"
+          className="h-11 px-3 text-primary hover:bg-transparent hover:text-primary-hover"
           pending={send.isPending}
           disabled={!text.trim() || tooLong}
         >
@@ -94,7 +97,7 @@ export function CommentForm({
         <p
           id={`${id}-error`}
           role="alert"
-          className="pt-1 text-sm text-danger-ink"
+          className="px-3 pt-1 text-sm text-danger-ink"
         >
           {tooLong
             ? t.interactions.tooLong(count)

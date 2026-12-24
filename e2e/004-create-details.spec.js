@@ -143,6 +143,7 @@ test("[004-AC7] discard while the last file arrives makes no post and clears the
   await expect(thumbs(page)).toHaveCount(1);
   expect(await warns(page)).toBe(true);
   await button(page, "Next").click();
+  await button(page, "Next").click();
   const { gate, release } = held();
   await page.route("**/content", async (route) => {
     await gate;
@@ -170,6 +171,7 @@ test("[004-AC7] [004-AC9] closing while the post is being created loses nothing"
 }) => {
   const me = await open(page);
   await choose(page, [await photo()]);
+  await button(page, "Next").click();
   await button(page, "Next").click();
   await caption(page).fill("матн");
   let { gate, release } = held();
@@ -205,6 +207,7 @@ test("[004-AC8] the percent grows while the file is sent", async ({ page }) => {
   await open(page);
   await choose(page, [await photo(1400, 1400)]);
   await button(page, "Next").click();
+  await button(page, "Next").click();
   const client = await page.context().newCDPSession(page);
   await client.send("Network.emulateNetworkConditions", {
     offline: false,
@@ -239,6 +242,7 @@ test("[004-AC9] a file the server refused can be removed, the rest keeps order a
   await button(page, "Move earlier").click();
   await button(page, "Move earlier").click();
   await button(page, "Next").click();
+  await button(page, "Next").click();
   // Тартиб: c, a, bad. Файли сеюмро сервер рад мекунад.
   let started = 0;
   await page.route("**/content", (route) =>
@@ -268,6 +272,7 @@ test("[004-AC10] [004-AC28] an unfinished post: strip and page for the author, n
 }) => {
   const me = await open(page);
   await choose(page, [await photo()]);
+  await button(page, "Next").click();
   await button(page, "Next").click();
   await button(page, "Publish").click();
   await expect(page.getByText("The post is published")).toBeVisible();

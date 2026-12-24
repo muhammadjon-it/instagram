@@ -28,6 +28,8 @@
 - **003-и Ваҳоб** ба `muhammadjon` ҳамроҳ шуд (155 тести сервер ва 62 тести Chrome гузашт). Ваҳоб ба тағйири `profileContent.js` ва `e2e/people.js` розӣ шуд, он дар T1 иҷро шуд.
 - **Меню** мисли Instagram шуд: иконкаҳои худамон дар `client/src/features/shell/NavIcons.tsx`, скриншот `changes/002-app-shell-auth/evidence/002-AC42-menu.png`.
 - **Аватари меню ислоҳ шуд:** акси кушоданашаванда акнун ҳарфи аввалро нишон медиҳад, ҳалқаи фаъол доира аст (`e2e/002-menu-avatar.spec.js`). Ба Ваҳоб гуфтан: `shared/ui/Avatar.tsx` тағйир ёфт.
+- **Дизайни мисли Instagram** тайёр: модали пост `interactions/PostDialog.tsx`, менюи «•••» `shared/ui/action-menu.tsx`, тӯри профил `interactions/ProfileGrid.tsx`, филтрҳо `posts/create/FilterStep.tsx` ва `looks.ts`. Тест: `e2e/design.spec.js`, скриншотҳо: `design/evidence/`, фарқҳои боқимонда: `design/differences.md`.
+- **Аз Ваҳоб розигӣ пурсидан (дизайн):** `features/profile/ProfileTabs.tsx` ва `e2e/003-profile.spec.js` тағйир ёфтанд. Гуфтан: `shared/ui/dialog.tsx`, `shared/i18n/common.ts`, ва нав `shared/ui/{action-menu,EmojiButton}.tsx`.
 - **Мавқуф:** Swagger.
 
 ## Ваҳоб · branch `vahob`

@@ -1,52 +1,41 @@
 "use client";
 
-import {
-  Bookmark,
-  Camera,
-  Clapperboard,
-  Copy,
-  Grid3x3,
-  Heart,
-  Pin,
-  Repeat2,
-  SquareUser,
-  type LucideIcon,
-} from "lucide-react";
+import { Bookmark, Camera, Grid3x3, Repeat2, SquareUser } from "lucide-react";
 import { Tabs } from "radix-ui";
-import { useState, type ReactNode } from "react";
-import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
+import { useState, type ElementType, type ReactNode } from "react";
+import {
+  PostGrid,
+  PROFILE_GRID,
+  RepostGrid,
+  Tile,
+} from "@/features/interactions/ProfileGrid";
+import { SavedGrid } from "@/features/interactions/SavedPage";
+import { ReelsIcon } from "@/features/shell/NavIcons";
+import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { formatCount } from "./format";
 import { LoadError } from "./LoadError";
 import { LoadMore } from "./LoadMore";
 import { PostViewer } from "./PostViewer";
-import {
-  useContent,
-  type ContentItem,
-  type ContentKind,
-  type Profile,
-} from "./useProfile";
+import { useContent, type ContentKind, type Profile } from "./useProfile";
 
 const TABS = [
   ["posts", Grid3x3],
-  ["reels", Clapperboard],
+  ["reels", ReelsIcon],
   ["saved", Bookmark],
   ["reposts", Repeat2],
   ["tagged", SquareUser],
 ] as const;
-
-const GRID = "grid grid-cols-3 gap-0.5 md:grid-cols-4 md:gap-1";
 
 export function ProfileTabs({ profile }: { profile: Profile }) {
   const t = useT();
   // Захирашударо танҳо соҳиб мебинад (R-122).
   const tabs = TABS.filter(([name]) => name !== "saved" || profile.isOwner);
   return (
-    <Tabs.Root defaultValue="posts">
+    <Tabs.Root defaultValue="posts" className="mx-auto max-w-[935px]">
       <Tabs.List
         aria-label={t.shell.profile}
-        className="flex border-b border-line md:justify-center md:gap-12"
+        className="flex border-b border-line"
       >
         {tabs.map(([name, Icon]) => (
           <Tabs.Trigger
@@ -54,21 +43,23 @@ export function ProfileTabs({ profile }: { profile: Profile }) {
             value={name}
             title={t.profile.tabs[name]}
             aria-label={t.profile.tabs[name]}
-            className="-mb-px flex h-12 flex-1 items-center justify-center border-b-2 border-transparent text-muted transition-colors duration-150 hover:text-ink data-[state=active]:border-ink data-[state=active]:text-ink md:w-16 md:flex-none"
+            className="relative flex h-12 flex-1 items-center justify-center text-muted transition-colors duration-150 after:absolute after:-bottom-px after:h-0.5 after:w-16 hover:text-ink data-[state=active]:text-ink data-[state=active]:after:bg-ink"
           >
-            <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+            <Icon className="size-6" aria-hidden="true" />
           </Tabs.Trigger>
         ))}
       </Tabs.List>
       {tabs.map(([name, Icon]) => (
-        <Tabs.Content key={name} value={name} className="pt-0.5 md:pt-1">
+        <Tabs.Content key={name} value={name} className="pt-0.5">
           {name === "posts" || name === "reels" ? (
             <ContentGrid profile={profile} kind={name} />
+          ) : name === "saved" ? (
+            <SavedGrid />
+          ) : name === "reposts" ? (
+            <RepostGrid accountId={profile.id} />
           ) : (
-            // Захира, бознашр ва қайд дар 004 ва 006 сохта мешаванд: ҳоло дар база чунин мавод нест.
-            <Empty icon={Icon} title={t.profile.empty[name]}>
-              {name === "saved" && t.profile.savedHint}
-            </Empty>
+            // Қайди одамон дар пост ҳанӯз дар база нест.
+            <Empty icon={Icon} title={t.profile.empty[name]} />
           )}
         </Tabs.Content>
       ))}
@@ -100,7 +91,7 @@ function ContentGrid({
   if (!items.length)
     return (
       <Empty
-        icon={kind === "posts" ? Camera : Clapperboard}
+        icon={kind === "posts" ? Camera : ReelsIcon}
         title={t.profile.empty[kind]}
       >
         {profile.isOwner && (
@@ -118,17 +109,21 @@ function ContentGrid({
     );
   return (
     <>
-      <ul className={GRID}>
-        {items.map((item, index) => (
-          <li key={item.id}>
-            <Tile
-              item={item}
-              index={index + 1}
-              onOpen={() => setOpenId(item.id)}
-            />
-          </li>
-        ))}
-      </ul>
+      {kind === "posts" ? (
+        <PostGrid items={items} />
+      ) : (
+        <ul className={PROFILE_GRID}>
+          {items.map((item, index) => (
+            <li key={item.id}>
+              <Tile
+                item={item}
+                index={index + 1}
+                onOpen={() => setOpenId(item.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <LoadMore query={content} />
       {open && (
         <PostViewer
@@ -141,86 +136,12 @@ function ContentGrid({
   );
 }
 
-function Tile({
-  item,
-  index,
-  onOpen,
-}: {
-  item: ContentItem;
-  index: number;
-  onOpen: () => void;
-}) {
-  const t = useT();
-  const { locale } = useLocale();
-  const likes = item.likeCount ?? 0;
-  const [cover] = item.media;
-  const isVideo = cover?.mimeType.startsWith("video/");
-  const marks: [boolean, LucideIcon, string][] = [
-    [item.pinned, Pin, t.profile.pinned],
-    [item.media.length > 1, Copy, t.profile.carousel],
-    [
-      Boolean(isVideo) && item.media.length === 1,
-      Clapperboard,
-      t.profile.video,
-    ],
-  ];
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group relative block aspect-3/4 w-full overflow-hidden bg-surface focus-visible:z-10"
-    >
-      <span className="sr-only">{t.profile.openPost(index)}</span>
-      {isVideo ? (
-        <video
-          src={`${cover.url}#t=0.1`}
-          muted
-          playsInline
-          preload="metadata"
-          className="size-full object-cover"
-        />
-      ) : (
-        cover && (
-          <img
-            src={cover.url}
-            alt={item.caption ?? ""}
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        )
-      )}
-      <span className="absolute top-2 right-2 flex gap-1.5 text-white drop-shadow-md">
-        {marks.map(
-          ([shown, Icon, label]) =>
-            shown && (
-              <Icon
-                key={label}
-                className="size-5 fill-white/90"
-                role="img"
-                aria-label={label}
-              />
-            ),
-        )}
-      </span>
-      {item.kind === "posts" && (
-        <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 font-bold text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-          <Heart className="size-5 fill-white" aria-hidden="true" />
-          <span aria-hidden="true">{formatCount(likes, locale)}</span>
-          <span className="sr-only">
-            {t.profile.likes(likes, formatCount(likes, locale))}
-          </span>
-        </span>
-      )}
-    </button>
-  );
-}
-
 export function Empty({
   icon: Icon,
   title,
   children,
 }: {
-  icon: LucideIcon;
+  icon: ElementType;
   title: string;
   children?: ReactNode;
 }) {
@@ -238,8 +159,8 @@ export function Empty({
 }
 
 export const GridSkeleton = () => (
-  <div className={GRID}>
-    {Array.from({ length: 8 }, (_, i) => (
+  <div className={PROFILE_GRID}>
+    {Array.from({ length: 9 }, (_, i) => (
       <Skeleton key={i} className="aspect-3/4 rounded-none" />
     ))}
   </div>

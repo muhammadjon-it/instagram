@@ -23,7 +23,7 @@ export function Thumbnails({ onAdd }: { onAdd: () => void }) {
   const from = useRef<number | null>(null);
   const current = items[selected];
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1 px-4 pb-2">
       <ul aria-label={t.posts.create.order} className="flex flex-wrap gap-2">
         {items.map((item, index) => (
           <li key={item.key}>

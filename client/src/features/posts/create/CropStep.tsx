@@ -12,6 +12,7 @@ import {
   type Ratio,
 } from "./createStore";
 import { moveCrop, previewStyle } from "./crop";
+import { cssFilter, tint } from "./looks";
 
 const KEYS: Record<string, [number, number]> = {
   ArrowLeft: [-0.05, 0],
@@ -28,7 +29,11 @@ export function Preview({ item, aspect }: { item: Item; aspect: number }) {
         {t.posts.create.noPreview}
       </p>
     );
-  const style = previewStyle(item.size, aspect, item.crop);
+  const style = {
+    ...previewStyle(item.size, aspect, item.crop),
+    filter: cssFilter(item.look) || undefined,
+  };
+  const colour = tint(item.look);
   const className = "pointer-events-none absolute max-w-none";
   return item.isVideo ? (
     <video
@@ -40,13 +45,22 @@ export function Preview({ item, aspect }: { item: Item; aspect: number }) {
       className={className}
     />
   ) : (
-    <img
-      src={item.url}
-      alt={item.file.name}
-      draggable={false}
-      style={style}
-      className={className}
-    />
+    <>
+      <img
+        src={item.url}
+        alt={item.file.name}
+        draggable={false}
+        style={style}
+        className={className}
+      />
+      {colour && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+          style={{ background: colour }}
+        />
+      )}
+    </>
   );
 }
 
@@ -63,15 +77,15 @@ export function CropStep() {
       crop: moveCrop(item.size, aspect, item.crop, dx, dy),
     });
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div
         role="group"
         tabIndex={0}
         aria-label={t.posts.create.frame}
-        className="relative mx-auto cursor-move touch-none overflow-hidden bg-surface select-none"
+        className="relative isolate mx-auto cursor-move touch-none overflow-hidden bg-surface select-none"
         style={{
           aspectRatio: aspect,
-          width: `min(100%, calc(min(360px, 42dvh) * ${aspect}))`,
+          width: `min(100%, calc(min(366px, 42dvh) * ${aspect}))`,
         }}
         onKeyDown={(event) => {
           const step = KEYS[event.key];
@@ -100,7 +114,7 @@ export function CropStep() {
       <div
         role="group"
         aria-label={t.posts.create.ratio}
-        className="flex flex-wrap justify-center gap-2"
+        className="flex flex-wrap justify-center gap-1.5 px-3 pt-1"
       >
         {(Object.keys(RATIOS) as Ratio[]).map((name) => (
           <Button
@@ -113,7 +127,7 @@ export function CropStep() {
           </Button>
         ))}
       </div>
-      <label className="flex items-center gap-3 text-sm">
+      <label className="flex items-center gap-3 px-4 text-sm">
         {t.posts.create.zoom}
         <input
           type="range"

@@ -47,6 +47,7 @@ test("[006-AC30] menu of another person's post in the feed and on its page", asy
     "Mute this account's posts",
     "Hide",
     "Go to post",
+    "Share",
     "Copy link",
     "About this account",
     "Cancel",
@@ -202,13 +203,14 @@ test("[006-AC36] [006-AC39] own menu: items, hide and show the like count", asyn
   await page.goto(`/p/${postId}`);
   await openMenu(page);
   await expect(page.getByRole("menuitem")).toHaveText([
+    "Delete",
     "Edit",
+    "Share",
+    "Copy link",
     "Pin to profile",
     "Hide like count",
     "Turn off comments",
-    "Copy link",
     "Archive",
-    "Delete",
     "Cancel",
   ]);
   await item(page, "Hide like count").click();
@@ -242,8 +244,8 @@ test("[006-AC37] [006-AC38] [006-AC48] archive from the menu, restore from the A
   await expect(button(page, "Like")).toHaveCount(0);
   await openMenu(page);
   await expect(page.getByRole("menuitem")).toHaveText([
-    "Restore",
     "Delete",
+    "Restore",
     "Cancel",
   ]);
   await page.keyboard.press("Escape");

@@ -67,6 +67,7 @@ test("[004-AC4] [004-AC5] [004-AC7] [004-AC12] finger order, mouse crop, double 
     )
     .toBeCloseTo(0, 1);
   await button(page, "Next").click();
+  await button(page, "Next").click();
 
   await page.route("**/api/posts/*", async (route) => {
     const response = await route.fetch();

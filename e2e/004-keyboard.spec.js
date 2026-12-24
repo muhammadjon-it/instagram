@@ -60,6 +60,8 @@ test("[004-AC34] a post is created and read by keyboard, every control has a nam
   expect(await unnamed()).toEqual([]);
   await press("Move later");
   await press("Next");
+  await expect(page.getByRole("tab", { name: "Filters" })).toBeVisible();
+  await press("Next");
   await expect(page.getByLabel("Caption", { exact: true })).toBeVisible();
   await press("Publish");
   const link = page.getByRole("link", { name: "Open the post" });

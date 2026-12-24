@@ -1,26 +1,42 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useArchivePost, usePostSettings } from "@/features/interactions/api";
 import { useCopyLink } from "@/features/interactions/copyLink";
+import { ShareDialog } from "@/features/interactions/SharePost";
 import { patchPost } from "@/features/interactions/patchPost";
 import { usePin } from "@/features/profile/useProfile";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from "@/shared/ui/action-menu";
 import { showToast } from "@/shared/ui/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Post } from "./api";
 import { DeletePost } from "./DeletePost";
 import { EditCaption } from "./EditCaption";
 
-export function OwnPostMenu({ post }: { post: Post }) {
+// onDeleted: аз равзана ба саҳифаи дигар гузаштан лозим нест.
+export function OwnPostMenu({
+  post,
+  onDeleted,
+}: {
+  post: Post;
+  onDeleted?: () => void;
+}) {
+  const onPage = usePathname() === `/p/${post.id}`;
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
-  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "delete" | "share" | null>(
+    null,
+  );
   const settings = usePostSettings(post.id);
   const archive = useArchivePost(post.id);
   const pin = usePin(post.authorId);
@@ -36,7 +52,13 @@ export function OwnPostMenu({ post }: { post: Post }) {
             <Ellipsis aria-hidden />
           </Button>
         </MenuTrigger>
-        <MenuContent align="end" className="w-72">
+        <MenuContent label={t.posts.options}>
+          <MenuItem
+            className="font-bold text-danger-ink"
+            onSelect={() => setDialog("delete")}
+          >
+            {t.posts.remove}
+          </MenuItem>
           {state !== "ARCHIVED" && (
             <MenuItem onSelect={() => setDialog("edit")}>
               {t.posts.edit}
@@ -44,6 +66,19 @@ export function OwnPostMenu({ post }: { post: Post }) {
           )}
           {published && (
             <>
+              {onPage || (
+                <MenuItem
+                  onSelect={() => navigator.onLine && router.push(`/p/${id}`)}
+                >
+                  {t.interactions.goToPost}
+                </MenuItem>
+              )}
+              <MenuItem onSelect={() => setDialog("share")}>
+                {t.posts.share}
+              </MenuItem>
+              <MenuItem onSelect={link.copy}>
+                {t.interactions.copyLink}
+              </MenuItem>
               <MenuItem
                 onSelect={() =>
                   pin.mutate(
@@ -74,9 +109,6 @@ export function OwnPostMenu({ post }: { post: Post }) {
                   ? t.interactions.turnCommentsOn
                   : t.interactions.turnCommentsOff}
               </MenuItem>
-              <MenuItem onSelect={link.copy}>
-                {t.interactions.copyLink}
-              </MenuItem>
               <MenuItem
                 onSelect={() =>
                   archive.mutate(true, {
@@ -99,22 +131,19 @@ export function OwnPostMenu({ post }: { post: Post }) {
               {t.interactions.restore}
             </MenuItem>
           )}
-          <MenuItem
-            className="text-danger-ink"
-            onSelect={() => setDialog("delete")}
-          >
-            {t.posts.remove}
-          </MenuItem>
           <MenuItem>{t.interactions.cancel}</MenuItem>
         </MenuContent>
       </Menu>
       {link.dialog}
+      {dialog === "share" && <ShareDialog postId={id} onClose={close} />}
       {dialog === "edit" && <EditCaption post={post} onClose={close} />}
       {dialog === "delete" && (
         <DeletePost
           id={id}
           onClose={close}
-          onDeleted={() => router.replace(`/${post.author.username}`)}
+          onDeleted={
+            onDeleted ?? (() => router.replace(`/${post.author.username}`))
+          }
         />
       )}
     </>

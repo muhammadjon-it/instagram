@@ -5,6 +5,7 @@ import { Heart, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import type { Post } from "@/features/posts/api";
 import { formatCount } from "@/features/profile/format";
+import { MessagesIcon } from "@/features/shell/NavIcons";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { useLikePost } from "./api";
@@ -12,6 +13,7 @@ import { CommentsDialog } from "./Comments";
 import { LikersDialog } from "./LikersDialog";
 import { RepostButton } from "./RepostButton";
 import { SaveButton } from "./SaveButton";
+import { ShareDialog } from "./SharePost";
 
 // onComments: шарҳҳо дар худи саҳифа ҳастанд, пас равзана лозим нест.
 export function PostActions({
@@ -24,7 +26,9 @@ export function PostActions({
   const t = useT();
   const { locale } = useLocale();
   const like = useLikePost(post);
-  const [dialog, setDialog] = useState<"likers" | "comments" | null>(null);
+  const [dialog, setDialog] = useState<"likers" | "comments" | "share" | null>(
+    null,
+  );
   const close = () => setDialog(null);
   const openComments = onComments ?? (() => setDialog("comments"));
   const { likeCount, commentCount } = post;
@@ -56,6 +60,14 @@ export function PostActions({
           <MessageCircle aria-hidden="true" className="size-6 -scale-x-100" />
         </Button>
         {post.canRepost && <RepostButton post={post} />}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t.posts.share}
+          onClick={() => setDialog("share")}
+        >
+          <MessagesIcon />
+        </Button>
         <SaveButton post={post} />
       </div>
       {likes &&
@@ -79,6 +91,7 @@ export function PostActions({
           {t.interactions.allComments(formatCount(commentCount!, locale))}
         </button>
       )}
+      {dialog === "share" && <ShareDialog postId={post.id} onClose={close} />}
       {dialog === "likers" && <LikersDialog postId={post.id} onClose={close} />}
       {dialog === "comments" && <CommentsDialog post={post} onClose={close} />}
     </div>

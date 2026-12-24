@@ -11,8 +11,8 @@ import { showToast } from "@/shared/ui/toast";
 import { refreshOwnPosts, usePending, useRetryPost, type Post } from "./api";
 import { DeletePost } from "./DeletePost";
 
-// Навори ҳолат: танҳо муаллиф онро мебинад, баъди нашр худаш нест мешавад.
-export function PendingPosts() {
+// Дар ҳар саҳифа (CreateDialog): баъди нашр профил ва шабака бе reload нав мешаванд.
+export function usePublishedRefresh() {
   const client = useQueryClient();
   const posts = usePending().data?.posts;
   const count = useRef(0);
@@ -21,6 +21,11 @@ export function PendingPosts() {
     if (posts.length < count.current) refreshOwnPosts(client);
     count.current = posts.length;
   }, [posts, client]);
+}
+
+// Навори ҳолат: танҳо муаллиф онро мебинад, баъди нашр худаш нест мешавад.
+export function PendingPosts() {
+  const posts = usePending().data?.posts;
   return posts?.map((post) => <Pending key={post.id} post={post} />);
 }
 

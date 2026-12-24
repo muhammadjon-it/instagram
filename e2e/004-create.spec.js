@@ -62,6 +62,7 @@ test("[004-AC1] [004-AC4] [004-AC5] [004-AC6] [004-AC8] [004-AC16] choose, order
   await page.getByLabel("Zoom").fill("2");
   await shot(page, info, "004-create-crop-1280");
   await button(page, "Next").click();
+  await button(page, "Next").click();
   const caption = page.getByLabel("Caption", { exact: true });
   await caption.fill("a".repeat(2201));
   await expect(button(page, "Publish")).toBeDisabled();
@@ -126,6 +127,7 @@ test("[004-AC7] closing asks first and cancels the upload", async ({
   await button(page, "Cancel").click();
   await expect(thumbs(page)).toHaveCount(1);
   await button(page, "Next").click();
+  await button(page, "Next").click();
   await page.route("**/content", () => {});
   await button(page, "Publish").click();
   await expect(page.getByRole("progressbar")).toBeVisible();
@@ -142,6 +144,7 @@ test("[004-AC9] [004-AC12] [004-AC35] interrupted upload and a lost answer make 
   const me = await open(page);
   await choose(page, [await file("a.jpg"), await file("b.jpg")]);
   await expect(thumbs(page)).toHaveCount(2);
+  await button(page, "Next").click();
   await button(page, "Next").click();
   await page.getByLabel("Caption", { exact: true }).fill("нигоҳ дор");
   let sent = 0;
@@ -174,6 +177,7 @@ test("[004-AC36] session ends before publishing: login, no post, the caption sta
   const me = await open(page);
   await choose(page, [await file("a.jpg")]);
   await button(page, "Next").click();
+  await button(page, "Next").click();
   await page.getByLabel("Caption", { exact: true }).fill("матни ман");
   await db.session.deleteMany({ where: { accountId: me.id } });
   await button(page, "Publish").click();
@@ -182,6 +186,7 @@ test("[004-AC36] session ends before publishing: login, no post, the caption sta
   await signIn(page, me.username);
   await page.goto("/create/post");
   await choose(page, [await file("a.jpg")]);
+  await button(page, "Next").click();
   await button(page, "Next").click();
   await expect(page.getByLabel("Caption", { exact: true })).toHaveValue(
     "матни ман",
@@ -193,6 +198,7 @@ test("[004-AC10] [004-AC11] failed post: only the author sees it, Retry and Dele
 }, info) => {
   const me = await open(page);
   await choose(page, [await file("a.jpg")]);
+  await button(page, "Next").click();
   await button(page, "Next").click();
   await button(page, "Publish").click();
   await expect(page.getByText("The post is published")).toBeVisible();
@@ -267,7 +273,11 @@ for (const width of [360, 1440])
       await expect(thumbs(page)).toHaveCount(2);
       await fits();
       await shot(page, info, `004-create-${width}-${language}`);
-      await buttons.last().click();
+      const next = page.locator("[data-next]");
+      await next.click();
+      await expect(page.getByRole("tablist").last()).toBeVisible();
+      await fits();
+      await next.click();
       await expect(page.locator("textarea")).toBeVisible();
       await fits();
       if (!id) {

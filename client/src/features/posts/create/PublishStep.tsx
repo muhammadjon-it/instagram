@@ -15,7 +15,7 @@ import { usePublish } from "./usePublish";
 export function PublishStep() {
   const { postId } = useCreate();
   return (
-    <div className="flex flex-col items-center gap-4 py-6 text-center">
+    <div className="flex min-h-80 flex-col items-center justify-center gap-4 overflow-y-auto p-6 text-center md:min-h-[366px]">
       {postId ? <Processing id={postId} /> : <Uploading />}
     </div>
   );
@@ -107,8 +107,12 @@ function Processing({ id }: { id: string }) {
   if (state === "PUBLISHED")
     return (
       <>
-        <CircleCheck className="size-12 text-success" aria-hidden />
-        <p role="status" className="font-semibold">
+        <CircleCheck
+          className="size-24 text-primary"
+          strokeWidth={1}
+          aria-hidden
+        />
+        <p role="status" className="text-xl font-bold">
           {t.posts.create.published}
         </p>
         <Button asChild size="profile">

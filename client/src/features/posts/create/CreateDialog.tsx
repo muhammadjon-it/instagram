@@ -1,24 +1,40 @@
 "use client";
 
-import { ImagePlus } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { cn } from "cn";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { sessionEnded } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent } from "@/shared/ui/dialog";
+import { Dialog, DialogFrame, DialogTitle } from "@/shared/ui/dialog";
+import { countCharacters, MAX_CAPTION } from "../captionText";
+import { usePublishedRefresh } from "../PendingPosts";
 import { CaptionStep } from "./CaptionStep";
-import { addFiles, forgetCaption, resetCreate, useCreate } from "./createStore";
+import {
+  addFiles,
+  forgetCaption,
+  resetCreate,
+  useCreate,
+  type Phase,
+} from "./createStore";
 import { CropStep } from "./CropStep";
 import { ACCEPT } from "./files";
+import { FilterStep } from "./FilterStep";
 import { PublishStep } from "./PublishStep";
 import { Thumbnails } from "./Thumbnails";
-import { cancelUpload } from "./usePublish";
+import { cancelUpload, usePublish } from "./usePublish";
 
 // Дар AppShell меистад: гузариш ба саҳифаи дигар файлҳои интихобшударо гум намекунад.
 export function CreateDialog() {
   const t = useT();
   const { open, closing, phase, items } = useCreate();
+  usePublishedRefresh();
+  // Баъди иваз шудани қадам равзана хурд мешавад: пахши дуюми зуд ба фон меафтад ва набояд онро пӯшад.
+  const changed = useRef(0);
+  useLayoutEffect(() => {
+    changed.current = performance.now();
+  }, [phase]);
   const setClosing = (value: boolean) => useCreate.setState({ closing: value });
   // То сохта шудани пост ҳама чиз танҳо дар ҳамин ҷо аст.
   const unsaved = items.length > 0 && phase !== "processing";
@@ -52,14 +68,6 @@ export function CreateDialog() {
       window.removeEventListener("drop", drop);
     };
   }, [open]);
-  const step =
-    phase === "edit" ? (
-      <EditStep />
-    ) : phase === "caption" ? (
-      <CaptionStep />
-    ) : (
-      <PublishStep />
-    );
   return (
     <Dialog
       open={open}
@@ -71,8 +79,27 @@ export function CreateDialog() {
         else resetCreate();
       }}
     >
-      <DialogContent title={t.posts.create.title}>
-        <div className="p-4 md:min-h-[480px]">{step}</div>
+      <DialogFrame
+        onPointerDownOutside={(event) => {
+          if (performance.now() - changed.current < 500) event.preventDefault();
+        }}
+        className={cn(
+          "flex max-h-[88dvh] flex-col transition-[width] duration-200 ease-out",
+          phase === "filter" || phase === "caption"
+            ? "md:w-[706px]"
+            : "md:w-[366px]",
+        )}
+      >
+        <Header />
+        {phase === "edit" ? (
+          <EditStep />
+        ) : phase === "filter" ? (
+          <FilterStep />
+        ) : phase === "caption" ? (
+          <CaptionStep />
+        ) : (
+          <PublishStep />
+        )}
         {closing && (
           <ConfirmDialog
             title={t.posts.create.closeTitle}
@@ -88,8 +115,62 @@ export function CreateDialog() {
             }}
           />
         )}
-      </DialogContent>
+      </DialogFrame>
     </Dialog>
+  );
+}
+
+// Мисли Instagram: бозгашт дар чап, номи қадам дар марказ, «Давом» ё «Нашр» дар рост.
+function Header() {
+  const t = useT();
+  const { phase, items, reading, caption } = useCreate();
+  const publish = usePublish();
+  const words = t.posts.create;
+  const go = (next: Phase) => () => useCreate.setState({ phase: next });
+  const step = {
+    edit: {
+      title: words.crop,
+      back: () => useCreate.setState({ closing: true }),
+      next: go("filter"),
+    },
+    filter: { title: words.look, back: go("edit"), next: go("caption") },
+    caption: { title: words.title, back: go("filter"), next: publish },
+  }[phase as string];
+  const steps = items.length > 0 && step;
+  return (
+    <div className="grid h-11 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-line px-1">
+      {steps ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t.common.back}
+          onClick={steps.back}
+        >
+          <ArrowLeft aria-hidden="true" />
+        </Button>
+      ) : (
+        <span />
+      )}
+      <DialogTitle className="font-semibold">
+        {steps ? steps.title : words.title}
+      </DialogTitle>
+      {steps && (
+        <button
+          type="button"
+          data-next
+          className="h-11 justify-self-end rounded-lg px-3 text-sm font-semibold text-primary hover:text-primary-hover disabled:opacity-50"
+          disabled={
+            reading ||
+            (phase === "caption" && countCharacters(caption) > MAX_CAPTION)
+          }
+          // Пахши дукарата ё нигоҳ доштани Enter набояд аз қадам гузарад ва худ нашр кунад.
+          onKeyDown={(event) => event.repeat && event.preventDefault()}
+          onClick={(event) => event.detail < 2 && steps.next()}
+        >
+          {phase === "caption" ? words.publish : words.next}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -99,7 +180,7 @@ function EditStep() {
   const input = useRef<HTMLInputElement>(null);
   const choose = () => input.current?.click();
   return (
-    <div className="flex min-h-80 flex-col gap-4">
+    <div className="flex min-h-80 flex-col gap-2 overflow-y-auto md:min-h-[366px]">
       <input
         ref={input}
         type="file"
@@ -116,19 +197,12 @@ function EditStep() {
         <>
           <CropStep />
           <Thumbnails onAdd={choose} />
-          <Button
-            size="profile"
-            disabled={reading}
-            onClick={() => useCreate.setState({ phase: "caption" })}
-          >
-            {t.posts.create.next}
-          </Button>
         </>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <ImagePlus className="size-16" strokeWidth={1} aria-hidden />
-          <p className="text-lg max-md:hidden">{t.posts.create.drop}</p>
-          <Button size="profile" pending={reading} onClick={choose}>
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
+          <MediaArt />
+          <p className="text-xl font-bold max-md:hidden">{t.posts.create.drop}</p>
+          <Button pending={reading} onClick={choose}>
             {t.posts.create.choose}
           </Button>
         </div>
@@ -142,7 +216,7 @@ function Problems() {
   const { problems, tooMany } = useCreate();
   if (!problems.length && !tooMany) return null;
   return (
-    <div role="alert" className="text-sm break-words text-danger-ink">
+    <div role="alert" className="px-4 pt-3 text-sm break-words text-danger-ink">
       {problems.map(({ name, code, limit }, index) => (
         <p key={index}>{t.posts.create[code](name, limit)}</p>
       ))}
@@ -150,3 +224,21 @@ function Problems() {
     </div>
   );
 }
+
+// Тасвири худамон ба ҷойи расми Instagram: акс ва видео.
+const MediaArt = () => (
+  <svg
+    viewBox="0 0 96 76"
+    className="h-19 w-24 fill-none stroke-current"
+    strokeWidth="2.4"
+    strokeLinejoin="round"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <path d="M40 58H16A10 10 0 0 1 6 48V14A10 10 0 0 1 16 4h34a10 10 0 0 1 10 9" />
+    <circle cx="18" cy="17" r="4.5" />
+    <path d="m7 47 13-13a5 5 0 0 1 7 0l12 12" />
+    <rect x="40" y="20" width="50" height="50" rx="10" />
+    <path d="M58 35.5v19a2 2 0 0 0 3 1.7l15.500-9.500a2 2 0 0 0 0-3.400L61 33.800a2 2 0 0 0-3 1.700z" />
+  </svg>
+);

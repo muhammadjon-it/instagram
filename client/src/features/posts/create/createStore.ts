@@ -1,10 +1,13 @@
 import { create } from "zustand";
 import { CENTRE, originalAspect, type Crop } from "./crop";
 import { MAX_FILES, readFile, type FileInfo, type FileProblem } from "./files";
+import { PLAIN, type Look } from "./looks";
 
 export type Item = FileInfo & {
   key: string;
   crop: Crop;
+  look: Look;
+  uploadKey: string; // калиди такрор: бо намуди нави акс калиди нав
   uploadId?: string;
   progress: number;
   status: "waiting" | "sent" | "failed" | "rejected";
@@ -17,9 +20,15 @@ export const RATIOS: Record<Ratio, number | null> = {
   "4:5": 0.8,
   "16:9": 16 / 9,
 };
-// edit → caption → uploading → creating → processing. interrupted: Retry лозим аст.
+// edit → filter → caption → uploading → creating → processing. interrupted: Retry лозим аст.
 export type Phase =
-  "edit" | "caption" | "uploading" | "interrupted" | "creating" | "processing";
+  | "edit"
+  | "filter"
+  | "caption"
+  | "uploading"
+  | "interrupted"
+  | "creating"
+  | "processing";
 
 const empty = () => ({
   open: false,
@@ -76,6 +85,8 @@ export async function addFiles(files: File[]) {
         ...info,
         key: crypto.randomUUID(),
         crop: CENTRE,
+        look: PLAIN,
+        uploadKey: crypto.randomUUID(),
         progress: 0,
         status: "waiting",
       })),

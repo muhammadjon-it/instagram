@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import type { Post } from "@/features/posts/api";
 import { LoadError } from "@/features/profile/LoadError";
@@ -37,25 +37,43 @@ export function CommentsDialog({
   );
 }
 
-// onNavigate: гузариш ба профил равзанаро мебандад.
+// onNavigate: гузариш ба профил равзанаро мебандад. intro: тавсиф болои шарҳҳо, children: байни рӯйхат ва майдон.
+type Props = {
+  post: Post;
+  className?: string;
+  onNavigate?: () => void;
+  intro?: ReactNode;
+  children?: ReactNode;
+};
 export function Comments({
   post,
   className,
   onNavigate,
-}: {
-  post: Post;
-  className?: string;
-  onNavigate?: () => void;
-}) {
+  intro,
+  children,
+}: Props) {
   const t = useT();
   if (post.commentsOff)
     return (
-      <p className="px-6 py-16 text-center text-muted">
-        {t.interactions.commentsOff}
-      </p>
+      <div className={`flex flex-col ${className ?? ""}`}>
+        <div className="min-h-0 flex-1 overflow-y-auto py-2">
+          {intro}
+          <p className="px-6 py-16 text-center text-muted">
+            {t.interactions.commentsOff}
+          </p>
+        </div>
+        {children}
+      </div>
     );
   return (
-    <OpenComments post={post} className={className} onNavigate={onNavigate} />
+    <OpenComments
+      post={post}
+      className={className}
+      onNavigate={onNavigate}
+      intro={intro}
+    >
+      {children}
+    </OpenComments>
   );
 }
 
@@ -63,11 +81,9 @@ function OpenComments({
   post,
   className = "",
   onNavigate,
-}: {
-  post: Post;
-  className?: string;
-  onNavigate?: () => void;
-}) {
+  intro,
+  children,
+}: Props) {
   const t = useT();
   const me = useMe();
   const query = useComments(post.id);
@@ -85,6 +101,7 @@ function OpenComments({
   return (
     <div className={`flex flex-col ${className}`}>
       <div className="min-h-0 flex-1 overflow-y-auto py-2">
+        {intro}
         {comments ? (
           comments.length ? (
             <ul aria-label={t.interactions.comments}>
@@ -100,7 +117,7 @@ function OpenComments({
             </ul>
           ) : (
             <div className="px-6 py-16 text-center">
-              <p className="font-semibold">{t.interactions.noComments}</p>
+              <p className="text-2xl font-bold">{t.interactions.noComments}</p>
               <p className="text-sm text-muted">
                 {t.interactions.noCommentsHint}
               </p>
@@ -117,6 +134,7 @@ function OpenComments({
         )}
         <LoadMore query={query} />
       </div>
+      {children}
       <CommentForm
         postId={post.id}
         fieldRef={field}

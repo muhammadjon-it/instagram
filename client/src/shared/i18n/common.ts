@@ -7,6 +7,7 @@ export default {
     back: "Бозгашт",
     close: "Бастан",
     notReady: "Ҳанӯз тайёр нест",
+    emoji: "Emoji",
   },
   ru: {
     appName: "Instagram",
@@ -15,6 +16,7 @@ export default {
     back: "Назад",
     close: "Закрыть",
     notReady: "Пока не готово",
+    emoji: "Эмодзи",
   },
   en: {
     appName: "Instagram",
@@ -23,5 +25,6 @@ export default {
     back: "Back",
     close: "Close",
     notReady: "Not ready yet",
+    emoji: "Emoji",
   },
 };

@@ -145,20 +145,21 @@ test("[003-AC1] grid, carousel, like, pin and reels work", async ({
 
   await tiles.first().getByRole("button").click();
   const post = dialog(page, `Post by @${me.username}`);
+  // Амалҳои пост дар 006, шабака ва модал дар design.spec.js.
   await expect(post.getByText("пост 3")).toBeVisible();
   await expect(post.getByText("1/2")).toBeVisible();
   await button(post, "Next").click();
   await expect(post.getByText("2/2")).toBeVisible();
   await button(post, "Like").click();
   await expect(post.getByText("1 like")).toBeVisible();
-  await expect(button(post, "Unlike")).toBeEnabled();
+  await expect(button(post, "Like")).toHaveAttribute("aria-pressed", "true");
   await shot(page, info, "post-1280");
   await page.keyboard.press("Escape");
 
   await tiles.last().getByRole("button").click();
-  await button(post, "Options").click();
+  await button(post, "Post options").click();
   await pick(page, "Pin to profile");
-  await expect(button(post, "Options")).toBeEnabled();
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(
     tiles.first().getByRole("img", { name: "Pinned" }),
@@ -168,10 +169,11 @@ test("[003-AC1] grid, carousel, like, pin and reels work", async ({
     "alt",
     "пост 1",
   );
-  await expect(tiles.nth(1)).toContainText("1");
+  await tiles.nth(1).hover();
+  await expect(tiles.nth(1)).toContainText("1 like");
   await page.setViewportSize({ width: 1440, height: 900 });
   const { width, height } = await tiles.first().boundingBox();
-  expect([Math.round(width), Math.round(height)]).toEqual([263, 351]);
+  expect([Math.round(width), Math.round(height)]).toEqual([310, 414]);
   await page.setViewportSize({ width: 1280, height: 900 });
   await shot(page, info, "own-1280");
 

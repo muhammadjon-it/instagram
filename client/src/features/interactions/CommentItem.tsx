@@ -129,7 +129,7 @@ export function CommentItem(props: Props) {
         >
           <Heart
             aria-hidden="true"
-            className={cn("size-4", liked && "fill-badge text-badge")}
+            className={cn("size-3", liked && "fill-badge text-badge")}
           />
         </Button>
       </div>
