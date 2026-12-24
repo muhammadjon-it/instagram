@@ -19,13 +19,13 @@ Answer in Tajik (Cyrillic), in plain words: the users are learning and must be a
 - First setup: `docs/database-setup.md`. Install: `npm install` and `npm install --prefix client`.
 - Run in two terminals: `npm run dev:server` (port 4000) and `npm run dev:client` (http://localhost:3000).
 - Check before a commit: `npm test`, `npm run typecheck:client`, `npm run build:client`. Format changed code with `npx prettier@3 --write <files>`.
-- Apply migrations: `npm run prisma:deploy`. New migration: `npm run prisma:migrate -- --name <name>`.
+- Create or update the local database: `npm run db:local` (safe to repeat, after every merge). New migration: `npm run prisma:migrate -- --name <name>`.
 
 ## Two people, one project
 - Each person commits only to their own branch and edits only their own folders (`docs/STRUCTURE.md`). If the partner's folder needs a change, tell the user to ask the partner.
 - Before editing `prisma/`, `shared/`, `package.json` or another shared file, remind the user to tell the partner, and keep the change small.
 - Start of the day: `git fetch`, then `git merge origin/main`. Bring small finished parts to `main` often, through a Pull Request.
-- `DATABASE_URL` is one Neon database for both. Never run `migrate reset`, `db push` or `prisma migrate dev` directly, and never delete or bulk-change its data without a yes from the user. Tests use only `LOCAL_DATABASE_URL`.
+- For now each person uses the PostgreSQL on their own computer; Neon is switched off until the end of the project, do not turn it on without a yes. Tables and demo data are the same for both because they come from the same SQL: `prisma/migrations/` and `prisma/seed.sql`. Never run `migrate reset`, `db push` or `prisma migrate dev` directly, and never delete or bulk-change its data without a yes from the user. Tests use only `LOCAL_DATABASE_URL`.
 - Never print, commit or ask to paste in chat the `.env` values. If a password appears in chat, tell the user to change it.
 
 ## Hard rules (and why)
