@@ -20,6 +20,7 @@ import {
   useSaves,
   type Collection,
 } from "./api";
+import { startProgress } from "@/shared/ui/NavProgress";
 import { CollectionDialog } from "./CollectionDialog";
 import { PostTile, TILES } from "./PostTile";
 
@@ -126,7 +127,10 @@ export function CollectionPage({ id }: { id: string }) {
           onClose={close}
           onConfirm={() =>
             remove.mutate(collection, {
-              onSuccess: () => router.replace("/saved"),
+              onSuccess() {
+                startProgress("/saved");
+                router.replace("/saved");
+              },
               onError: close,
             })
           }

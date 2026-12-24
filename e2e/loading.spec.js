@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers.js";
-import { addAccount, db } from "./people.js";
+import { addAccount, db, publish } from "./people.js";
+import { photo } from "./posts.js";
 
 test.use({ viewport: { width: 1280, height: 900 } });
 test.afterAll(() => db.$disconnect());
@@ -54,4 +55,32 @@ test("[002-AC45] the bar shows while even the Skeleton has not come, then goes a
   release();
   await expect(page).toHaveURL("/reels");
   await expect(bar(page)).toHaveCount(0);
+});
+
+test("[002-AC45] the bar shows on a change without a link, and while an account is leaving", async ({
+  page,
+}) => {
+  const me = await addAccount("opener");
+  await publish(page, me, [await photo()], { caption: "салом" });
+  await page.goto(`/${me.username}`, { waitUntil: "networkidle" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const release = await slowPages(page, { prefetch: true });
+  await page.locator("main li button, main li a").first().click();
+  await expect(bar(page)).toBeVisible();
+  release();
+  await expect(page).toHaveURL(/\/p\//);
+  await expect(bar(page)).toHaveCount(0);
+
+  // Ҳангоми кушодани пурраи саҳифа Playwright интизор мемонад, пас хатро худи саҳифа қайд мекунад.
+  await page.evaluate(() =>
+    new MutationObserver(() => {
+      if (document.querySelector("[data-nav-progress]"))
+        sessionStorage.setItem("bar", "seen");
+    }).observe(document.body, { subtree: true, childList: true }),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator("nav [aria-haspopup=menu]:visible").last().click();
+  await page.getByRole("menuitem", { name: "Log out" }).click();
+  await expect(page).toHaveURL("/login");
+  expect(await page.evaluate(() => sessionStorage.getItem("bar"))).toBe("seen");
 });

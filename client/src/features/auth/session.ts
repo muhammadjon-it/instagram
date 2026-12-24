@@ -5,6 +5,7 @@ import { api } from "@/shared/api/client";
 import { useLocale } from "@/shared/i18n/LocaleProvider";
 import type { Locale } from "@/shared/i18n/locale";
 import type { Theme } from "@/shared/theme";
+import { startProgress } from "@/shared/ui/NavProgress";
 import type { SignupForm } from "./signupSchema";
 
 export type Account = {
@@ -67,6 +68,7 @@ export const isLeaving = () => leaving;
 export const openPage = (path: string) => {
   leaving = true;
   tellTabs();
+  startProgress();
   window.location.replace(path);
 };
 

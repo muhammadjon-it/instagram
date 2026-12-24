@@ -18,6 +18,7 @@ import {
 } from "@/shared/ui/action-menu";
 import { showToast } from "@/shared/ui/toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { startProgress } from "@/shared/ui/NavProgress";
 import type { Post } from "./api";
 import { DeletePost } from "./DeletePost";
 import { EditCaption } from "./EditCaption";
@@ -68,7 +69,11 @@ export function OwnPostMenu({
             <>
               {onPage || (
                 <MenuItem
-                  onSelect={() => navigator.onLine && router.push(`/p/${id}`)}
+                  onSelect={() => {
+                    if (!navigator.onLine) return;
+                    startProgress(`/p/${id}`);
+                    router.push(`/p/${id}`);
+                  }}
                 >
                   {t.interactions.goToPost}
                 </MenuItem>
@@ -142,7 +147,11 @@ export function OwnPostMenu({
           id={id}
           onClose={close}
           onDeleted={
-            onDeleted ?? (() => router.replace(`/${post.author.username}`))
+            onDeleted ??
+            (() => {
+              startProgress(`/${post.author.username}`);
+              router.replace(`/${post.author.username}`);
+            })
           }
         />
       )}

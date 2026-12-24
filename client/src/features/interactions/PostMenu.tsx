@@ -19,6 +19,7 @@ import {
   MenuTrigger,
 } from "@/shared/ui/action-menu";
 import { showToast } from "@/shared/ui/toast";
+import { startProgress } from "@/shared/ui/NavProgress";
 import { AboutDialog } from "./AboutDialog";
 import { useHidePost } from "./api";
 import { useCopyLink } from "./copyLink";
@@ -113,7 +114,13 @@ function GoToPost({ id }: { id: string }) {
   const t = useT();
   const router = useRouter();
   return (
-    <MenuItem onSelect={() => navigator.onLine && router.push(`/p/${id}`)}>
+    <MenuItem
+      onSelect={() => {
+        if (!navigator.onLine) return;
+        startProgress(`/p/${id}`);
+        router.push(`/p/${id}`);
+      }}
+    >
       {t.interactions.goToPost}
     </MenuItem>
   );

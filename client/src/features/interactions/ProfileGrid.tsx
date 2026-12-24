@@ -13,6 +13,7 @@ import type { ContentItem } from "@/features/profile/useProfile";
 import { ReelsIcon } from "@/features/shell/NavIcons";
 import { api } from "@/shared/api/client";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
+import { startProgress } from "@/shared/ui/NavProgress";
 import { PostDialog } from "./PostDialog";
 import { PostTile } from "./PostTile";
 
@@ -22,10 +23,11 @@ export const PROFILE_GRID = "grid grid-cols-3 gap-0.5";
 export function PostGrid({ items }: { items: ContentItem[] }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = (id: string) =>
-    matchMedia("(min-width: 48rem)").matches
-      ? setOpenId(id)
-      : router.push(`/p/${id}`);
+  const open = (id: string) => {
+    if (matchMedia("(min-width: 48rem)").matches) return setOpenId(id);
+    startProgress(`/p/${id}`);
+    router.push(`/p/${id}`);
+  };
   return (
     <>
       <ul className={PROFILE_GRID}>
