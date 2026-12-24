@@ -351,6 +351,8 @@ test("[002-AC21] open profile is visibly marked in every menu", async ({
     expect(await ring()).toBe("none");
     await page.goto("/madina");
     await expect(visibleNav(page)).toBeVisible();
-    expect(await ring()).toContain("rgb(12, 16, 20)");
+    // Ҳалқа ба акс часпидааст: як соя, бе холигии сафед.
+    expect(await ring()).toMatch(/rgb\(12, 16, 20\) 0px 0px 0px 2px/);
+    expect(await ring()).not.toMatch(/0px 0px 0px 4px/);
   }
 });

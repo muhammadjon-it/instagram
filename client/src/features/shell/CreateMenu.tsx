@@ -1,24 +1,24 @@
 "use client";
 
-import {
-  CircleFadingPlus,
-  Clapperboard,
-  Grid3x3,
-  Radio,
-  type LucideIcon,
-} from "lucide-react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { createKinds, type CreateKind } from "./createKinds";
-import { CreateIcon } from "./NavIcons";
+import {
+  CreateIcon,
+  LiveIcon,
+  PostIcon,
+  ReelsIcon,
+  StoryIcon,
+  type NavIcon,
+} from "./NavIcons";
 import { NavItemContent, navItemClass } from "./NavItem";
 
-const icons: Record<CreateKind, LucideIcon> = {
-  post: Grid3x3,
-  story: CircleFadingPlus,
-  reel: Clapperboard,
-  live: Radio,
+const icons: Record<CreateKind, NavIcon> = {
+  post: PostIcon,
+  story: StoryIcon,
+  reel: ReelsIcon,
+  live: LiveIcon,
 };
 
 export function CreateMenu({ compact }: { compact?: boolean }) {
@@ -42,7 +42,7 @@ export function CreateMenu({ compact }: { compact?: boolean }) {
           return (
             <MenuItem key={kind} asChild>
               <SafeLink href={`/create/${kind}`}>
-                <Icon className="size-5" aria-hidden="true" />
+                <Icon />
                 {t.shell[kind]}
               </SafeLink>
             </MenuItem>

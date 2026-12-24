@@ -83,6 +83,30 @@ export const HeartIcon = ({ active }: NavIconProps) => (
   </Svg>
 );
 
+// Бандҳои «Сохтан».
+export const PostIcon = () => (
+  <Svg>
+    <path d="M6.3 15.6A4.8 4.8 0 0 1 1.5 10.8V6.3a4.8 4.8 0 0 1 4.8-4.8h4.5a4.8 4.8 0 0 1 4.7 4M2.3 13l2.3-2.3a1.2 1.2 0 0 1 1.7 0" />
+    <circle cx="5.3" cy="5.3" r="1.3" className="fill-ink" stroke="none" />
+    <rect x="8.5" y="8.5" width="14" height="14" rx="4.8" />
+    <path className="fill-ink" strokeWidth="1.4" d="M13.9 13.2v4.6l3.8-2.3z" />
+  </Svg>
+);
+
+export const StoryIcon = () => (
+  <Svg>
+    <path d="M12 2a10 10 0 0 1 0 20M12 8v8M8 12h8" />
+    <path strokeDasharray="2.6 3.7" d="M12 22a10 10 0 0 1 0-20" />
+  </Svg>
+);
+
+export const LiveIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="1.8" className="fill-ink" stroke="none" />
+    <path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" />
+  </Svg>
+);
+
 export const CreateIcon = () => (
   <Svg>
     <path d="M12 3v18M3 12h18" />

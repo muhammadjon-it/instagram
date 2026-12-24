@@ -38,9 +38,7 @@ export function NavItemContent({
       <span
         className={cn(
           "relative",
-          image &&
-            active &&
-            "rounded-full ring-2 ring-ink ring-offset-2 ring-offset-bg",
+          image && active && "rounded-full ring-2 ring-ink",
         )}
       >
         {image}
