@@ -85,6 +85,18 @@ select {
   }
 }
 
+/* Ивази намуд: тамоми саҳифа якҷоя аз як ранг ба дигараш мегузарад. Рангҳои алоҳида дар ин вақт намеҷунбанд. */
+.theme-fade *,
+.theme-fade ::before,
+.theme-fade ::after {
+  transition: none !important;
+}
+.theme-fade::view-transition-old(root),
+.theme-fade::view-transition-new(root) {
+  animation-duration: 400ms;
+  animation-timing-function: ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

@@ -22,10 +22,10 @@
 
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
 - **004 тайёр:** ҳамаи 16 вазифа, исбот `changes/004-posts-feed/evidence.md`. Баррасии мустақил шуд, эродҳои ҷиддӣ ислоҳ шуданд (`report.md`). Мондааст: тасдиқи қоидаи «Аслӣ» аз Муҳаммадҷон ва Pull Request ба `main`. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
-- **Қадами баъдӣ:** 006-T16 баъди розигии Ваҳоб, баъд баррасии 006 ва spec-и 017.
-- **Аз Ваҳоб пурсидан:** иҷозати тағйири `profileContent.js` барои 006-T2. Бе он шабакаи профил шумораи пинҳонкардаи лайкҳоро нишон медиҳад.
+- **Қадами баъдӣ:** баррасии 006, баъд spec-и 017.
+- **Чанд ҳисоб:** дар «Иваз кардани ҳисоб» акнун аккаунти нав низ сохта мешавад (`SwitchDialog.tsx`, `SignupForm.tsx`).
 - **Ба Ваҳоб гуфтан:** дар `client/src/shared/` тағйир ёфт: `api/client.ts` (`endSession`), `api/QueryProvider.tsx`, `api/upload.ts` (нав), `i18n/dates.ts` (`formatAgo`), `i18n/errors.ts`, `ui/dialog.tsx` ва `ui/returnFocus.ts` (фокус баъди бастани равзана); саҳифаи `/tags/[tag]` муваққатӣ аст, онро дар 007 иваз мекунад.
-- **006** (`changes/006-likes-comments-saves/`): spec ва ADR-0033 тасдиқ шуданд. Нақша (18 вазифа) бо коди 003 мувофиқ ва аз нав тасдиқ шуд. T1–T15, T17 ва T18 тайёр. Мондааст: T16 (профил) ва як қадами T2, ҳарду бо розигии Ваҳоб, баъд баррасӣ. Тавсиф: `specs/interactions.md`. Migration-ҳои нав: `20261224220000_interactions`, `20261224230000_post_restored`.
+- **006** (`changes/006-likes-comments-saves/`): spec ва ADR-0033 тасдиқ шуданд. Нақша (18 вазифа) бо коди 003 мувофиқ ва аз нав тасдиқ шуд. Ҳамаи 18 вазифа тайёр (Ваҳоб ба тағйири файлҳояш розӣ шуд). Мондааст: баррасӣ. Тавсиф: `specs/interactions.md`. Migration-ҳои нав: `20261224220000_interactions`, `20261224230000_post_restored`.
 - **003-и Ваҳоб** ба `muhammadjon` ҳамроҳ шуд (155 тести сервер ва 62 тести Chrome гузашт). Ваҳоб ба тағйири `profileContent.js` ва `e2e/people.js` розӣ шуд, он дар T1 иҷро шуд.
 - **Меню** мисли Instagram шуд: иконкаҳои худамон дар `client/src/features/shell/NavIcons.tsx`, скриншот `changes/002-app-shell-auth/evidence/002-AC42-menu.png`.
 - **Аватари меню ислоҳ шуд:** акси кушоданашаванда акнун ҳарфи аввалро нишон медиҳад, ҳалқаи фаъол доира аст (`e2e/002-menu-avatar.spec.js`). Ба Ваҳоб гуфтан: `shared/ui/Avatar.tsx` тағйир ёфт.

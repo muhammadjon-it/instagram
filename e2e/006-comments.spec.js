@@ -239,6 +239,23 @@ test("[006-AC14] comments show a Skeleton, then an error with Retry", async ({
   await expect(row(page, "асосӣ")).toBeVisible();
 });
 
+test("[006-AC7] [006-AC8] Enter sends, Shift+Enter makes a new line, an empty text is not sent", async ({
+  page,
+}) => {
+  await reader(page);
+  await field(page).fill("  ");
+  await field(page).press("Enter");
+  await expect(field(page)).toHaveValue("  ");
+  await field(page).fill("якум");
+  await field(page).press("Shift+Enter");
+  await field(page).pressSequentially("дуюм");
+  await expect(field(page)).toHaveValue("якум\nдуюм");
+  await field(page).press("Enter");
+  await expect(row(page, "дуюм")).toBeVisible();
+  await expect(field(page)).toHaveValue("");
+  expect(await count()).toBe(1);
+});
+
 test("[006-AC15] the author pins up to three comments", async ({ page }) => {
   const at = (minutes) => new Date(Date.now() - minutes * 60_000);
   for (const [i, text] of ["як", "ду", "се", "чор"].entries())

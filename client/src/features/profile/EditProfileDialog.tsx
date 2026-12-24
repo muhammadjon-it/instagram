@@ -9,6 +9,7 @@ import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Field, FieldError } from "@/shared/ui/input";
+import { submitOnCtrlEnter } from "@/shared/ui/submitOnEnter";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { showToast } from "@/shared/ui/toast";
 import {
@@ -101,6 +102,7 @@ export function EditProfileDialog({
                 rows={4}
                 maxLength={BIO}
                 value={bio}
+                onKeyDown={submitOnCtrlEnter}
                 onChange={(event) => setBio(event.target.value)}
                 className="block w-full resize-none rounded-field border border-line bg-bg px-4 pt-7 pb-6 text-base text-ink focus:border-primary focus:outline-1 focus:outline-offset-0 focus:outline-primary"
               />

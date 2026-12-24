@@ -7,6 +7,7 @@ import { SMALL_DIALOG } from "@/features/profile/ConfirmDialog";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
+import { submitOnCtrlEnter } from "@/shared/ui/submitOnEnter";
 import { showToast } from "@/shared/ui/toast";
 import { post } from "./useSettings";
 
@@ -41,6 +42,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
             maxLength={MAX}
             value={value}
             aria-describedby={`${id}-count`}
+            onKeyDown={submitOnCtrlEnter}
             onChange={(event) => setValue(event.target.value)}
             className="w-full resize-none rounded-xl border border-line bg-bg p-3 text-base"
           />

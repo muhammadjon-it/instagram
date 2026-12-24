@@ -7,6 +7,7 @@ import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { EmojiButton } from "@/shared/ui/EmojiButton";
+import { submitOnEnter } from "@/shared/ui/submitOnEnter";
 import { useSendComment, type Comment } from "./api";
 import { openReplies } from "./repliesStore";
 
@@ -81,6 +82,8 @@ export function CommentForm({
           aria-invalid={tooLong}
           aria-describedby={tooLong || send.error ? `${id}-error` : undefined}
           className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base md:text-sm md:leading-6"
+          enterKeyHint="send"
+          onKeyDown={submitOnEnter}
           onChange={(event) => setText(event.target.value)}
         />
         <Button

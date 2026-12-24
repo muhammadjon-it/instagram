@@ -128,6 +128,45 @@ test("[005-AC27] theme changes at once and stays without a flash", async ({
   await phone.close();
 });
 
+test("[005-AC27] the theme fades softly, and changes at once with reduced motion", async ({
+  page,
+}) => {
+  await signIn(page, (await addAccount("fade")).username);
+  await page.goto("/settings/appearance");
+  const root = page.locator("html");
+  // Дарозии ҳар аниматсияи ивази намуд.
+  const times = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect.pseudoElement?.startsWith("::view-transition"))
+        .map((a) => a.effect.getTiming().duration),
+    );
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    window.fades = 0;
+    document.startViewTransition = (change) => {
+      window.fades += 1;
+      const fade = start(change);
+      fade.ready.then(() => document.getAnimations().forEach((a) => a.pause()));
+      return fade;
+    };
+  });
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect.poll(times).toContain(400);
+  await expect(root).toHaveClass(/theme-fade/);
+  await page.evaluate(() =>
+    document.getAnimations().forEach((a) => a.finish()),
+  );
+  await expect(root).not.toHaveClass(/theme-fade/);
+  expect(await background(page)).toBe(DARK);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("radio", { name: "Light" }).click();
+  await expect.poll(() => background(page)).toBe(LIGHT);
+  expect(await page.evaluate(() => window.fades)).toBe(1);
+});
+
 test("[005-AC27] More switches light and dark", async ({ page }) => {
   const me = await addAccount("moon");
   await signIn(page, me.username);

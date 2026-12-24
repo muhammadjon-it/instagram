@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useId, useRef } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { EmojiButton } from "@/shared/ui/EmojiButton";
+import { submitOnCtrlEnter } from "@/shared/ui/submitOnEnter";
 import { countCharacters, MAX_CAPTION } from "./captionText";
 
 // plain: бе чорчӯба ва номи намоён, барои панели рости равзанаҳо.
@@ -43,6 +44,7 @@ export function CaptionField({
             ? "bg-transparent px-4 outline-none"
             : "mt-2 rounded-xl border border-line bg-bg p-3",
         )}
+        onKeyDown={submitOnCtrlEnter}
         onChange={(event) => onChange(event.target.value)}
       />
       <div
