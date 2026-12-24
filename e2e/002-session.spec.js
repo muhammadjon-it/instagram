@@ -33,7 +33,9 @@ test("[002-AC13] after logout the Back button does not show the inside", async (
   page,
 }) => {
   await signIn(page, "madina");
-  await page.goto("/");
+  await page.goto("/reels");
+  await page.getByRole("link", { name: "Home" }).first().click();
+  await expect(page.getByText("@madina")).toBeVisible();
   await page.getByRole("button", { name: "More" }).first().click();
   await page.getByRole("menuitem", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
@@ -48,8 +50,10 @@ test("[002-AC14] session ended elsewhere leads to login on the next step", async
   context,
 }) => {
   await signIn(page, "madina");
+  // Браузер баъди кушодани саҳифа як бор худаш мепурсад, онро интизор мешавем.
+  const checked = page.waitForResponse("**/api/auth/me");
   await page.goto("/");
-  await expect(page.getByText("@madina").first()).toBeVisible();
+  await checked;
   await context.clearCookies({ name: "ig_session" });
   await page.getByRole("link", { name: "Reels" }).first().click();
   await expect(page).toHaveURL("/login");

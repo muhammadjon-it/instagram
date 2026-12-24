@@ -19,13 +19,13 @@ test("[002-AC1] guest sees the login page with all its parts", async ({
   await expect(password(page)).toBeVisible();
   await expect(submit(page)).toBeDisabled();
   await expect(page.getByRole("combobox", { name: "Language" })).toBeVisible();
-  for (const name of ["Create account", "Forgot password?"]) {
-    await page.goto("/login");
-    await page.getByRole("link", { name }).click();
-    await expect(page.getByText("Not ready yet")).toBeVisible();
-    await page.getByRole("link", { name: "Back" }).click();
-    await expect(page).toHaveURL("/login");
-  }
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page.getByText("Not ready yet")).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Create account" }).click();
+  await expect(page).toHaveURL("/signup");
+  await page.getByRole("link", { name: "I already have an account" }).click();
+  await expect(page).toHaveURL("/login");
 });
 
 test("[002-AC10] right password opens Home and stays after reload", async ({
@@ -57,7 +57,7 @@ test("[002-AC12] the fifth wrong try blocks this name and shows the time", async
 }) => {
   await page.goto("/login");
   for (let i = 0; i < 5; i += 1) {
-    await fill(page, "vali", `wrong-${i}`);
+    await fill(page, "blocked_name", `wrong-${i}`);
     await submit(page).click();
     await expect(submit(page)).toHaveAttribute("aria-busy", "false");
     await expect(alert(page)).toBeVisible();
