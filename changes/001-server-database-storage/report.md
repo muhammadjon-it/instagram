@@ -1,5 +1,5 @@
 ---
-status: draft
+status: review
 change: "001"
 ---
 
@@ -12,4 +12,6 @@ change: "001"
 - ↔ T7: 14 файли тест бо db-и сохта нест шуд. Онҳо рафтори бе сессияро месанҷиданд. Ба ҷояшон `server/tests/integration/`.
 - ↔ `POST /api/accounts` нест шуд: он бе тасдиқи почта hash-и паролро аз берун мегирифт. Сабти номро 002 месозад.
 - ↔ Ҷадвали `Like` дар schema буд, вале migration надошт. `20261224100000_foundation_fixes` илова шуд.
+- ↔ Тестҳои `media`, `schema`, `direct`, `api-contract`, `publication`, `storage`, `logger`, `router` барои рафтори нав аз нав навишта шуданд. `queue` ва `idempotency` иваз шуданд, зеро навбат ва калидҳо акнун дар базаанд.
+- ↔ Баъди баррасӣ: `Message.mediaId` (migration `20261224150000_message_media`), калиди ҳатмӣ барои сохтан, 403-и якхела барои махфӣ ва мавҷуднабуда.
 - ↔ Файл мустақим баъди санҷиши ҳуқуқ дода мешавад, на бо signed URL.

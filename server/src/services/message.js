@@ -15,10 +15,11 @@ export function createMessageService(db) {
       if (typeof conversationId !== 'string') throw invalid('conversationId');
       if (typeof clientMessageId !== 'string' || !clientMessageId || clientMessageId.length > 200) throw invalid('clientMessageId');
       const hasText = body !== undefined && body !== null;
-      if (hasText ? (typeof body !== 'string' || !body.trim() || body.length > 1000) : !mediaId) throw invalid('body');
-      if (mediaId !== undefined && mediaId !== null && typeof mediaId !== 'string') throw invalid('mediaId');
+      const hasMedia = mediaId !== undefined && mediaId !== null;
+      if (hasMedia && (typeof mediaId !== 'string' || !mediaId)) throw invalid('mediaId');
+      if (hasText ? (typeof body !== 'string' || !body.trim() || body.length > 1000) : !hasMedia) throw invalid('body');
       const participantIds = await createConversationService(db).requireMember(conversationId, senderId);
-      if (mediaId) {
+      if (hasMedia) {
         const media = await db.media.findUnique({ where: { id: mediaId } });
         if (media?.ownerId !== senderId) throw forbidden();
         if (!KINDS.includes(media.kind)) throw invalid('mediaId', 'WRONG_KIND');

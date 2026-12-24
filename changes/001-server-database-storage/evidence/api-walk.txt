@@ -1,0 +1,5 @@
+GET /health -> {"ok":true} 200
+GET /api/accounts/x -> {"code":"UNAUTHENTICATED","messageKey":"errors.unauthenticated","requestId":"e0428aec-1d0d-4ccb-82d6-b8b2f224e775"} 401
+GET /api/media/x -> {"code":"UNAUTHENTICATED","messageKey":"errors.unauthenticated","requestId":"4d132a5a-f7b4-493f-8cc7-161cf8bbff89"} 401
+GET /nope -> {"code":"NOT_FOUND","messageKey":"errors.notFound","requestId":"de3f7250-e291-4638-b659-1b6d1a929f77"} 404
+WS /ws -> 401

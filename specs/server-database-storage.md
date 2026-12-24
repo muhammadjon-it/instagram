@@ -6,6 +6,7 @@
 - Ҳар route ғайр аз `/health` сессия мехоҳад. Route-и кушода `public: true` дорад.
 - `actorId` танҳо аз `server/src/auth/authenticate.js` меояд. То 002 он `null` медиҳад, яъне API баста аст.
 - Маводи Private-ро танҳо соҳиб ва обуначии қабулшуда мебинад. Файл танҳо тавассути маводи дастрас кушода мешавад.
+- Маводи махфӣ ва мавҷуднабуда якхела `403` медиҳанд.
 - `passwordHash` ҳеҷ гоҳ ба ҷавоб намеравад. `email` ва `language`-ро танҳо соҳиб мебинад.
 
 ## Файлҳо
@@ -17,14 +18,15 @@
 Акс ба WebP, видео ба MP4 (H.264), аудио ба M4A фишурда мешавад. Агар нусха хурдтар нашавад, асл истифода мешавад.
 
 ## Ҳолатҳо
-`PROCESSING → PUBLISHED | FAILED`, `FAILED → PROCESSING` бо Retry, `PUBLISHED → ARCHIVED`. Нашр худкор PUBLISHED мешавад, вақте ҳамаи файлҳояш тайёранд. Баъди бозоғозии сервер навбат давом мекунад.
+`PROCESSING → PUBLISHED | FAILED`, `FAILED → PROCESSING` бо Retry, `PUBLISHED → ARCHIVED`. Нашр худкор PUBLISHED мешавад, вақте ҳамаи файлҳояш тайёранд. Навбат баъди бозоғозии сервер ё қатъи база худкор давом мекунад. Карусел то файли охирини ноком FAILED мемонад.
 
 ## Такрор
+- `uploads/init`, `posts`, `stories`, `reels` бе `Idempotency-Key` `400` медиҳанд.
 - `Idempotency-Key`: ҷавоб 24 соат барои ҳамон ҳисоб нигоҳ дошта мешавад. Ҳамон калид бо дархости дигар `422` медиҳад.
 - Паём: `clientMessageId`.
 
 ## WebSocket `/ws`
-Фиристодан: `{ conversationId, clientMessageId, body }`. Ҷавоб: `direct.message.ack` ё `error`. Ба иштирокчиён: `direct.message.created`.
+Фиристодан: `{ conversationId, clientMessageId, body?, mediaId? }`. Ҷавоб: `direct.message.ack` ё `error`. Ба иштирокчиён: `direct.message.created`.
 
 ## Хато
 `{ code, messageKey, fieldErrors?, requestId }`. Хатои дохилӣ ба корбар нишон дода намешавад.

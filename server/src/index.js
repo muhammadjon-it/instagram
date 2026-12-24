@@ -63,10 +63,10 @@ export function createHttpServer({ app = createApp(), logger = createSafeLogger(
 }
 
 // Ҳамаи қисмҳои серверро пайваст мекунад. Санҷишҳо онро бо базаи худ ва authenticate-и санҷишӣ месозанд.
-export function createStack({ db, config = loadConfig(), authenticate = sessionAuthenticate, optimize, retryMs, write } = {}) {
+export function createStack({ db, config = loadConfig(), authenticate = sessionAuthenticate, optimize, retryMs, sweepMs, write } = {}) {
   const logger = createSafeLogger(write);
   const storage = createPrivateStorage({ root: config.mediaRoot });
-  const pipeline = createMediaPipeline({ db, storage, logger, ...(optimize ? { optimize } : {}), ...(retryMs ? { retryMs } : {}) });
+  const pipeline = createMediaPipeline({ db, storage, logger, ...(optimize ? { optimize } : {}), ...(retryMs ? { retryMs } : {}), ...(sweepMs ? { sweepMs } : {}) });
   const uploads = createUploadService({ db, storage });
   const messages = createMessageService(db);
   const hub = createDirectHub({ send: (input) => messages.send(input) });
@@ -85,9 +85,9 @@ export function createStack({ db, config = loadConfig(), authenticate = sessionA
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const config = loadConfig();
-  const { server, pipeline, logger } = createStack({ db: getDb(), config });
+  const { server, pipeline } = createStack({ db: getDb(), config });
   server.listen(config.port, () => {
     console.log(`Instagram API listening on ${config.port}`);
-    pipeline.resume().catch((error) => logger.error('media.resume_failed', { errorName: error.name, errorCode: error.code }));
+    pipeline.start();
   });
 }

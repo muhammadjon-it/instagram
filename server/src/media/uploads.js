@@ -1,6 +1,6 @@
 import { withTransaction } from '../db/transaction.js';
 import { appError, forbidden } from '../http/errors.js';
-import { retryPublications } from '../services/publication.js';
+import { lockPosts, retryPublications } from '../services/publication.js';
 import { probeMedia } from './probe.js';
 import { mediaRules, validateMedia } from './validate.js';
 
@@ -52,12 +52,15 @@ export function createUploadService({ db, storage }) {
     async complete(client, accountId, id) {
       const media = await owned(client, id, accountId);
       if (!media.objectKey) throw appError(409, 'UPLOAD_INCOMPLETE');
-      const queued = await client.media.updateMany({ where: { id, queuedAt: null }, data: { queuedAt: new Date() } });
-      return { upload: toUpload(await owned(client, id, accountId)), queued: queued.count > 0 };
+      await client.media.updateMany({ where: { id, queuedAt: null }, data: { queuedAt: new Date() } });
+      // Агар ҷавоби аввал гум шуда бошад, такрори complete файлро боз ба навбат мегузорад.
+      const upload = toUpload(await owned(client, id, accountId));
+      return { upload, queued: upload.state === 'PROCESSING' };
     },
     async retry(client, accountId, id) {
       await owned(client, id, accountId);
       return withTransaction(client, async (tx) => {
+        await lockPosts(tx, id);
         const reset = await tx.media.updateMany({ where: { id, state: 'FAILED' }, data: { state: 'PROCESSING', failureCode: null, queuedAt: new Date() } });
         if (reset.count) await retryPublications(tx, id);
         return { upload: toUpload(await owned(tx, id, accountId)), queued: reset.count > 0 };

@@ -25,6 +25,12 @@ export function createPublicationService(db, model) {
 const usesMedia = (model, mediaId) => (model === 'post' ? { media: { some: { id: mediaId } } } : { mediaId });
 const published = (model) => (model === 'story' ? { expiresAt: new Date(Date.now() + DAY_MS) } : {});
 
+// Файлҳои як карусел ҳолаташро якҷоя муайян мекунанд, пас тағйирҳои онҳо навбат ба навбат мераванд.
+// Онро пеш аз иваз кардани ҳолати Media даъват кунед.
+export async function lockPosts(tx, mediaId) {
+  await tx.$queryRaw`SELECT p."id" FROM "Post" p JOIN "_MediaToPost" l ON l."B" = p."id" WHERE l."A" = ${mediaId} ORDER BY p."id" FOR UPDATE OF p`;
+}
+
 export async function publishReady(tx, mediaId) {
   await createPublicationService(tx, 'post').transition({ ...usesMedia('post', mediaId), AND: { media: { every: { state: 'PUBLISHED' } } } }, 'PROCESSING', 'PUBLISHED');
   for (const model of ['story', 'reel']) await createPublicationService(tx, model).transition(usesMedia(model, mediaId), 'PROCESSING', 'PUBLISHED', published(model));

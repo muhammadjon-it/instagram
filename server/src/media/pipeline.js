@@ -1,10 +1,11 @@
 import { optimizeMedia } from './optimize.js';
-import { failPublications, publishReady } from '../services/publication.js';
+import { failPublications, lockPosts, publishReady } from '../services/publication.js';
 
 // Навбат дар база нигоҳ дошта мешавад (state = PROCESSING ва queuedAt), пас баъди бозоғозӣ resume онро давом медиҳад.
-export function createMediaPipeline({ db, storage, logger, optimize = optimizeMedia, retryMs = 5000 }) {
+export function createMediaPipeline({ db, storage, logger, optimize = optimizeMedia, retryMs = 5000, sweepMs = 30_000 }) {
   let tail = Promise.resolve();
   let closed = false;
+  let sweeper;
   const waiting = new Set();
   const timers = new Set();
 
@@ -19,6 +20,7 @@ export function createMediaPipeline({ db, storage, logger, optimize = optimizeMe
       const smaller = copy.byteSize < Number(media.byteSize);
       if (smaller) displayKey = await storage.commit(output);
       await db.$transaction(async (tx) => {
+        await lockPosts(tx, mediaId);
         await tx.media.update({
           where: { id: mediaId },
           data: { state: 'PUBLISHED', failureCode: null, ...(smaller ? { displayKey, displayMimeType: copy.mimeType, displayByteSize: copy.byteSize, width: copy.width, height: copy.height } : {}) },
@@ -29,6 +31,7 @@ export function createMediaPipeline({ db, storage, logger, optimize = optimizeMe
       if (displayKey) await storage.remove(displayKey).catch(() => {});
       logger.error('media.processing_failed', { mediaId, errorName: error.name, errorCode: error.code });
       await db.$transaction(async (tx) => {
+        await lockPosts(tx, mediaId);
         await tx.media.updateMany({ where: { id: mediaId, state: 'PROCESSING' }, data: { state: 'FAILED', failureCode: 'MEDIA_PROCESSING_FAILED' } });
         await failPublications(tx, mediaId);
       });
@@ -61,8 +64,15 @@ export function createMediaPipeline({ db, storage, logger, optimize = optimizeMe
       const rows = await db.media.findMany({ where: { state: 'PROCESSING', queuedAt: { not: null } }, orderBy: { queuedAt: 'asc' }, select: { id: true } });
       for (const { id } of rows) queue.enqueue(id);
     },
+    // Навбатро аз база ҳозир ва баъд мунтазам мехонад: агар база дер дастрас шавад, кор гум намешавад.
+    start() {
+      const sweep = () => queue.resume().catch((error) => logger.error('media.resume_failed', { errorName: error.name, errorCode: error.code }));
+      sweep();
+      sweeper = setInterval(sweep, sweepMs);
+      sweeper.unref();
+    },
     async idle() { await tail; },
-    close() { closed = true; for (const timer of timers) clearTimeout(timer); },
+    close() { closed = true; clearInterval(sweeper); for (const timer of timers) clearTimeout(timer); },
   };
   return queue;
 }
