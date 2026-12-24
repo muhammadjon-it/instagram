@@ -34,6 +34,7 @@
 - **Аз Ваҳоб розигӣ пурсидан (дизайн):** `features/profile/ProfileTabs.tsx` ва `e2e/003-profile.spec.js` тағйир ёфтанд. Гуфтан: `shared/ui/dialog.tsx`, `shared/i18n/common.ts`, ва нав `shared/ui/{action-menu,EmojiButton}.tsx`.
 - **005-и Ваҳоб** ба `muhammadjon` ҳамроҳ шуд. Ҳисоби хомӯш ё ҳазфшуда акнун дар шарҳ, лайк, бознашр ва захира ҳам пинҳон аст: `notBlocked` (`services/relations.js`) `visibleAccount`-ро дар бар мегирад, тест `006-hidden.test.js`. Менюи More: «Захирашуда» ва «Бойгонӣ» болои бандҳои Ваҳоб.
 - **Ба Ваҳоб гуфтан:** T18 ҳоло мумкин аст. Аз AC47 пинҳонкунӣ тайёр, мондааст: ҳангоми ҳазфи ниҳоӣ шарҳ, бознашр, захира, маҷмӯа ва шикоятҳоро нест кардан (`accountRemoval.js`) ва Your Activity.
+- **Боркунии саҳифаҳо:** `loading.tsx` дар ҳар саҳифа ва хати боло (`e2e/loading.spec.js`, `specs/app-shell.md`). Ба Ваҳоб гуфтан: саҳифаҳои нави ӯ (Explore, огоҳиҳо, ҳештег) Skeleton-и худро ба `loading.tsx` гузоранд; Home акнун дар `app/(app)/(home)/` аст.
 - **Мавқуф:** Swagger.
 
 ## Ваҳоб · branch `vahob`

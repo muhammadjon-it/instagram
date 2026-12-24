@@ -109,6 +109,10 @@ test("[design] post dialog: 500px panel, arrows, comment, like and save, Esc clo
   await expect(menu(page)).toHaveCount(0);
   await expect(post).toBeVisible();
   await button(post, "Post options").click();
+  // Меню кликро баъди пурра кушода шудан мешунавад.
+  await expect(page.getByRole("menuitem").first()).toBeFocused();
+  // Radix кликро чанд миллисония баъд аз ин мешунавад (setTimeout), одам аз ин тезтар нест.
+  await page.waitForTimeout(100);
   // Клик ба фони меню модали постро намепӯшад.
   await page.mouse.click(20, 450);
   await expect(menu(page)).toHaveCount(0);
