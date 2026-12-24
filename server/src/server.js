@@ -20,6 +20,7 @@ export function createStack({
   retryMs,
   sweepMs,
   write,
+  now,
 } = {}) {
   const logger = createSafeLogger(write);
   const storage = createPrivateStorage({ root: config.mediaRoot });
@@ -40,6 +41,9 @@ export function createStack({
     storage,
     pipeline,
     uploads,
+    now,
+    origins: config.origins,
+    secure: config.secure,
   });
   const server = createServer(app);
   return {

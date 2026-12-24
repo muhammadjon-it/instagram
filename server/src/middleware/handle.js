@@ -1,3 +1,4 @@
+import { visitorAddress } from "../utils/address.js";
 import { appError } from "../utils/errors.js";
 import { respond } from "../utils/respond.js";
 import { requestFingerprint, runIdempotent } from "./idempotency.js";
@@ -22,6 +23,7 @@ export const handle =
         query: req.query,
         body,
         headers,
+        address: visitorAddress(req),
         stream: req,
         afterCommit: (fn) => effects.push(fn),
       });

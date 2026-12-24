@@ -1,13 +1,16 @@
+import { readSession } from "../services/sessions.js";
+import { readCookie } from "../utils/cookies.js";
 import { appError } from "../utils/errors.js";
 
-// Вазифаи 002 ин ҷо сессияро месанҷад ва ID-и ҳисобро бармегардонад.
-// То он вақт ҳеҷ кас ворид ҳисоб намешавад, ва ҳамаи route-ҳо ғайр аз /health баста мемонанд.
-export async function authenticate(_headers) {
-  return null;
-}
+// { accountId, sessionId } ё null
+export const authenticate = (headers, { db, now }) =>
+  readSession(db, readCookie(headers, "ig_session"), now());
 
 // Пас аз ин middleware танҳо корбари воридшуда мегузарад, ва ID-и ӯ дар req.actorId аст.
 export async function requireAuth(req, res, next) {
-  req.actorId = await req.app.locals.authenticate(req.headers);
-  next(req.actorId ? undefined : appError(401, "UNAUTHENTICATED"));
+  const { db, deps, authenticate: check } = req.app.locals;
+  const session = await check(req.headers, { db, now: deps.now });
+  if (!session) return next(appError(401, "UNAUTHENTICATED"));
+  req.actorId = session.accountId;
+  next();
 }

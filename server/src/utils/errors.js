@@ -1,10 +1,11 @@
 export class AppError extends Error {
-  constructor(statusCode, code, messageKey, fieldErrors) {
+  constructor(statusCode, code, messageKey, fieldErrors, retryAfterSeconds) {
     super(messageKey);
     this.statusCode = statusCode;
     this.code = code;
     this.messageKey = messageKey;
     this.fieldErrors = fieldErrors;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -14,6 +15,9 @@ const messageKey = (code) =>
 
 export const appError = (statusCode, code, fieldErrors) =>
   new AppError(statusCode, code, messageKey(code), fieldErrors);
+// 429: корбар бояд seconds сония интизор шавад.
+export const tooMany = (code, seconds) =>
+  new AppError(429, code, messageKey(code), undefined, seconds);
 export const notFound = () => appError(404, "NOT_FOUND");
 // ТЗ боби 3: ҷавоб барои маводи хусусӣ ва мавҷуднабуда якхела аст, то мавҷудияти он фош нашавад.
 export const forbidden = () => appError(403, "FORBIDDEN");
@@ -64,6 +68,9 @@ export function errorBody(error, requestId = crypto.randomUUID()) {
     code: error.code || "INTERNAL_ERROR",
     messageKey: error.messageKey || "errors.internal",
     ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
+    ...(error.retryAfterSeconds
+      ? { retryAfterSeconds: error.retryAfterSeconds }
+      : {}),
     requestId,
   };
 }

@@ -6,6 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
 import ffmpeg from "@ffmpeg-installer/ffmpeg";
+import { loadConfig } from "../../src/config.js";
 import { createStack } from "../../src/server.js";
 
 const run = promisify(execFile);
@@ -41,7 +42,10 @@ export async function openTestDb({ clean = true } = {}) {
 }
 
 // Дар санҷишҳо сарлавҳаи x-test-user ҷойи сессияи 002-ро мегирад.
-export const testAuth = async (headers) => headers["x-test-user"] ?? null;
+export const testAuth = async (headers) =>
+  headers["x-test-user"]
+    ? { accountId: headers["x-test-user"], sessionId: "test" }
+    : null;
 
 const CREATES = new Set([
   "/api/uploads/init",
@@ -60,7 +64,7 @@ export async function startStack(options = {}) {
     write: (line) => logs.push(line),
     ...options,
     db,
-    config: { mediaRoot: root },
+    config: { ...loadConfig({}), ...options.config, mediaRoot: root },
   });
   await new Promise((resolve) => stack.server.listen(0, "127.0.0.1", resolve));
   const { port } = stack.server.address();

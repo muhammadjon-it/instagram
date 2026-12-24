@@ -114,14 +114,12 @@ export function createMediaPipeline({
     // Навбатро аз база ҳозир ва баъд мунтазам мехонад: агар база дер дастрас шавад, кор гум намешавад.
     start() {
       const sweep = () =>
-        queue
-          .resume()
-          .catch((error) =>
-            logger.error("media.resume_failed", {
-              errorName: error.name,
-              errorCode: error.code,
-            }),
-          );
+        queue.resume().catch((error) =>
+          logger.error("media.resume_failed", {
+            errorName: error.name,
+            errorCode: error.code,
+          }),
+        );
       sweep();
       sweeper = setInterval(sweep, sweepMs);
       sweeper.unref();
