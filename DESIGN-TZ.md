@@ -27,21 +27,26 @@
 
 ### Desktop, аз 1200px
 
-- Sidebar-и собити чап `240px`.
-- Content-и марказӣ max-width `680px`.
-- Панели рости `300px` бо profile ва suggestions.
+Андозаҳо 24.12.2026 дар instagram.com чен шудаанд.
+
+- Sidebar-и собити чап `72px` бо иконкаҳои `24px`, баландии банд `56px`, radius `12px`. Ҳангоми бурдани муш ё фокуси клавиатура то `238px` болои content васеъ мешавад ва номҳоро (`16px`) нишон медиҳад.
+- Банди фаъол: иконкаи пур ва номи ғафс. Банди зери муш: заминаи хокистарии нарм.
+- Тартиб: лого, Home, Reels, Messages, Search, Notifications, Explore, Create, Profile, дар поён More.
+- Story rail то `610px`, пости лента `470px`.
+- Панели рости `319px` бо profile ва suggestions.
+- Шумораи нохонда: доираи сурх дар кунҷи иконка.
 - Header-и content sticky.
 - Grid-и Explore ва Profile бо 3 сутун.
 
 ### Tablet, 768–1199px
 
-- Sidebar `72px` бо иконкаҳо.
+- Sidebar мисли desktop.
 - Панели рост пинҳон.
 - Content max-width `680px`.
 
 ### Mobile, 360–767px
 
-- Sidebar ба bottom navigation мегузарад.
+- Sidebar ба bottom navigation мегузарад: баландӣ `50px`, иконкаҳо `24px`.
 - Header compact.
 - Content full width.
 - Stories horizontal scroll.
@@ -72,7 +77,7 @@
 
 ### Home Feed
 
-- Sidebar: Home, Search, Explore, Reels, Messages, Notifications, Create, Profile, More.
+- Sidebar: тартиб дар боби 3.
 - Story rail дар боло.
 - Post card бо avatar, username, timestamp, media, Like, Comment, Repost, Share, Save.
 - Carousel то 20 файл бо counter ва dots.
