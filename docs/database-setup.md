@@ -6,4 +6,8 @@
 4. Local development: `npm run prisma:migrate`.
 5. CI/production: `npm run prisma:deploy`, then `npm run prisma:generate`.
 
-The committed migration is under `prisma/migrations/20261223113000_init/`.
+After `git pull`: `npm install` (it also regenerates the Prisma client), then `npm run prisma:deploy`.
+
+Tests: `npm test`. Integration tests create their own databases named `<db>_001_*_test`; your data is not touched.
+
+Migrations are under `prisma/migrations/`.

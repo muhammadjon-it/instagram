@@ -49,10 +49,11 @@ prisma/                     база (муштарак)
 2. Route-и нав дар `routes.js`-и модули худ илова мешавад. `app.js` ва `modules/index.js`-ро тағйир додан лозим нест:
    ```js
    export const routes = [
-     { method: 'GET', path: '/api/search', handler: async ({ db, query }) => ({ statusCode: 200, body: [] }) },
+     { method: 'GET', path: '/api/search', handler: async ({ db, actorId, query }) => ({ statusCode: 200, body: [] }) },
    ];
    ```
-3. Route-ҳои кӯҳнаи 001 ҳоло дар `server/src/app.js` ҳастанд. Route-и модул пеш аз онҳо кор мекунад, пас метавонед онро дар модули худ аз нав нависед.
+   `actorId` ID-и корбари воридшуда аст. Онро ҳеҷ гоҳ аз `body` нагиред. Route-и бе вуруд `public: true` мехоҳад.
+3. Route-ҳои 001 дар `server/src/http/routes.js` ҳастанд. Route-и модул пеш аз онҳо кор мекунад, пас метавонед онро дар модули худ аз нав нависед.
 4. Матнҳо дар `messages.js`-и худатон, ба ҳар се забон.
 
 ## Оғоз

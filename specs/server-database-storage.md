@@ -1,0 +1,30 @@
+# Сервер, база ва анбори файл
+
+Манбаъ: 001. Рафтори ҷории система.
+
+## Дастрасӣ
+- Ҳар route ғайр аз `/health` сессия мехоҳад. Route-и кушода `public: true` дорад.
+- `actorId` танҳо аз `server/src/auth/authenticate.js` меояд. То 002 он `null` медиҳад, яъне API баста аст.
+- Маводи Private-ро танҳо соҳиб ва обуначии қабулшуда мебинад. Файл танҳо тавассути маводи дастрас кушода мешавад.
+- `passwordHash` ҳеҷ гоҳ ба ҷавоб намеравад. `email` ва `language`-ро танҳо соҳиб мебинад.
+
+## Файлҳо
+1. `POST /api/uploads/init` — `{ kind, mimeType, byteSize, durationMs? }`.
+2. `PUT /api/uploads/:id/content` — байтҳои файл. Навъ ва давомнокӣ аз худи файл санҷида мешаванд.
+3. `POST /api/uploads/:id/complete` — ба навбати фишурдан. `GET /api/uploads/:id` ҳолат, `POST /api/uploads/:id/retry` такрор.
+4. `GET /api/media/:id` — файл баъди санҷиши ҳуқуқ, `no-store`.
+
+Акс ба WebP, видео ба MP4 (H.264), аудио ба M4A фишурда мешавад. Агар нусха хурдтар нашавад, асл истифода мешавад.
+
+## Ҳолатҳо
+`PROCESSING → PUBLISHED | FAILED`, `FAILED → PROCESSING` бо Retry, `PUBLISHED → ARCHIVED`. Нашр худкор PUBLISHED мешавад, вақте ҳамаи файлҳояш тайёранд. Баъди бозоғозии сервер навбат давом мекунад.
+
+## Такрор
+- `Idempotency-Key`: ҷавоб 24 соат барои ҳамон ҳисоб нигоҳ дошта мешавад. Ҳамон калид бо дархости дигар `422` медиҳад.
+- Паём: `clientMessageId`.
+
+## WebSocket `/ws`
+Фиристодан: `{ conversationId, clientMessageId, body }`. Ҷавоб: `direct.message.ack` ё `error`. Ба иштирокчиён: `direct.message.created`.
+
+## Хато
+`{ code, messageKey, fieldErrors?, requestId }`. Хатои дохилӣ ба корбар нишон дода намешавад.
