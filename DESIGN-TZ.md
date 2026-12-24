@@ -31,7 +31,7 @@
 
 - Sidebar-и собити чап `72px` бо иконкаҳои `24px`, баландии банд `56px`, radius `12px`. Ҳангоми бурдани муш ё фокуси клавиатура то `238px` болои content васеъ мешавад ва номҳоро (`16px`) нишон медиҳад.
 - Банди фаъол: иконкаи пур ва номи ғафс. Банди зери муш: заминаи хокистарии нарм.
-- Тартиб: лого, Home, Reels, Messages, Search, Notifications, Explore, Create, Profile, дар поён More.
+- Тартиб: лого, Home, Reels, Messages, Search, Notifications, Create, Profile, дар поён More.
 - Story rail то `610px`, пости лента `470px`.
 - Панели рости `319px` бо profile ва suggestions.
 - Шумораи нохонда: доираи сурх дар кунҷи иконка.
@@ -46,7 +46,7 @@
 
 ### Mobile, 360–767px
 
-- Sidebar ба bottom navigation мегузарад: баландӣ `50px`, иконкаҳо `24px`.
+- Sidebar ба bottom navigation мегузарад: баландӣ `50px`, иконкаҳо `24px`, тартиб Home, Search, Reels, Create, Messages, Profile. Дар боло лого ва Notifications.
 - Header compact.
 - Content full width.
 - Stories horizontal scroll.
@@ -86,7 +86,7 @@
 
 ### Search
 
-- Search overlay/panel бо debounce.
+- Майдони ҷустуҷӯ дар болои саҳифаи Explore (`590px`, баландӣ `40px`, капсула) бо debounce. Панели паҳлуӣ нест.
 - Tabs: Top, Accounts, Posts, Reels, Tags, Places, Audio.
 - Recent searches, Clear all ва no results.
 
