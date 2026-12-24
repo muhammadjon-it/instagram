@@ -3,11 +3,11 @@
 Манбаъ: 001. Рафтори ҷории система.
 
 ## Дастрасӣ
-- Ҳар route ғайр аз `/health` сессия мехоҳад. Route-и кушода дар `routes/index.js` болои `requireAuth` меистад.
-- `actorId` танҳо аз `server/src/middleware/auth.js` меояд. То 002 он `null` медиҳад, яъне API баста аст.
+- Ҳар route сессия мехоҳад. Кушода танҳо `/health` ва `/api/auth` мебошанд (`specs/auth.md`). Route-и кушода дар `routes/index.js` болои `requireAuth` меистад.
+- `actorId` танҳо аз `server/src/middleware/auth.js` меояд. Он онро аз сессияи cookie мегирад.
 - Маводи Private-ро танҳо соҳиб ва обуначии қабулшуда мебинад. Файл танҳо тавассути маводи дастрас кушода мешавад.
 - Маводи махфӣ ва мавҷуднабуда якхела `403` медиҳанд.
-- `passwordHash` ҳеҷ гоҳ ба ҷавоб намеравад. `email` ва `language`-ро танҳо соҳиб мебинад.
+- `passwordHash` ҳеҷ гоҳ ба ҷавоб намеравад. `email` ва `language`-ро танҳо соҳиб мебинад. Санаи таваллуд дар ягон ҷавоб нест.
 
 ## Файлҳо
 1. `POST /api/uploads/init` — `{ kind, mimeType, byteSize, durationMs? }`.
