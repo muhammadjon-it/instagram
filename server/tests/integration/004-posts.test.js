@@ -164,3 +164,181 @@ test("[004-AC15] only own, fresh post files make a post", async () => {
   const row = await s.db.media.findUnique({ where: { id: mine } });
   assert.deepEqual([row.postId, row.queuedAt], [null, null]);
 });
+
+const patch = (user, id, body) =>
+  s.call(user.id, "PATCH", `/api/posts/${id}`, body);
+const remove = (user, id) => s.call(user.id, "DELETE", `/api/posts/${id}`);
+const retry = (user, id) => s.call(user.id, "POST", `/api/posts/${id}/retry`);
+const pending = async (user) =>
+  (await s.call(user.id, "GET", "/api/posts/pending")).body.posts;
+const published = async (data) => {
+  const { body } = await create(ali, [await put(ali)], data);
+  await s.pipeline.idle();
+  return body.id;
+};
+// Пости ноком: коркарди файлаш шикаст.
+const failed = async () => {
+  const id = await published();
+  await s.db.post.update({
+    where: { id },
+    data: { state: "FAILED", publishedAt: null },
+  });
+  await s.db.media.updateMany({
+    where: { postId: id },
+    data: { state: "FAILED", failureCode: "MEDIA_PROCESSING_FAILED" },
+  });
+  return id;
+};
+const filesOf = async (id) =>
+  (await s.db.media.findMany({ where: { postId: id } }))
+    .flatMap((m) => [m.objectKey, m.displayKey])
+    .filter(Boolean);
+const exists = (key) =>
+  s.storage.size(key).then(
+    () => true,
+    () => false,
+  );
+const gone = async (keys) => {
+  for (let i = 0; i < 100; i += 1) {
+    if (!(await Promise.all(keys.map(exists))).includes(true)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return false;
+};
+
+test("[004-AC13] the author edits the caption and nothing else", async () => {
+  const id = await published({ caption: "аввал" });
+  const saved = await patch(ali, id, { caption: "нав\nсатр" });
+  assert.deepEqual([saved.status, saved.body.caption], [200, "нав\nсатр"]);
+  assert.equal((await read(ali, id)).caption, "нав\nсатр");
+  const long = await patch(ali, id, { caption: "a".repeat(2201) });
+  assert.equal(long.body.fieldErrors.caption.code, "TOO_LONG");
+  for (const body of [
+    {},
+    { caption: "x", media: [] },
+    { caption: "x", aspect: 1 },
+  ])
+    assert.equal((await patch(ali, id, body)).status, 400);
+  assert.equal((await read(ali, id)).caption, "нав\nсатр");
+  assert.equal((await patch(ali, id, { caption: "" })).body.caption, null);
+});
+
+test("[004-AC14] deleting removes the post, its rows and its files", async () => {
+  const id = await published();
+  const keys = await filesOf(id);
+  assert.ok(keys.length);
+  const [{ id: mediaId }] = (await read(ali, id)).media;
+  const done = await remove(ali, id);
+  assert.deepEqual([done.status, done.body], [200, { id }]);
+  assert.equal(await s.db.media.count({ where: { postId: id } }), 0);
+  assert.ok(await gone(keys));
+  for (const url of [`/api/posts/${id}`, `/api/media/${mediaId}`])
+    assert.equal((await s.call(ali.id, "GET", url)).status, 403);
+  assert.equal((await remove(ali, id)).status, 403);
+});
+
+test("[004-AC14] a post deleted during processing leaves no files", async () => {
+  let release;
+  let started;
+  const running = new Promise((resolve) => (started = resolve));
+  const other = await startStack({
+    db: s.db,
+    root: s.root,
+    optimize: async ({ output }) => {
+      const { writeFile } = await import("node:fs/promises");
+      await writeFile(output, "copy");
+      started();
+      await new Promise((resolve) => (release = resolve));
+      return { mimeType: "image/webp", byteSize: 4, width: 1, height: 1 };
+    },
+  });
+  const { readdir } = await import("node:fs/promises");
+  const id = await put(ali);
+  const before = (await readdir(s.root)).length;
+  const made = await other.call(ali.id, "POST", "/api/posts", {
+    media: [{ id }],
+  });
+  await running;
+  assert.equal(
+    (await other.call(ali.id, "DELETE", `/api/posts/${made.body.id}`)).status,
+    200,
+  );
+  release();
+  await other.pipeline.idle();
+  assert.equal((await readdir(s.root)).length, before - 1);
+  await other.close({ keep: true });
+});
+
+test("[004-AC10] only the author gets the list of unfinished posts", async () => {
+  const id = await failed();
+  await published();
+  assert.deepEqual(
+    (await pending(ali)).map((p) => [p.id, p.state]),
+    [[id, "FAILED"]],
+  );
+  assert.deepEqual(await pending(vali), []);
+  await remove(ali, id);
+  assert.deepEqual(await pending(ali), []);
+});
+
+test("[004-AC11] retry processes the stored files again", async () => {
+  const id = await failed();
+  const again = await retry(ali, id);
+  assert.deepEqual([again.status, again.body.state], [202, "PROCESSING"]);
+  await s.pipeline.idle();
+  const post = await read(ali, id);
+  assert.equal(post.state, "PUBLISHED");
+  assert.ok(post.publishedAt);
+  // Такрор барои пости тайёр ҳеҷ чизро иваз намекунад.
+  assert.equal((await retry(ali, id)).body.state, "PUBLISHED");
+});
+
+test("[004-AC15] a stranger cannot edit, delete or retry", async () => {
+  const id = await failed();
+  const before = await s.db.post.findUnique({ where: { id } });
+  for (const act of [
+    () => patch(vali, id, { caption: "x" }),
+    () => remove(vali, id),
+    () => retry(vali, id),
+  ])
+    assert.equal((await act()).status, 403);
+  assert.deepEqual(await s.db.post.findUnique({ where: { id } }), before);
+  await remove(ali, id);
+});
+
+test("[004-AC28] every unavailable post gets the same answer", async () => {
+  const answer = async (url) => {
+    const { status, body } = await s.call(vali.id, "GET", url);
+    delete body.requestId;
+    return { status, body };
+  };
+  const id = await published({ caption: "махфӣ" });
+  const mediaId = (await read(ali, id)).media[0].id;
+  const none = await answer("/api/posts/nothing");
+  assert.equal(none.status, 403);
+  const closed = async (name) => {
+    assert.deepEqual(await answer(`/api/posts/${id}`), none, name);
+    assert.deepEqual(await answer(`/api/media/${mediaId}`), none, name);
+  };
+  assert.equal((await answer(`/api/posts/${id}`)).status, 200);
+  for (const state of ["PROCESSING", "FAILED", "ARCHIVED"]) {
+    await s.db.post.update({ where: { id }, data: { state } });
+    await closed(state);
+    assert.equal((await read(ali, id)).state, state);
+  }
+  await s.db.post.update({ where: { id }, data: { state: "PUBLISHED" } });
+  const setVisibility = (visibility) =>
+    s.db.account.update({ where: { id: ali.id }, data: { visibility } });
+  await setVisibility("PRIVATE");
+  await closed("private");
+  await setVisibility("PUBLIC");
+  const restriction = (blocked) =>
+    s.call(ali.id, "PATCH", `/api/profiles/${vali.id}/restriction`, {
+      blocked,
+    });
+  await restriction(true);
+  await closed("blocked");
+  await restriction(false);
+  await remove(ali, id);
+  await closed("deleted");
+});
