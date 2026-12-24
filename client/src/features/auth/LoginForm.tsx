@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { SafeLink } from "@/shared/ui/SafeLink";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
-import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/input";
+import { FormError } from "./FormError";
 import { PasswordField } from "./PasswordField";
 import { useLogin } from "./session";
 import { formatTime, useCountdown } from "./useCountdown";
@@ -27,12 +27,12 @@ export function LoginForm() {
   const name = form.username.trim().toLowerCase();
   // Манъ танҳо ба ҳамон ном дахл дорад.
   const blocked = secondsLeft > 0 && name === block.username;
-  const { error } = login;
-  const canRetry = error && (error.status === 0 || error.status >= 500);
+  // Баъди муваффақият то кушода шудани Home низ интизор мешавем.
+  const busy = login.isPending || login.isSuccess;
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (!parsed.success || blocked || login.isPending) return;
+    if (!parsed.success || blocked || busy) return;
     login.mutate(parsed.data, {
       onError(failure) {
         if (failure.retryAfterSeconds)
@@ -62,20 +62,7 @@ export function LoginForm() {
         value={form.password}
         onChange={(event) => setForm({ ...form, password: event.target.value })}
       />
-      {error && (
-        <div className="flex items-center justify-between gap-3 px-1 text-sm text-danger-ink">
-          <p role="alert">{errorText(t, error)}</p>
-          {canRetry && (
-            <Button
-              variant="secondary"
-              pending={login.isPending}
-              onClick={() => submit()}
-            >
-              {t.common.retry}
-            </Button>
-          )}
-        </div>
-      )}
+      <FormError error={login.error} pending={busy} onRetry={() => submit()} />
       {blocked && (
         <p className="px-1 text-sm text-muted tabular-nums">
           {t.auth.wait(formatTime(secondsLeft))}
@@ -85,16 +72,16 @@ export function LoginForm() {
         type="submit"
         size="auth"
         className="mt-1"
-        pending={login.isPending}
+        pending={busy}
         disabled={!parsed.success || blocked}
       >
         {t.auth.login.submit}
       </Button>
       <Button asChild variant="ghost" size="auth">
-        <Link href="/forgot-password">{t.auth.login.forgot}</Link>
+        <SafeLink href="/password/reset">{t.auth.login.forgot}</SafeLink>
       </Button>
       <Button asChild variant="outline" size="auth" className="mt-8">
-        <Link href="/signup">{t.auth.login.toSignup}</Link>
+        <SafeLink href="/signup">{t.auth.login.toSignup}</SafeLink>
       </Button>
     </form>
   );

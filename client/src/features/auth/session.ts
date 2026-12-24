@@ -1,10 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
 import { useLocale } from "@/shared/i18n/LocaleProvider";
 import type { Locale } from "@/shared/i18n/locale";
+import type { SignupForm } from "./signupSchema";
 
 export type Account = {
   id: string;
@@ -18,40 +18,70 @@ export type Account = {
   language: Locale;
 };
 
-const ME = ["me"];
+export type Session = {
+  account: Account;
+  unread?: { messages?: number; notifications?: number };
+};
 
-// Корбари воридшуда. Хатои 401: вуруд нест.
-export const useMe = () =>
+export const SESSION_KEY = ["me"];
+
+const useSession = <T>(select: (session: Session) => T) =>
   useQuery({
-    queryKey: ME,
-    queryFn: () => api<{ account: Account }>("/auth/me"),
-    select: (data) => data.account,
-  });
+    queryKey: SESSION_KEY,
+    queryFn: () => api<Session>("/auth/me"),
+    select,
+  }).data as T; // SessionProvider маълумотро пеш аз саҳифа мегузорад
 
-export function useLogin() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
+// Корбари воридшуда. Танҳо дар саҳифаҳои app/(app).
+export const useMe = () => useSession((session) => session.account);
+export const useUnread = () => useSession((session) => session.unread);
+
+// Саҳифаро пурра аз нав мекушояд, то аз корбари пештара дар хотираи браузер чизе намонад.
+const open = (path: string) => window.location.replace(path);
+
+function useEnter() {
   const { setLocale } = useLocale();
-  return useMutation({
+  return ({ account }: Session) => {
+    setLocale(account.language);
+    open("/");
+  };
+}
+
+export const useLogin = () =>
+  useMutation({
     mutationFn: (body: { username: string; password: string }) =>
-      api<{ account: Account }>("/auth/login", { method: "POST", body }),
-    onSuccess(data) {
-      queryClient.clear(); // маълумоти корбари пештара намемонад
-      queryClient.setQueryData(ME, data);
-      setLocale(data.account.language);
-      router.replace("/");
-    },
+      api<Session>("/auth/login", { method: "POST", body }),
+    onSuccess: useEnter(),
+  });
+
+export const useLogout = () =>
+  useMutation({
+    mutationFn: () => api("/auth/logout", { method: "POST", body: {} }),
+    onSuccess: () => open("/login"),
+  });
+
+export type CodeSent = { email: string; resendInSeconds: number };
+
+export function useSignup() {
+  const { locale } = useLocale();
+  return useMutation({
+    mutationFn: (form: SignupForm) =>
+      api<CodeSent>("/auth/signup", {
+        method: "POST",
+        body: { ...form, language: locale },
+      }),
   });
 }
 
-export function useLogout() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
-  return useMutation({
-    mutationFn: () => api("/auth/logout", { method: "POST", body: {} }),
-    onSuccess() {
-      queryClient.clear();
-      router.replace("/login");
-    },
+export const useResendCode = () =>
+  useMutation({
+    mutationFn: () =>
+      api<CodeSent>("/auth/signup/resend", { method: "POST", body: {} }),
   });
-}
+
+export const useVerifyCode = () =>
+  useMutation({
+    mutationFn: (code: string) =>
+      api<Session>("/auth/signup/verify", { method: "POST", body: { code } }),
+    onSuccess: useEnter(),
+  });

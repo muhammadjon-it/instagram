@@ -41,6 +41,7 @@
   --color-warning: #d97706;
   --color-badge: #ff3040;
   --radius-field: 16px;
+  --breakpoint-desktop: 75rem;
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 

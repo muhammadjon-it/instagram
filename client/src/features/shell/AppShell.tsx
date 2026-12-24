@@ -1,0 +1,176 @@
+"use client";
+
+import {
+  Clapperboard,
+  Heart,
+  House,
+  MessageCircle,
+  Search,
+} from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { useMe, useUnread } from "@/features/auth/session";
+import { useT } from "@/shared/i18n/LocaleProvider";
+import { Avatar } from "@/shared/ui/Avatar";
+import { Logo } from "@/shared/ui/Logo";
+import { SafeLink } from "@/shared/ui/SafeLink";
+import { CreateMenu } from "./CreateMenu";
+import { MoreMenu } from "./MoreMenu";
+import { NavItemContent, navItemClass } from "./NavItem";
+import { NavLink } from "./NavLink";
+import { NotificationsPanel } from "./NotificationsPanel";
+import { usePanel } from "./panelStore";
+
+// Менюи барнома. Аз 768px дар чап, дар телефон дар боло ва поён. Андозаҳо: DESIGN-TZ, боби 3.
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const setNotifications = usePanel((state) => state.setNotifications);
+  useEffect(() => setNotifications(false), [pathname, setNotifications]);
+  return (
+    <>
+      <SideMenu />
+      <TopBar />
+      <div className="mx-auto flex justify-center gap-16 max-md:pt-13 max-md:pb-12.5 md:pl-18">
+        <main className="w-full min-w-0 max-w-[680px]">{children}</main>
+        <RightPanel />
+      </div>
+      <BottomMenu />
+      <NotificationsPanel />
+    </>
+  );
+}
+
+function SideMenu() {
+  const t = useT();
+  const { username } = useMe();
+  const unread = useUnread();
+  const { notifications, setNotifications } = usePanel();
+  return (
+    <nav
+      aria-label={t.shell.menu}
+      className="group/nav fixed inset-y-0 left-0 z-50 flex w-18 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-line bg-bg px-2 py-3 transition-[width] duration-150 hover:w-[238px] has-focus-visible:w-[238px] max-md:hidden"
+    >
+      <SafeLink
+        href="/"
+        aria-label="Instagram"
+        className="mb-3 flex h-14 w-14 shrink-0 items-center justify-center rounded-xl hover:bg-surface"
+      >
+        <Logo className="size-7" />
+      </SafeLink>
+      <NavLink href="/" icon={House} label={t.shell.home} />
+      <NavLink href="/reels" icon={Clapperboard} label={t.shell.reels} />
+      <NavLink
+        href="/direct"
+        icon={MessageCircle}
+        label={t.shell.messages}
+        unread={unread?.messages}
+      />
+      <NavLink href="/explore" icon={Search} label={t.shell.search} />
+      <button
+        type="button"
+        data-notifications
+        aria-expanded={notifications}
+        onClick={() => setNotifications(!notifications)}
+        className={navItemClass(notifications)}
+      >
+        <NavItemContent
+          icon={Heart}
+          label={t.shell.notifications}
+          active={notifications}
+          unread={unread?.notifications}
+        />
+      </button>
+      <CreateMenu />
+      <NavLink
+        href={`/${username}`}
+        image={<Avatar name={username} className="size-6 text-xs" />}
+        label={t.shell.profile}
+      />
+      <div className="mt-auto">
+        <MoreMenu />
+      </div>
+    </nav>
+  );
+}
+
+function TopBar() {
+  const t = useT();
+  const unread = useUnread();
+  return (
+    <header className="fixed inset-x-0 top-0 z-30 flex h-13 items-center justify-between border-b border-line bg-bg pl-4 md:hidden">
+      <SafeLink
+        href="/"
+        aria-label="Instagram"
+        className="flex h-11 items-center"
+      >
+        <Logo className="size-7" />
+      </SafeLink>
+      <div className="flex w-14">
+        <NavLink
+          href="/notifications"
+          icon={Heart}
+          label={t.shell.notifications}
+          unread={unread?.notifications}
+          compact
+        />
+      </div>
+    </header>
+  );
+}
+
+function BottomMenu() {
+  const t = useT();
+  const { username } = useMe();
+  const unread = useUnread();
+  return (
+    <nav
+      aria-label={t.shell.menu}
+      className="fixed inset-x-0 bottom-0 z-30 flex h-12.5 border-t border-line bg-bg md:hidden"
+    >
+      <NavLink href="/" icon={House} label={t.shell.home} compact />
+      <NavLink href="/explore" icon={Search} label={t.shell.search} compact />
+      <NavLink
+        href="/reels"
+        icon={Clapperboard}
+        label={t.shell.reels}
+        compact
+      />
+      <CreateMenu compact />
+      <NavLink
+        href="/direct"
+        icon={MessageCircle}
+        label={t.shell.messages}
+        unread={unread?.messages}
+        compact
+      />
+      <NavLink
+        href={`/${username}`}
+        image={<Avatar name={username} className="size-6 text-xs" />}
+        label={t.shell.profile}
+        compact
+      />
+    </nav>
+  );
+}
+
+function RightPanel() {
+  const t = useT();
+  const me = useMe();
+  return (
+    <aside
+      aria-label={t.shell.profile}
+      className="hidden w-[319px] shrink-0 pt-9 desktop:block"
+    >
+      <SafeLink
+        href={`/${me.username}`}
+        className="flex items-center gap-3 rounded-xl"
+      >
+        <Avatar name={me.username} />
+        <span className="min-w-0 text-sm">
+          <span className="block truncate font-semibold">{me.username}</span>
+          <span className="block truncate text-muted">{me.displayName}</span>
+        </span>
+      </SafeLink>
+    </aside>
+  );
+}

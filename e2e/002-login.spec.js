@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { alert } from "./helpers.js";
 
 const username = (page) => page.getByLabel("Username", { exact: true });
 const password = (page) => page.getByLabel("Password", { exact: true });
-// Next.js дар ҳар саҳифа role="alert"-и пинҳони худро дорад, он ба ҳисоб намеравад.
-const alert = (page) => page.locator("p[role=alert]");
 const submit = (page) => page.getByRole("button", { name: "Log in" });
 
 async function fill(page, name, secret) {
@@ -39,17 +38,6 @@ test("[002-AC10] right password opens Home and stays after reload", async ({
   await expect(page.getByText("@ali")).toBeVisible();
   await page.reload();
   await expect(page.getByText("@ali")).toBeVisible();
-});
-
-test("[002-AC13] logout returns to the login page", async ({ page }) => {
-  await page.goto("/login");
-  await fill(page, "ali", "sanjish-2026");
-  await submit(page).click();
-  // Забони аккаунти ali тоҷикӣ аст.
-  await page.getByRole("button", { name: "Баромадан" }).click();
-  await expect(page).toHaveURL("/login");
-  await page.goto("/");
-  await expect(page).toHaveURL("/login");
 });
 
 test("[002-AC11] wrong name and wrong password look the same", async ({

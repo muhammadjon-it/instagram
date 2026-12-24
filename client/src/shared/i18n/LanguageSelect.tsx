@@ -5,7 +5,7 @@ import { useLocale, useT } from "./LocaleProvider";
 import type { Locale } from "./locale";
 
 // Номи ҳар забон ба худи ҳамон забон аст, то онро ҳар кас шиносад.
-const names: Record<Locale, string> = {
+export const localeNames: Record<Locale, string> = {
   tg: "Тоҷикӣ",
   ru: "Русский",
   en: "English",
@@ -21,7 +21,7 @@ export function LanguageSelect() {
       onChange={(event) => setLocale(event.target.value as Locale)}
       className="border-transparent text-sm text-muted"
     >
-      {Object.entries(names).map(([value, name]) => (
+      {Object.entries(localeNames).map(([value, name]) => (
         <option key={value} value={value} lang={value}>
           {name}
         </option>

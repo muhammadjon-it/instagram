@@ -21,18 +21,17 @@ export default {
     },
     signup: {
       title: "Сабти ном",
-      submit: "Идома",
-      hasAccount: "Аккаунт доред?",
-      toLogin: "Ворид шудан",
+      submit: "Фиристодан",
+      toLogin: "Ман аллакай аккаунт дорам",
     },
     code: {
       title: "Рамзро ворид кунед",
       sent: (email: string) => `Рамзи шашрақама ба ${email} фиристода шуд`,
       label: "Рамз",
       submit: "Тасдиқ",
+      resent: "Рамзи нав фиристода шуд",
       resend: "Рамзро дубора фиристодан",
-      resendIn: (seconds: number) =>
-        `Фиристодани дубора баъди ${seconds} сония`,
+      resendIn: (time: string) => `Фиристодани дубора баъди ${time}`,
       back: "Бозгашт",
     },
     fieldErrors: {
@@ -89,17 +88,17 @@ export default {
     },
     signup: {
       title: "Регистрация",
-      submit: "Далее",
-      hasAccount: "Есть аккаунт?",
-      toLogin: "Войти",
+      submit: "Отправить",
+      toLogin: "У меня уже есть аккаунт",
     },
     code: {
       title: "Введите код",
       sent: (email: string) => `Шестизначный код отправлен на ${email}`,
       label: "Код",
       submit: "Подтвердить",
+      resent: "Новый код отправлен",
       resend: "Отправить код ещё раз",
-      resendIn: (seconds: number) => `Отправить ещё раз через ${seconds} с`,
+      resendIn: (time: string) => `Отправить ещё раз через ${time}`,
       back: "Назад",
     },
     fieldErrors: {
@@ -156,17 +155,17 @@ export default {
     },
     signup: {
       title: "Sign up",
-      submit: "Next",
-      hasAccount: "Have an account?",
-      toLogin: "Log in",
+      submit: "Submit",
+      toLogin: "I already have an account",
     },
     code: {
       title: "Enter the code",
       sent: (email: string) => `We sent a six-digit code to ${email}`,
       label: "Code",
       submit: "Confirm",
+      resent: "A new code was sent",
       resend: "Send the code again",
-      resendIn: (seconds: number) => `Send again in ${seconds} s`,
+      resendIn: (time: string) => `Send again in ${time}`,
       back: "Back",
     },
     fieldErrors: {
