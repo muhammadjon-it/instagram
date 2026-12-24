@@ -1,13 +1,26 @@
 import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
+import { LocaleProvider } from "@/shared/i18n/LocaleProvider";
+import { LOCALE_COOKIE, pickLocale } from "@/shared/i18n/locale";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Instagram" };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const locale = pickLocale(
+    (await cookies()).get(LOCALE_COOKIE)?.value,
+    (await headers()).get("accept-language"),
+  );
   return (
-    <html lang="tg">
-      <body>{children}</body>
+    <html lang={locale}>
+      <body>
+        <LocaleProvider initial={locale}>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

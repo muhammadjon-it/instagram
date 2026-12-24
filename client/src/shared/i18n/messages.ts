@@ -14,9 +14,12 @@ import search from "@/features/search/messages";
 import direct from "@/features/direct/messages";
 import business from "@/features/business/messages";
 import common from "./common";
+import errors from "./errors";
+import { locales, type Locale } from "./locale";
 
 const parts = {
   common,
+  errors,
   auth,
   posts,
   interactions,
@@ -32,10 +35,6 @@ const parts = {
   direct,
   business,
 };
-
-export const locales = ["tg", "ru", "en"] as const;
-
-export type Locale = (typeof locales)[number];
 
 // Шакли матнҳо аз забони tg гирифта мешавад
 export type Messages = {

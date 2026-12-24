@@ -1,9 +1,10 @@
-import { messages } from "@/shared/i18n/messages";
+import { LanguageSelect } from "@/shared/i18n/LanguageSelect";
 
 export default function HomePage() {
   return (
-    <main className="p-6 text-xl font-semibold">
-      {messages.tg.common.appName}
+    <main className="flex items-center justify-between p-6 text-xl font-semibold">
+      <h1>Instagram</h1>
+      <LanguageSelect />
     </main>
   );
 }
