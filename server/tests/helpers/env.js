@@ -99,7 +99,8 @@ export async function startStack(options = {}) {
         cookies: res.headers.getSetCookie(),
       };
     },
-    async upload(user, kind, mimeType, bytes, durationMs) {
+    // Файли фиристодашуда, вале ба навбати коркард нагузошташуда: барои пост (POST /api/posts онро мегузорад).
+    async put(user, kind, mimeType, bytes, durationMs) {
       const init = await this.call(user, "POST", "/api/uploads/init", {
         kind,
         mimeType,
@@ -115,6 +116,12 @@ export async function startStack(options = {}) {
       });
       if (put.status !== 200)
         return { status: put.status, body: await put.json(), id };
+      return { status: put.status, id };
+    },
+    async upload(user, kind, mimeType, bytes, durationMs) {
+      const sent = await this.put(user, kind, mimeType, bytes, durationMs);
+      if (sent.status !== 200) return sent;
+      const { id } = sent;
       return {
         ...(await this.call(user, "POST", `/api/uploads/${id}/complete`)),
         id,
