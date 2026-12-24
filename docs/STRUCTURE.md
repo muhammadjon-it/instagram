@@ -30,7 +30,7 @@ prisma/                     база (муштарак)
 | Папка | Вазифа | Чӣ ҳаст | API | Саҳифаҳо |
 |---|---|---|---|---|
 | `auth` | 002 | вуруд, сабти ном, сессия | `/api/auth` | `login, signup` |
-| `posts` | 004 | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed, /api/audio` | `p/[id], create` |
+| `posts` | 004 | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed, /api/audio` | `p/[id], create`; `tags` муваққатӣ, то 007 |
 | `interactions` | 006 | лайк, шарҳ, захира, бознашр | `/api/likes, /api/comments, /api/saves, /api/reposts` | `saved` |
 | `stories` | 008 | Stories, Archive, Highlights | `/api/stories, /api/highlights` | `stories` |
 | `reels` | 010 | плеер ва Create Reel | `/api/reels` | `reels` |

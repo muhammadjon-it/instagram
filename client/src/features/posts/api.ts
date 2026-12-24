@@ -1,0 +1,141 @@
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { api } from "@/shared/api/client";
+
+export type Media = {
+  id: string;
+  state: string;
+  url: string;
+  mimeType: string;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+};
+export type Post = {
+  id: string;
+  authorId: string;
+  author: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarMediaId: string | null;
+  };
+  state: "PROCESSING" | "PUBLISHED" | "FAILED" | "ARCHIVED";
+  caption: string | null;
+  aspect: number | null;
+  createdAt: string;
+  publishedAt: string | null;
+  media: Media[];
+  likeCount: number;
+};
+type FeedPage = {
+  posts: Post[];
+  nextCursor: string | null;
+  topCursor: string | null;
+};
+
+const FEED = ["feed"];
+const PENDING = ["posts-pending"];
+const readFeed = (cursor: string | null) =>
+  api<FeedPage>(`/feed${cursor ? `?cursor=${cursor}` : ""}`);
+
+// Лента худкор аз нав пурсида намешавад, вагарна матн зери чашми хонанда меҷаҳад.
+export const useFeed = () =>
+  useInfiniteQuery({
+    queryKey: FEED,
+    queryFn: ({ pageParam }) => readFeed(pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+  });
+
+// Саҳифаи аввалро меорад ва танҳо баъди муваффақият ба ҷойи лентаи кӯҳна мегузорад.
+export async function reloadFeed(client: QueryClient) {
+  await client.cancelQueries({ queryKey: FEED });
+  const page = await readFeed(null);
+  client.setQueryData<InfiniteData<FeedPage, string | null>>(FEED, {
+    pages: [page],
+    pageParams: [null],
+  });
+}
+
+export const useHasNew = (topCursor: string | null | undefined) =>
+  useQuery({
+    queryKey: ["feed-new", topCursor],
+    queryFn: () =>
+      api<{ hasNew: boolean }>(`/feed/new?after=${topCursor ?? ""}`),
+    enabled: topCursor !== undefined,
+    staleTime: 0,
+    refetchInterval: ({ state }) => (state.data?.hasNew ? false : 30_000),
+  }).data?.hasNew ?? false;
+
+const whileProcessing = (busy?: boolean) => (busy ? 2000 : false);
+
+export const usePost = (id: string) =>
+  useQuery({
+    queryKey: ["post", id],
+    queryFn: () => api<Post>(`/posts/${encodeURIComponent(id)}`),
+    refetchInterval: ({ state }) =>
+      whileProcessing(state.data?.state === "PROCESSING"),
+  });
+
+export const usePending = () =>
+  useQuery({
+    queryKey: PENDING,
+    queryFn: () => api<{ posts: Post[] }>("/posts/pending"),
+    staleTime: 0,
+    refetchInterval: ({ state }) =>
+      whileProcessing(state.data?.posts.some((p) => p.state === "PROCESSING")),
+  });
+
+// Навори ҳолат, шабакаи профил ва шумораи нашрҳо.
+export const refreshOwnPosts = (client: QueryClient) =>
+  Promise.all(
+    [PENDING, ["profile-content"], ["profile"]].map((queryKey) =>
+      client.invalidateQueries({ queryKey }),
+    ),
+  );
+
+export function useEditPost(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (caption: string) =>
+      api<Post>(`/posts/${id}`, { method: "PATCH", body: { caption } }),
+    onSuccess(post) {
+      client.setQueryData(["post", id], post);
+      return refreshOwnPosts(client);
+    },
+  });
+}
+
+export function useDeletePost(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api(`/posts/${id}`, { method: "DELETE" }).catch((error) => {
+        // Ҷавоби аввал гум шуда буд: пост аллакай нест.
+        if (error.status !== 403) throw error;
+      }),
+    onSuccess: () => refreshOwnPosts(client),
+  });
+}
+
+export function useRetryPost(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<Post>(`/posts/${id}/retry`, { method: "POST" }),
+    onSuccess(post) {
+      client.setQueryData(["post", id], post);
+      return client.invalidateQueries({ queryKey: PENDING });
+    },
+  });
+}

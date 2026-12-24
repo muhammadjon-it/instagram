@@ -1,5 +1,7 @@
 "use client";
 
+import { useMe } from "@/features/auth/session";
+import { openCreate } from "@/features/posts/create/createStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { SafeLink } from "@/shared/ui/SafeLink";
@@ -23,6 +25,7 @@ const icons: Record<CreateKind, NavIcon> = {
 
 export function CreateMenu({ compact }: { compact?: boolean }) {
   const t = useT();
+  const { id } = useMe();
   return (
     <Menu modal={false}>
       <MenuTrigger className={navItemClass(false, compact)}>
@@ -39,6 +42,13 @@ export function CreateMenu({ compact }: { compact?: boolean }) {
       >
         {createKinds.map((kind) => {
           const Icon = icons[kind];
+          if (kind === "post")
+            return (
+              <MenuItem key={kind} onSelect={() => openCreate(id)}>
+                <Icon />
+                {t.shell[kind]}
+              </MenuItem>
+            );
           return (
             <MenuItem key={kind} asChild>
               <SafeLink href={`/create/${kind}`}>

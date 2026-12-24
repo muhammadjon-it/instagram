@@ -50,10 +50,8 @@ test("[002-AC14] session ended elsewhere leads to login on the next step", async
   context,
 }) => {
   await signIn(page, "madina");
-  // Браузер баъди кушодани саҳифа як бор худаш мепурсад, онро интизор мешавем.
-  const checked = page.waitForResponse("**/api/auth/me");
-  await page.goto("/");
-  await checked;
+  // Браузер баъди кушодани саҳифа сессия ва лентаро худаш мепурсад, онҳоро интизор мешавем.
+  await page.goto("/", { waitUntil: "networkidle" });
   await context.clearCookies({ name: "ig_session" });
   await page.getByRole("link", { name: "Reels" }).first().click();
   await expect(page).toHaveURL("/login");

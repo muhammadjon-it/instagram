@@ -4,6 +4,8 @@ import { cn } from "cn";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
+import { CreateDialog } from "@/features/posts/create/CreateDialog";
+import { onHomeClick } from "@/features/posts/feedStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Logo } from "@/shared/ui/Logo";
@@ -47,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <BottomMenu />
       <NotificationsPanel />
+      <CreateDialog />
     </>
   );
 }
@@ -65,6 +68,7 @@ function SideMenu() {
       <SafeLink
         href="/"
         aria-label="Instagram"
+        onClick={onHomeClick}
         className="mx-3 flex h-14 w-12 shrink-0 items-center justify-center rounded-xl hover:bg-surface"
       >
         <GlyphIcon />
@@ -122,6 +126,7 @@ function TopBar() {
       <SafeLink
         href="/"
         aria-label="Instagram"
+        onClick={onHomeClick}
         className="flex h-11 items-center"
       >
         <Logo className="size-7" />

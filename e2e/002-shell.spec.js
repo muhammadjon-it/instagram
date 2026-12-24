@@ -115,6 +115,8 @@ test("[002-AC46] menu expands over the page on hover and on keyboard focus", asy
   page,
 }) => {
   await open(page, 1300);
+  // Лента бо дархост меояд: аввал мунтазири он.
+  await expect(page.getByRole("main")).toContainText("@madina");
   const main = await page.getByRole("main").boundingBox();
   await visibleNav(page).hover();
   await expect.poll(() => width(visibleNav(page))).toBe(238);
@@ -177,7 +179,7 @@ test("[002-AC23] [002-AC34] Create shows four choices that lead back", async ({
 }) => {
   for (const size of [1300, 400]) {
     await open(page, size);
-    for (const kind of ["Post", "Story", "Reel", "Live"]) {
+    for (const kind of ["Story", "Reel", "Live"]) {
       await visibleNav(page).getByRole("button", { name: "Create" }).click();
       await expect(page.getByRole("menuitem")).toHaveCount(4);
       await page.getByRole("menuitem", { name: kind, exact: true }).click();
@@ -247,6 +249,8 @@ test("[002-AC41] offline bar, page stays, bar goes away", async ({
   context,
 }) => {
   await open(page, 1300);
+  // Лента бо дархост меояд: аввал мунтазири он.
+  await expect(page.getByRole("main")).toContainText("@madina");
   await context.setOffline(true);
   await expect(page.getByText("You are offline")).toBeVisible();
   await visibleNav(page).getByRole("link", { name: "Reels" }).click();

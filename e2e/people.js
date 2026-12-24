@@ -51,7 +51,7 @@ export async function publish(page, owner, files, { kind = "post", caption }) {
   for (const { mimeType, buffer, durationMs } of files) {
     const { id } = await send("post", "/uploads/init", {
       data: {
-        kind: kind === "reel" ? "reel" : "post-image",
+        kind: kind === "reel" ? "reel" : `post-${mimeType.split("/")[0]}`,
         mimeType,
         byteSize: buffer.length,
         durationMs,

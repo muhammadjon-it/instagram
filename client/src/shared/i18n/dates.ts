@@ -26,3 +26,24 @@ export function formatDate(date: Date, locale: Locale) {
   if (locale === "ru") return `${day} ${russianInDate[month]} ${year}`;
   return `${day} ${months.tg[month].toLowerCase()}и ${year}`;
 }
+
+const ago: Record<
+  Locale,
+  { now: string; units: [minute: string, hour: string, day: string] }
+> = {
+  tg: { now: "ҳозир", units: [" дақиқа", " соат", " рӯз"] },
+  ru: { now: "только что", units: [" мин", " ч", " дн"] },
+  en: { now: "now", units: ["m", "h", "d"] },
+};
+
+// Вақти нисбӣ то 7 рӯз, баъд санаи пурра.
+export function formatAgo(date: Date, locale: Locale, now = new Date()) {
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+  const { now: just, units } = ago[locale];
+  if (minutes < 1) return just;
+  if (minutes < 60) return `${minutes}${units[0]}`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}${units[1]}`;
+  const days = Math.floor(hours / 24);
+  return days < 7 ? `${days}${units[2]}` : formatDate(date, locale);
+}

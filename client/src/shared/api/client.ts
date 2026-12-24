@@ -14,13 +14,21 @@ export type ApiError = Error & {
   requestId?: string;
 };
 
-const toError = (status: number, data?: object | null) =>
+export const toError = (status: number, data?: object | null) =>
   Object.assign(new Error("API"), {
     status,
     code: "NETWORK_ERROR",
     messageKey: "errors.apiUnavailable",
     ...data,
   }) as ApiError;
+
+// Сессия тамом шуд: ба саҳифаи вуруд, бе огоҳии «саҳифаро тарк мекунед?».
+let ended = false;
+export const sessionEnded = () => ended;
+export function endSession() {
+  ended = true;
+  window.location.replace("/login");
+}
 
 export async function api<T = unknown>(
   path: string,
