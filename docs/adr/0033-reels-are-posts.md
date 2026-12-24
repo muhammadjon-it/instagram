@@ -18,4 +18,5 @@ The TZ gives a Reel the same likes, comments, saves, reposts, archive, pinning a
 ## Consequences
 
 - Nothing changes for Reels in 006. 010 starts with a migration; today the `Reel` table is empty on this computer.
+- 003 already pins and lists Reels from the `Reel` table (`profileContent.js`, `Reel.pinnedAt`). 010 moves that code to `Post.kind` too, with Vahob.
 - If the user refuses this decision, 006 needs a second column in five tables.

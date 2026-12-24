@@ -1,5 +1,5 @@
 ---
-status: approved
+status: draft
 change: "004"
 spec: changes/004-posts-feed/spec.md
 created: 2026-12-24
@@ -30,6 +30,8 @@ The server comes first: order, crop and publication time in the database, then e
 - D15 — Relative time is our own small table for tg, ru and en, as with month names in 002.
 - D16 — Files stay on the local disk behind the storage adapter. The user switched Neon off until the end of the project; shared storage is decided then.
 - D17 — Deleting removes the rows first and the files after commit. If FFmpeg still holds a file, the pipeline removes it when it finishes.
+- D18 — What 003 already has is used, not written again: `useFollow`, `useProfile`, `FollowButton`, `LoadMore`, `LoadError`, `ConfirmDialog` from `features/profile`, `cursor.js` on the server, `e2e/people.js` in the browser tests. The post page reads the follow state from the author's profile, so the button and the profile can never disagree.
+- D19 — Block needs no new code: `access.js` checks it for the post, its files and its page, and blocking removes the follow, so the feed loses the posts too. Mute is read from `Restriction.mutedPosts` in the feed query.
 
 ## Contracts
 
@@ -37,11 +39,12 @@ The server comes first: order, crop and publication time in the database, then e
 - `GET /api/posts/:id` → `Post`. `PATCH /api/posts/:id` `{ caption }` → `Post`; any other field → 400. `DELETE /api/posts/:id` → `{ id }`. `POST /api/posts/:id/retry` → 202 `Post`.
 - `GET /api/posts/pending` → `{ posts }`: own `PROCESSING` and `FAILED`.
 - `GET /api/feed?cursor=` → `{ posts, nextCursor, topCursor }`, 10 posts. `GET /api/feed/new?after=` → `{ hasNew }`.
-- `Post = { id, authorId, author: { id, username, displayName, avatarMediaId }, state, caption, aspect, createdAt, publishedAt, media: Media[], likeCount, follow? }`. `follow` is `null | "PENDING" | "ACCEPTED"`, only from `GET /api/posts/:id` of another author.
+- `Post = { id, authorId, author: { id, username, displayName, avatarMediaId }, state, caption, aspect, createdAt, publishedAt, media: Media[], likeCount }`.
 - `GET /api/media/:id` with `Range` → 206 or 416, always `accept-ranges: bytes`.
 - `POST /api/uploads/init`: `durationMs` is optional for video. The server measures it anyway, and a browser cannot read every MOV.
 - New codes: 409 `MEDIA_ALREADY_USED` with `postId`; 400 `VALIDATION_FAILED` with `media: MAX`, `caption: TOO_LONG`, `aspect: INVALID`, `cursor: INVALID`. A missing, deleted, unfinished or private post is always the same 403.
-- Used from 003 without changes: `POST /api/follows { followingId }`, `DELETE /api/follows/:accountId`.
+- Used from 003 without changes: `POST /api/follows { followingId }`, `DELETE /api/follows/:accountId`, `GET /api/profiles/by-username/:username` with `followStatus`.
+- `cursor.js` gets an optional name of the date column, because the feed is ordered by `publishedAt`. Calls of 003 stay as they are.
 - Tables: `Media { postId?, position?, cropX?, cropY?, cropZoom? }` with unique `(postId, position)`; `Post { aspect?, publishedAt? }` with index `(authorId, publishedAt, id)`. Old published posts get `publishedAt = createdAt`.
 - For 006: `PostCard` has an empty slot for actions. For 008 and 010: `VideoPlayer`, `uploadFile`. For 007: page `/tags/[tag]`.
 
@@ -51,14 +54,14 @@ Create `server/src/{routes,controllers,services}/` files for `post` and `feed`, 
 
 ## Tasks
 
-- [ ] T1 — Migration, order, ratio, publication time; `POST /api/posts` with `media`, queueing in the same transaction; 001 tests moved to the new body · AC: 004-AC3, 004-AC4, 004-AC6, 004-AC12, 004-AC15 · files: prisma/schema.prisma, prisma/migrations/, server/src/services/publication.js, server/src/services/post.js, server/src/services/caption.js, server/src/controllers/post.controller.js, server/src/routes/post.routes.js, server/src/routes/index.js, server/tests/helpers/env.js, server/tests/integration/001-api.test.js, server/tests/integration/001-media.test.js, server/tests/integration/004-posts.test.js
+- [ ] T1 — Migration, order, ratio, publication time; `POST /api/posts` with `media`, queueing in the same transaction; 001 tests, the profile grid and `e2e/people.js` moved to the new order and body · AC: 004-AC3, 004-AC4, 004-AC6, 004-AC12, 004-AC15 · files: prisma/schema.prisma, prisma/migrations/, server/src/services/publication.js, server/src/services/post.js, server/src/services/caption.js, server/src/controllers/post.controller.js, server/src/routes/post.routes.js, server/src/routes/index.js, server/src/services/profileContent.js, server/tests/helpers/env.js, e2e/people.js, server/tests/integration/001-api.test.js, server/tests/integration/001-media.test.js, server/tests/integration/004-posts.test.js
 - [ ] T2 — Cut photos and videos with FFmpeg, serve only the cut copy · AC: 004-AC5 · files: server/src/media/crop.js, server/src/media/optimize.js, server/src/media/pipeline.js, server/tests/integration/004-crop.test.js
 - [ ] T3 — Edit caption, delete with files, own unfinished posts, retry, one answer for unavailable posts · AC: 004-AC10, 004-AC11, 004-AC13, 004-AC14, 004-AC15, 004-AC28 · files: server/src/services/post.js, server/src/controllers/post.controller.js, server/src/routes/post.routes.js, server/src/media/pipeline.js, server/tests/integration/004-posts.test.js
 - [ ] T4 — `Range` for media, 2-hour upload limit, optional duration at init · AC: 004-AC2, 004-AC9, 004-AC30 · files: server/src/controllers/media.controller.js, server/src/media/storage.js, server/src/media/uploads.js, server/src/server.js, client/server.mjs, server/tests/integration/004-transport.test.js
-- [ ] T5 — Feed and check for new posts · AC: 004-AC16, 004-AC17, 004-AC18, 004-AC22, 004-AC28 · files: server/src/services/feed.js, server/src/controllers/feed.controller.js, server/src/routes/feed.routes.js, server/src/routes/index.js, server/tests/integration/004-feed.test.js
+- [ ] T5 — Feed and check for new posts, without muted authors · AC: 004-AC16, 004-AC17, 004-AC18, 004-AC22, 004-AC28 · files: server/src/services/feed.js, server/src/services/cursor.js, server/src/controllers/feed.controller.js, server/src/routes/feed.routes.js, server/src/routes/index.js, server/tests/integration/004-feed.test.js
 - [ ] T6 — Client base: types, requests, texts in three languages, relative time, caption links, character count · AC: 004-AC6, 004-AC23, 004-AC26 · files: client/src/features/posts/api.ts, client/src/features/posts/caption.ts, client/src/features/posts/messages.ts, client/src/shared/i18n/dates.ts, client/src/shared/i18n/errors.ts, server/tests/posts-client.test.js
-- [ ] T7 — Post card, carousel, caption with more and less, post page with Skeleton, error and unavailable states, "Not ready yet" page for hashtags; test data for the browser · AC: 004-AC19, 004-AC23, 004-AC25, 004-AC26, 004-AC27, 004-AC28 · files: client/src/features/posts/PostCard.tsx, client/src/features/posts/Carousel.tsx, client/src/features/posts/Caption.tsx, client/src/features/posts/PostPage.tsx, client/src/app/(app)/p/[id]/page.tsx, client/src/app/(app)/tags/[tag]/page.tsx, e2e/api.js, e2e/helpers.js, e2e/004-post.spec.js
-- [ ] T8 — Three-dot menu with Edit and Delete, Follow button with rollback · AC: 004-AC13, 004-AC14, 004-AC24 · files: client/src/features/posts/OwnPostMenu.tsx, client/src/features/posts/EditCaption.tsx, client/src/features/posts/FollowButton.tsx, client/src/features/posts/PostPage.tsx, e2e/004-post.spec.js
+- [ ] T7 — Post card, carousel, caption with more and less, post page with Skeleton, error and unavailable states, "Not ready yet" page for hashtags; test data for the browser · AC: 004-AC19, 004-AC23, 004-AC25, 004-AC26, 004-AC27, 004-AC28 · files: client/src/features/posts/PostCard.tsx, client/src/features/posts/Carousel.tsx, client/src/features/posts/Caption.tsx, client/src/features/posts/PostPage.tsx, client/src/app/(app)/p/[id]/page.tsx, client/src/app/(app)/tags/[tag]/page.tsx, e2e/people.js, e2e/004-post.spec.js
+- [ ] T8 — Three-dot menu with Edit and Delete, Follow button of 003 on the post page; profile grid refreshed after edit and delete · AC: 004-AC13, 004-AC14, 004-AC24 · files: client/src/features/posts/OwnPostMenu.tsx, client/src/features/posts/EditCaption.tsx, client/src/features/posts/PostPage.tsx, e2e/004-post.spec.js
 - [ ] T9 — Video player · AC: 004-AC29, 004-AC30, 004-AC31, 004-AC32 · files: client/src/features/posts/VideoPlayer.tsx, client/src/features/posts/playerStore.ts, client/src/features/posts/Carousel.tsx, e2e/004-player.spec.js
 - [ ] T10 — Home as the feed: pages, Skeleton, Retry, empty and end messages, "New posts", return to the reading place, session end · AC: 004-AC16, 004-AC17, 004-AC18, 004-AC19, 004-AC20, 004-AC21, 004-AC22, 004-AC36 · files: client/src/features/posts/Feed.tsx, client/src/features/posts/feedStore.ts, client/src/app/(app)/page.tsx, client/src/features/shell/Home.tsx, client/src/features/shell/NavLink.tsx, e2e/002-shell.spec.js, e2e/004-feed.spec.js
 - [ ] T11 — Create dialog: choose or drop files, limits, order by mouse, touch and keyboard, confirmation on close · AC: 004-AC1, 004-AC2, 004-AC3, 004-AC4, 004-AC7 · files: client/src/features/posts/create/CreateDialog.tsx, client/src/features/posts/create/createStore.ts, client/src/features/posts/create/files.ts, client/src/features/posts/create/Thumbnails.tsx, client/src/features/shell/AppShell.tsx, client/src/features/shell/CreateMenu.tsx, client/src/app/(app)/create/[kind]/page.tsx, e2e/004-create.spec.js
@@ -87,7 +90,7 @@ Create `server/src/{routes,controllers,services}/` files for `post` and `feed`, 
 | 004-AC13 | T3, T8 | integration `[004-AC13]` caption saved, other fields refused; e2e `[004-AC13]` text stays after a failed save |
 | 004-AC14 | T3, T8 | integration `[004-AC14]` post, rows and files are gone; e2e `[004-AC14]` cancel, confirm, failure with Retry |
 | 004-AC15 | T1, T3 | integration `[004-AC15]` a stranger cannot edit, delete, retry or use another's file |
-| 004-AC16 | T5, T10, T16 | integration `[004-AC16]` third account, pending follow, own post, late video; e2e `[004-AC16]` |
+| 004-AC16 | T5, T10, T16 | integration `[004-AC16]` third account, pending follow, own post, late video, muted and blocked author; e2e `[004-AC16]` |
 | 004-AC17 | T5, T10 | integration and e2e `[004-AC17]` unfollow and reload |
 | 004-AC18 | T5, T10 | integration `[004-AC18]` 25 posts, equal times, a new post between pages; e2e `[004-AC18]` end message |
 | 004-AC19 | T7, T10 | e2e `[004-AC19]` slow and failed answers on the feed and the post page |
@@ -99,7 +102,7 @@ Create `server/src/{routes,controllers,services}/` files for `post` and `feed`, 
 | 004-AC25 | T7 | e2e `[004-AC25]` arrows, swipe, keys, dots, counter; one file has none |
 | 004-AC26 | T6, T7 | unit `[004-AC26]` splitting into links, HTML stays text; e2e `[004-AC26]` more, less, links |
 | 004-AC27 | T7 | e2e `[004-AC27]` direct link |
-| 004-AC28 | T3, T5, T7 | integration `[004-AC28]` same 403 for all cases, media too; e2e `[004-AC28]` one message, author sees the state |
+| 004-AC28 | T3, T5, T7 | integration `[004-AC28]` same 403 for all cases and for Block, media too; e2e `[004-AC28]` one message, author sees the state |
 | 004-AC29 | T9 | e2e `[004-AC29]` one plays, muted; stops when scrolled, slid away or hidden |
 | 004-AC30 | T4, T9 | integration `[004-AC30]` 206 and 416; e2e `[004-AC30]` play, sound, seek, full screen, repeat, sound kept |
 | 004-AC31 | T9 | e2e `[004-AC31]` manual pause survives scrolling |
@@ -112,8 +115,9 @@ Create `server/src/{routes,controllers,services}/` files for `post` and `feed`, 
 ## Risks
 
 - `prisma/`, `client/src/shared/`, `server/src/media/` and `server/src/routes/index.js` are shared. Vahob must be told before T1, T4 and T6; the migration goes to `main` early.
-- `/tags/[tag]` belongs to Vahob (007). Here it is only the "Not ready yet" page he will replace. The Follow button here will be replaced by his common one when 003 has it.
-- Block and Mute do not exist yet. When 003 adds them, the feed and the post page must use them (note in `tz/tasks.md`).
+- `/tags/[tag]` belongs to Vahob (007). Here it is only the "Not ready yet" page he will replace.
+- T1 changes two files of Vahob, and his tests are red without it: `profileContent.js` sorts slides by upload time (one line: `position`), and `publish` in `e2e/people.js` sends `mediaIds` and `/complete` (a few lines). Needs his yes before T1.
+- Until 006 a post opens in two ways: in his `PostViewer` from the profile grid and on `/p/[id]` from the feed. Both show the same post; joining them is in 006.
 - Files are processed one after another, so a long video delays the photos of everybody. Acceptable for two people; a second queue is a later step.
 - Files of a cancelled upload stay on the disk, visible only to their owner. Cleaning is not in the spec.
 - An uncropped photo whose copy is larger is served as the original, with its camera data (possibly the place). This is how 001 follows R-018; needs a decision before publishing the site.
@@ -124,3 +128,4 @@ Create `server/src/{routes,controllers,services}/` files for `post` and `feed`, 
 ## Log
 
 - 2026-12-24 — created.
+- 2026-12-24 — aligned with the merged code of 003 (`0af87a0`): D18, D19, T1, T5, T7, T8, risks. Waits for approval again.
