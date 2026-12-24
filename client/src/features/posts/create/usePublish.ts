@@ -6,6 +6,7 @@ import {
   changeItem,
   chosenAspect,
   forgetCaption,
+  resetCreate,
   useCreate,
   type Item,
 } from "./createStore";
@@ -87,6 +88,17 @@ async function createPost(): Promise<string> {
   }
 }
 
+// То ҷавоби корбар ба саволи «пӯшед?» пост сохта намешавад.
+const answered = () =>
+  new Promise<void>((resolve) => {
+    if (!get().closing) return resolve();
+    const stop = useCreate.subscribe(({ closing }) => {
+      if (closing) return;
+      stop();
+      resolve();
+    });
+  });
+
 async function publish(client: QueryClient) {
   const { phase } = get();
   if (phase !== "caption" && phase !== "interrupted") return;
@@ -105,15 +117,23 @@ async function publish(client: QueryClient) {
   if (signal.aborted) return;
   if (get().items.some((item) => item.status !== "sent"))
     return set({ phase: "interrupted" });
+  await answered();
+  if (signal.aborted) return;
   set({ phase: "creating" });
   try {
     const postId = await createPost();
     forgetCaption();
-    set({ postId, phase: "processing" });
+    // Равзана дар ин миён пӯшида шуд: ҳолатро навори болои лента нишон медиҳад.
+    if (get().open) set({ postId, phase: "processing" });
+    else resetCreate();
   } catch (failure) {
     const error = failure as ApiError;
     if (error.code === "UNAUTHENTICATED") endSession();
-    set({ phase: "interrupted", error: error.messageKey ?? null });
+    set({
+      open: true,
+      phase: "interrupted",
+      error: error.messageKey ?? null,
+    });
   }
   await refreshOwnPosts(client);
 }

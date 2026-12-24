@@ -14,7 +14,12 @@ export function countCharacters(text) {
 
 export function readCaption(value) {
   if (value === undefined || value === null) return null;
-  if (typeof value !== "string" || !value.isWellFormed())
+  // Аломати NUL-ро PostgreSQL нигоҳ дошта наметавонад.
+  if (
+    typeof value !== "string" ||
+    !value.isWellFormed() ||
+    value.includes("\0")
+  )
     throw invalid("caption");
   if (value.length > MAX_UNITS) throw invalid("caption", "TOO_LONG");
   const text = value.replace(/\r\n?/g, "\n");

@@ -195,6 +195,11 @@ test("[004-AC34] feed and player work by keyboard, focus is not lost", async ({
   // Тугмаи «Next» нест шуд, вале тирчаи клавиатура кор мекунад.
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("1/2")).toBeVisible();
+  await reach(button(page, "Turn sound off"));
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("2/2")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText("1/2")).toBeVisible();
   await press("more");
   await expect(button(page, "less")).toBeVisible();
 });

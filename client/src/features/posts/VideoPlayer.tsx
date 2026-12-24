@@ -60,7 +60,11 @@ export function VideoPlayer({
     return () => document.removeEventListener("fullscreenchange", change);
   }, []);
 
-  const toggle = () => setPaused(id, playing);
+  const toggle = () => {
+    setPaused(id, playing);
+    // Агар видеоро браузер ё телефон боздошта бошад, ҳолати мо иваз намешавад.
+    if (!playing) video.current?.play().catch(() => {});
+  };
   const toggleFull = () => {
     if (document.fullscreenElement) return void document.exitFullscreen();
     if (box.current?.requestFullscreen)

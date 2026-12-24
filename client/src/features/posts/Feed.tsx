@@ -27,6 +27,8 @@ export function Feed() {
   const seen = useRef(asked);
 
   const reload = useCallback(async () => {
+    // Ҳанӯз чизе нест: боркунии оддӣ, ки хато ва Retry-и худро дорад.
+    if (!data) return void refetch();
     try {
       await reloadFeed(client);
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -35,22 +37,24 @@ export function Feed() {
       if (error.code === "UNAUTHENTICATED") endSession();
       else showToast(errorText(t, error), "error");
     }
-  }, [client, t]);
+  }, [client, t, data, refetch]);
   useEffect(() => {
     if (seen.current === asked) return;
     seen.current = asked;
     reload();
   }, [asked, reload]);
 
-  // Баъди гузариши Next.js, ки саҳифаро ба боло мебарад.
-  useEffect(() => {
-    const frame = requestAnimationFrame(restoreAnchor);
-    return () => cancelAnimationFrame(frame);
-  }, []);
+  // Next.js саҳифаро ба боло мебарад: ҷой баъди он барқарор ва танҳо баъд аз нав сабт мешавад.
   // Layout effect: шунаванда пеш аз ҷаҳиши саҳифаи навбатӣ бардошта мешавад.
   useLayoutEffect(() => {
-    window.addEventListener("scroll", saveAnchor, { passive: true });
-    return () => window.removeEventListener("scroll", saveAnchor);
+    const frame = requestAnimationFrame(() => {
+      restoreAnchor();
+      window.addEventListener("scroll", saveAnchor, { passive: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", saveAnchor);
+    };
   }, []);
 
   return (

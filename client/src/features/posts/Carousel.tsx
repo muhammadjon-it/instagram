@@ -14,6 +14,7 @@ const arrow =
 // Слайдҳо бо scroll-snap: ангушт худи браузер кор мекунад, тугма ва клавиатура ҳамон сатрро ҳаракат медиҳанд.
 export function Carousel({ post }: { post: Post }) {
   const t = useT();
+  const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [index, setIndex] = useState(0);
@@ -21,13 +22,21 @@ export function Carousel({ post }: { post: Post }) {
   const count = media.length;
   const go = (next: number) => {
     if (next < 0 || next >= count || !track.current) return;
+    // Тугмаи охирин нест ва слайди пештара ғайрифаъол мешавад: фокус ба худи карусел мегузарад.
+    const focused = document.activeElement;
+    const atEdge = next === 0 || next === count - 1;
+    if (
+      track.current.contains(focused) ||
+      (atEdge && focused?.matches("[data-arrow]"))
+    )
+      root.current?.focus({ preventScroll: true });
     setIndex(next);
     track.current.scrollTo({ left: next * track.current.clientWidth });
   };
   return (
     <div
+      ref={root}
       role="group"
-      aria-roledescription="carousel"
       aria-label={t.posts.slides}
       tabIndex={count > 1 ? 0 : undefined}
       className="relative"
@@ -90,6 +99,7 @@ export function Carousel({ post }: { post: Post }) {
             <Button
               size="icon"
               variant="ghost"
+              data-arrow
               aria-label={t.posts.previous}
               className={cn(arrow, "left-2")}
               onClick={() => go(index - 1)}
@@ -101,6 +111,7 @@ export function Carousel({ post }: { post: Post }) {
             <Button
               size="icon"
               variant="ghost"
+              data-arrow
               aria-label={t.posts.next}
               className={cn(arrow, "right-2")}
               onClick={() => go(index + 1)}

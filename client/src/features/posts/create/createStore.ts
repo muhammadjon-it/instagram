@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { CENTRE, clampAspect, type Crop } from "./crop";
+import { CENTRE, originalAspect, type Crop } from "./crop";
 import { MAX_FILES, readFile, type FileInfo, type FileProblem } from "./files";
 
 export type Item = FileInfo & {
@@ -17,19 +17,13 @@ export const RATIOS: Record<Ratio, number | null> = {
   "4:5": 0.8,
   "16:9": 16 / 9,
 };
-// edit → caption → uploading → creating → processing → published ё failed. interrupted: Retry лозим аст.
+// edit → caption → uploading → creating → processing. interrupted: Retry лозим аст.
 export type Phase =
-  | "edit"
-  | "caption"
-  | "uploading"
-  | "interrupted"
-  | "creating"
-  | "processing"
-  | "published"
-  | "failed";
+  "edit" | "caption" | "uploading" | "interrupted" | "creating" | "processing";
 
 const empty = () => ({
   open: false,
+  closing: false, // саволи «пӯшед?» кушода аст
   phase: "edit" as Phase,
   items: [] as Item[],
   selected: 0,
@@ -116,10 +110,5 @@ export function moveItem(from: number, to: number) {
   set({ items, selected: to });
 }
 
-// undefined: андозаи файли аввалро танҳо сервер медонад.
-export function chosenAspect(ratio: Ratio, items: Item[]) {
-  const size = items[0]?.size;
-  return (
-    RATIOS[ratio] ?? (size ? clampAspect(size.width / size.height) : undefined)
-  );
-}
+export const chosenAspect = (ratio: Ratio, items: Item[]) =>
+  RATIOS[ratio] ?? originalAspect(items.map((item) => item.size));

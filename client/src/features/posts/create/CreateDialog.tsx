@@ -1,7 +1,7 @@
 "use client";
 
 import { ImagePlus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { sessionEnded } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -18,12 +18,10 @@ import { cancelUpload } from "./usePublish";
 // Дар AppShell меистад: гузариш ба саҳифаи дигар файлҳои интихобшударо гум намекунад.
 export function CreateDialog() {
   const t = useT();
-  const { open, phase, items } = useCreate();
-  const [confirm, setConfirm] = useState(false);
-  // Баъди сар шудани сохтани пост чизе гум намешавад.
-  const unsaved =
-    items.length > 0 &&
-    ["edit", "caption", "uploading", "interrupted"].includes(phase);
+  const { open, closing, phase, items } = useCreate();
+  const setClosing = (value: boolean) => useCreate.setState({ closing: value });
+  // То сохта шудани пост ҳама чиз танҳо дар ҳамин ҷо аст.
+  const unsaved = items.length > 0 && phase !== "processing";
   useEffect(() => {
     if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) =>
@@ -31,6 +29,29 @@ export function CreateDialog() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
+  // Файлро ба ҳар ҷойи равзана партофтан мумкин аст, браузер онро худаш намекушояд.
+  useEffect(() => {
+    if (!open) return;
+    // Кашидани матн дар тавсиф кори худи браузер аст.
+    const hasFiles = (event: DragEvent) =>
+      event.dataTransfer?.types.includes("Files");
+    const over = (event: DragEvent) => {
+      if (hasFiles(event)) event.preventDefault();
+    };
+    const drop = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      const { phase, closing } = useCreate.getState();
+      if (phase === "edit" && !closing)
+        addFiles([...(event.dataTransfer?.files ?? [])]);
+    };
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", drop);
+    };
+  }, [open]);
   const step =
     phase === "edit" ? (
       <EditStep />
@@ -44,25 +65,26 @@ export function CreateDialog() {
       open={open}
       onOpenChange={(next) => {
         if (next) return;
-        if (unsaved) setConfirm(true);
+        // Дархост аллакай рафтааст: танҳо пинҳон мешавад, дар хато бо файлҳо бармегардад.
+        if (phase === "creating") useCreate.setState({ open: false });
+        else if (unsaved) setClosing(true);
         else resetCreate();
       }}
     >
       <DialogContent title={t.posts.create.title}>
         <div className="p-4 md:min-h-[480px]">{step}</div>
-        {confirm && (
+        {closing && (
           <ConfirmDialog
             title={t.posts.create.closeTitle}
             text={t.posts.create.closeHint}
             action={t.posts.create.discard}
             danger
             pending={false}
-            onClose={() => setConfirm(false)}
+            onClose={() => setClosing(false)}
             onConfirm={() => {
               cancelUpload();
               forgetCaption();
               resetCreate();
-              setConfirm(false);
             }}
           />
         )}
@@ -77,14 +99,7 @@ function EditStep() {
   const input = useRef<HTMLInputElement>(null);
   const choose = () => input.current?.click();
   return (
-    <div
-      className="flex min-h-80 flex-col gap-4"
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => {
-        event.preventDefault();
-        addFiles([...event.dataTransfer.files]);
-      }}
-    >
+    <div className="flex min-h-80 flex-col gap-4">
       <input
         ref={input}
         type="file"

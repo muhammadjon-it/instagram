@@ -4,6 +4,12 @@ export const CENTRE: Crop = { x: 0.5, y: 0.5, zoom: 1 };
 
 export const clampAspect = (value: number) =>
   Math.min(1.91, Math.max(0.8, value));
+// «Аслӣ»: файли аввал, вале агар браузер андозаи онро надонад, аввалин файле, ки пешнамоиш дорад.
+// Ҳамин таносуб дар чорчӯба намоён аст ва ба сервер меравад. undefined: танҳо сервер медонад.
+export function originalAspect(sizes: (Size | null)[]) {
+  const size = sizes.find((one) => one);
+  return size ? clampAspect(size.width / size.height) : undefined;
+}
 const unit = (value: number) => Math.min(1, Math.max(0, value));
 
 // Ҳамон формулаи server/src/media/crop.js, бе яклухткунӣ (ADR-0032).

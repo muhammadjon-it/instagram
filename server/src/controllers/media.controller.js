@@ -1,4 +1,5 @@
 import { readableMedia } from "../services/media.js";
+import { appError, errorBody } from "../utils/errors.js";
 
 // "bytes=a-b", "bytes=a-" ё "bytes=-n". null: сарлавҳа нест ё нофаҳмост, файл пурра меравад.
 export function parseRange(header, size) {
@@ -24,7 +25,7 @@ export async function readMedia({ db, storage, actorId, params, headers }) {
     return {
       statusCode: 416,
       headers: { ...common, "content-range": `bytes */${size}` },
-      body: {},
+      body: errorBody(appError(416, "RANGE_NOT_SATISFIABLE")),
     };
   const { stream } = await storage.read(objectKey, range ?? {});
   return {

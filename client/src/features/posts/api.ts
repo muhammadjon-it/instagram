@@ -6,7 +6,7 @@ import {
   type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
-import { api } from "@/shared/api/client";
+import { api, toError, type ApiError } from "@/shared/api/client";
 
 export type Media = {
   id: string;
@@ -66,6 +66,7 @@ export async function reloadFeed(client: QueryClient) {
     pages: [page],
     pageParams: [null],
   });
+  client.resetQueries({ queryKey: ["feed-new"] });
 }
 
 export const useHasNew = (topCursor: string | null | undefined) =>
@@ -80,10 +81,20 @@ export const useHasNew = (topCursor: string | null | undefined) =>
 
 const whileProcessing = (busy?: boolean) => (busy ? 2000 : false);
 
+async function readPost(id: string) {
+  const post = await api<Post>(`/posts/${encodeURIComponent(id)}`);
+  // /posts/pending рӯйхат аст, на пост.
+  if (!post.media) throw toError(403);
+  return post;
+}
+
+// Дар хотира намемонад: баъди қатъи обуна ё Block матни пӯшида набояд боз намоён шавад.
 export const usePost = (id: string) =>
   useQuery({
     queryKey: ["post", id],
-    queryFn: () => api<Post>(`/posts/${encodeURIComponent(id)}`),
+    queryFn: () => readPost(id),
+    staleTime: 0,
+    gcTime: 0,
     refetchInterval: ({ state }) =>
       whileProcessing(state.data?.state === "PROCESSING"),
   });
@@ -121,9 +132,11 @@ export function useDeletePost(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () =>
-      api(`/posts/${id}`, { method: "DELETE" }).catch((error) => {
-        // Ҷавоби аввал гум шуда буд: пост аллакай нест.
+      api(`/posts/${id}`, { method: "DELETE" }).catch(async (error) => {
+        // Агар пост дигар кушода нашавад, ҷавоби аввал гум шуда буд ва он аллакай нест.
         if (error.status !== 403) throw error;
+        const reason = await readPost(id).catch((e: ApiError) => e);
+        if (!("status" in reason) || reason.status !== 403) throw error;
       }),
     onSuccess: () => refreshOwnPosts(client),
   });
