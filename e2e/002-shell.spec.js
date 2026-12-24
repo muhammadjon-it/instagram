@@ -289,3 +289,21 @@ test("[002-AC42] active icon is filled, secondary button has its colour", async 
     "rgb(240, 242, 245)",
   );
 });
+
+test("[002-AC21] open profile is visibly marked in every menu", async ({
+  page,
+}) => {
+  for (const size of [1300, 400]) {
+    await open(page, size);
+    const ring = () =>
+      visibleNav(page)
+        .getByRole("link", { name: "Profile", exact: true })
+        .locator("span")
+        .first()
+        .evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(await ring()).toBe("none");
+    await page.goto("/madina");
+    await expect(visibleNav(page)).toBeVisible();
+    expect(await ring()).toContain("rgb(12, 16, 20)");
+  }
+});

@@ -220,10 +220,6 @@ test("menu, panels and states", async ({ page, context }) => {
   await shot(page, 19);
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, 20);
-  await page.goto("/signup");
-  await page.goto("/madina");
-  await expect(nav(page)).toBeVisible();
-  await shot(page, 28);
 });
 
 test("skeleton while the session is checked", async ({ page, context }) => {
