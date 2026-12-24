@@ -1,6 +1,6 @@
 # ADR-0032 — A post file belongs to one post; order and crop are fixed at publication
 
-Status: proposed
+Status: accepted
 
 ## Decision
 
