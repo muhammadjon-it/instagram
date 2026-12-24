@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 size: L
 branch: muhammadjon
 created: 2026-12-24
