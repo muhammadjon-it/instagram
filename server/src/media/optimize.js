@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import ffmpeg from "@ffmpeg-installer/ffmpeg";
+import { cropFilter } from "./crop.js";
 import {
   imageFormat,
   imageInput,
@@ -26,12 +27,18 @@ const TURN = {
   8: "transpose=2",
 };
 
-async function optimizeImage(input, output) {
+async function optimizeImage(input, output, crop) {
   const format = await imageFormat(input);
   const source = format && (await probeImage(input, format));
   if (!source) throw new Error("OPTIMIZED_MEDIA_MISMATCH");
+  const turned = source.orientation >= 5;
+  const cut = cropFilter(
+    turned ? { width: source.height, height: source.width } : source,
+    crop,
+  );
   const filters = [
     TURN[source.orientation],
+    cut,
     "scale=w='min(2160,iw)':h='min(2160,ih)':force_original_aspect_ratio=decrease:flags=lanczos",
   ]
     .filter(Boolean)
@@ -70,6 +77,7 @@ async function optimizeImage(input, output) {
   const copy = await probeImage(output, "webp");
   if (!copy) throw new Error("OPTIMIZED_MEDIA_MISMATCH");
   return {
+    cropped: Boolean(cut),
     mimeType: "image/webp",
     byteSize: (await stat(output)).size,
     width: copy.width,
@@ -78,9 +86,13 @@ async function optimizeImage(input, output) {
 }
 
 // Нусхаи хурдтарро дар output месозад ва маълумоти онро бармегардонад.
-export async function optimizeMedia({ input, output, mimeType }) {
-  if (mimeType.startsWith("image/")) return optimizeImage(input, output);
+// crop: { aspect, x, y, zoom } барои файли пост. cropped мегӯяд, ки чизе бурида шуд.
+export async function optimizeMedia({ input, output, mimeType, crop }) {
+  if (mimeType.startsWith("image/")) return optimizeImage(input, output, crop);
   const isVideo = mimeType.startsWith("video/");
+  const before = await probeMedia(input);
+  if (!before) throw new Error("OPTIMIZED_MEDIA_MISMATCH");
+  const cut = isVideo ? cropFilter(before, crop) : null;
   const codec = isVideo
     ? [
         "-map",
@@ -88,7 +100,7 @@ export async function optimizeMedia({ input, output, mimeType }) {
         "-map",
         "0:a:0?",
         "-vf",
-        SCALE,
+        [cut, SCALE].filter(Boolean).join(","),
         "-c:v",
         "libx264",
         "-preset",
@@ -131,15 +143,15 @@ export async function optimizeMedia({ input, output, mimeType }) {
       windowsHide: true,
     },
   );
-  const [before, after] = [await probeMedia(input), await probeMedia(output)];
+  const after = await probeMedia(output);
   if (
-    !before ||
     !after ||
     Math.abs(after.durationMs - before.durationMs) > 1000 ||
     before.hasAudio !== after.hasAudio
   )
     throw new Error("OPTIMIZED_MEDIA_MISMATCH");
   return {
+    cropped: Boolean(cut),
     mimeType: isVideo ? "video/mp4" : "audio/mp4",
     byteSize: (await stat(output)).size,
     durationMs: after.durationMs,

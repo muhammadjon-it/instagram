@@ -21,7 +21,10 @@ export function createMediaPipeline({
   const timers = new Set();
 
   async function process(mediaId) {
-    const media = await db.media.findUnique({ where: { id: mediaId } });
+    const media = await db.media.findUnique({
+      where: { id: mediaId },
+      include: { post: { select: { aspect: true } } },
+    });
     if (!media?.objectKey || media.state !== "PROCESSING") return;
     let output;
     let displayKey;
@@ -31,17 +34,27 @@ export function createMediaPipeline({
         input: storage.pathOf(media.objectKey),
         output,
         mimeType: media.mimeType,
+        crop: media.post?.aspect
+          ? {
+              aspect: media.post.aspect,
+              x: media.cropX ?? 0.5,
+              y: media.cropY ?? 0.5,
+              zoom: media.cropZoom ?? 1,
+            }
+          : undefined,
       });
-      const smaller = copy.byteSize < Number(media.byteSize);
-      if (smaller) displayKey = await storage.commit(output);
+      // Файли буридашуда ҳамеша нусха медиҳад, вагарна қисми пинҳонкарда дастрас мемонад (ADR-0032).
+      const useCopy = copy.cropped || copy.byteSize < Number(media.byteSize);
+      if (useCopy) displayKey = await storage.commit(output);
       await db.$transaction(async (tx) => {
         await lockPosts(tx, mediaId);
-        await tx.media.update({
+        // Сатр набошад, муаллиф постро дар вақти коркард ҳазф кардааст.
+        await tx.media.updateMany({
           where: { id: mediaId },
           data: {
             state: "PUBLISHED",
             failureCode: null,
-            ...(smaller
+            ...(useCopy
               ? {
                   displayKey,
                   displayMimeType: copy.mimeType,
@@ -71,7 +84,14 @@ export function createMediaPipeline({
       });
     } finally {
       if (output) await storage.discard(output).catch(() => {});
+      await removeOrphan(mediaId, [media.objectKey, displayKey]);
     }
+  }
+
+  // Дар вақти коркард файлро нест кардан мумкин набуд: онро баъди анҷом мебардорем.
+  async function removeOrphan(mediaId, keys) {
+    if (await db.media.count({ where: { id: mediaId } })) return;
+    for (const key of keys) if (key) await storage.remove(key).catch(() => {});
   }
 
   // Агар база дастнорас бошад, ҳолатро навиштан мумкин нест: кор баъдтар худкор такрор мешавад.

@@ -13,6 +13,9 @@ import { createUploadService } from "./media/uploads.js";
 import { createConversationService } from "./services/conversation.js";
 import { createMessageService } from "./services/message.js";
 
+// Файли 500 МБ бо интернети суст аз 5 дақиқаи пешфарзи Node зиёдтар меравад.
+const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
+
 // Ҳамаи қисмҳои серверро пайваст мекунад. Санҷишҳо онро бо базаи худ ва authenticate-и санҷишӣ месозанд.
 export function createStack({
   db,
@@ -59,7 +62,7 @@ export function createStack({
     origins: config.origins,
     secure: config.secure,
   });
-  const server = createServer(app);
+  const server = createServer({ requestTimeout: REQUEST_TIMEOUT }, app);
   live.attach(server);
   return {
     app,

@@ -47,7 +47,9 @@ export function validateMedia(input) {
       code: "MAX",
       limit: rule.maxBytes,
     });
-  if (!input.mimeType.startsWith("image/")) {
+  // Браузер на ҳар видеоро мехонад: бе давомнокӣ сервер онро баъди гирифтани файл худаш чен мекунад.
+  const unknown = input.durationMs === undefined && input.kind === "post-video";
+  if (!input.mimeType.startsWith("image/") && !unknown) {
     if (!Number.isInteger(input.durationMs) || input.durationMs < 1)
       return fail("MEDIA_INVALID", "durationMs", { code: "INVALID" });
     if (input.durationMs > rule.maxDurationMs)

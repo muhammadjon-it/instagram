@@ -1,7 +1,11 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { readCaption } from "./caption.js";
-import { postInclude, toPostDto } from "./publication.js";
+import {
+  createPublicationService,
+  postInclude,
+  toPostDto,
+} from "./publication.js";
 
 const KINDS = ["post-image", "post-video"];
 const MAX_FILES = 20;
@@ -93,5 +97,70 @@ export async function createPost(db, authorId, input) {
     return toPostDto(
       await tx.post.findUnique({ where: { id }, include: postInclude }),
     );
+  });
+}
+
+const find = async (db, id) =>
+  toPostDto(await db.post.findUnique({ where: { id }, include: postInclude }));
+
+// Қулф намегузорад, ки коркарди файл ва амали муаллиф ҳамдигарро вайрон кунанд.
+async function lockOwn(tx, authorId, id) {
+  const [row] =
+    await tx.$queryRaw`SELECT "authorId", "state"::text AS "state" FROM "Post" WHERE "id" = ${id} FOR UPDATE`;
+  if (row?.authorId !== authorId) throw forbidden();
+  return row;
+}
+
+// Постҳои нотайёр ва нокоми худи муаллиф, барои навори ҳолат.
+export async function pendingPosts(db, authorId) {
+  const rows = await db.post.findMany({
+    where: { authorId, state: { in: ["PROCESSING", "FAILED"] } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: postInclude,
+  });
+  return { posts: rows.map(toPostDto) };
+}
+
+export async function editPost(db, authorId, id, input) {
+  const extra = Object.keys(input).find((field) => field !== "caption");
+  if (extra) throw invalid(extra);
+  if (input.caption === undefined) throw invalid("caption", "REQUIRED");
+  const caption = readCaption(input.caption);
+  return withTransaction(db, async (tx) => {
+    await lockOwn(tx, authorId, id);
+    await tx.post.update({ where: { id }, data: { caption } });
+    return find(tx, id);
+  });
+}
+
+// Калидҳои файлҳоро медиҳад: онҳо танҳо баъди commit нест мешаванд.
+export async function deletePost(db, authorId, id) {
+  return withTransaction(db, async (tx) => {
+    await lockOwn(tx, authorId, id);
+    const media = await tx.media.findMany({
+      where: { postId: id },
+      select: { objectKey: true, displayKey: true },
+    });
+    await tx.post.delete({ where: { id } });
+    return media.flatMap((m) => [m.objectKey, m.displayKey]).filter(Boolean);
+  });
+}
+
+export async function retryPost(db, authorId, id) {
+  return withTransaction(db, async (tx) => {
+    const { state } = await lockOwn(tx, authorId, id);
+    const queued = state === "FAILED";
+    if (queued) {
+      await tx.media.updateMany({
+        where: { postId: id, state: "FAILED" },
+        data: { state: "PROCESSING", failureCode: null, queuedAt: new Date() },
+      });
+      await createPublicationService(tx, "post").transition(
+        { id },
+        "FAILED",
+        "PROCESSING",
+      );
+    }
+    return { post: await find(tx, id), queued };
   });
 }

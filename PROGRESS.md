@@ -19,7 +19,7 @@
 ## Муҳаммадҷон · branch `muhammadjon`
 
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
-- **Қадами баъдӣ:** 004, нашр ва лента. Spec тасдиқ шуд. ADR-0032 тасдиқ шуд. Нақша `changes/004-posts-feed/plan.md` (16 вазифа) бо коди 003 мувофиқ ва аз нав тасдиқ шуд. T1 тайёр (база ва `POST /api/posts`), 15 вазифа мондааст: аз T2 давом диҳед. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
+- **Қадами баъдӣ:** 004, нашр ва лента. Spec тасдиқ шуд. ADR-0032 тасдиқ шуд. Нақша `changes/004-posts-feed/plan.md` (16 вазифа) бо коди 003 мувофиқ ва аз нав тасдиқ шуд. T1–T5 (тамоми сервер: буридан, таҳрир, ҳазф, Retry, `Range`, лента) тайёр, 11 вазифаи client мондааст: аз T6 давом диҳед. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
 - **006** (`changes/006-likes-comments-saves/`): spec ва ADR-0033 тасдиқ шуданд. Нақша (18 вазифа) бо коди 003 мувофиқ ва аз нав тасдиқ шуд. Код баъди 004.
 - **003-и Ваҳоб** ба `muhammadjon` ҳамроҳ шуд (155 тести сервер ва 62 тести Chrome гузашт). Ваҳоб ба тағйири `profileContent.js` ва `e2e/people.js` розӣ шуд, он дар T1 иҷро шуд.
 - **Меню** мисли Instagram шуд: иконкаҳои худамон дар `client/src/features/shell/NavIcons.tsx`, скриншот `changes/002-app-shell-auth/evidence/002-AC42-menu.png`.

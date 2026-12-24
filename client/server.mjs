@@ -3,6 +3,9 @@ import { EventEmitter } from "node:events";
 import { createServer, request } from "node:http";
 import { pathToFileURL } from "node:url";
 
+// Боргузории 500 МБ бо интернети суст: ҳамон ҳад дар server/src/server.js.
+const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
+
 // Сервери веб: /api-ро ба сервери API мефиристад, боқимондаро ба Next.js медиҳад.
 // Суроғаи воқеии меҳмонро худаш менависад, то онро бо сарлавҳаи қалбакӣ иваз кардан нашавад (ADR-0029).
 // pages: пайвастҳои зиндаи Next.js (навшавии саҳифа ҳангоми кор) ба он мераванд.
@@ -12,11 +15,14 @@ export function createWebServer({
   pages = new EventEmitter(),
 }) {
   const isApi = (req) => /^\/api([/?]|$)/.test(req.url);
-  const server = createServer((req, res) => {
-    req.headers["x-forwarded-for"] = req.socket.remoteAddress;
-    if (isApi(req)) sendToApi(apiUrl, req, res);
-    else handlePage(req, res);
-  });
+  const server = createServer(
+    { requestTimeout: REQUEST_TIMEOUT },
+    (req, res) => {
+      req.headers["x-forwarded-for"] = req.socket.remoteAddress;
+      if (isApi(req)) sendToApi(apiUrl, req, res);
+      else handlePage(req, res);
+    },
+  );
   server.on("upgrade", (req, socket, head) => {
     req.headers["x-forwarded-for"] = req.socket.remoteAddress;
     if (isApi(req)) connectToApi(apiUrl, req, socket, head);
