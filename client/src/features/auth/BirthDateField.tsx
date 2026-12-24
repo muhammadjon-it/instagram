@@ -53,7 +53,7 @@ export function BirthDateField({
       <legend className="mb-1.5 px-1 text-sm text-muted">
         {t.auth.birthDate}
       </legend>
-      <div className="grid grid-cols-[1fr_1.4fr_1.1fr] gap-2">
+      <div className="grid grid-cols-[1.05fr_1.55fr_1.05fr] gap-2">
         {parts.map(({ name, label, options }) => (
           <Select
             key={name}

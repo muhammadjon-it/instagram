@@ -25,16 +25,19 @@ export function testDatabaseUrl() {
 
 export async function openTestDb({ clean = true } = {}) {
   const url = testDatabaseUrl();
+  const db = new PrismaClient({ datasources: { db: { url } } });
+  const empty = () =>
+    db.$executeRawUnsafe(
+      'TRUNCATE "Account", "Conversation", "EmailChallenge", "LoginThrottle" CASCADE',
+    );
+  // Пеш аз migration: маълумоти санҷиши пешина набояд ба он халал расонад. Базаи нав ҳанӯз ҷадвал надорад.
+  if (clean) await empty().catch(() => {});
   await run(
     process.execPath,
     ["node_modules/prisma/build/index.js", "migrate", "deploy"],
     { env: { ...process.env, DATABASE_URL: url } },
   );
-  const db = new PrismaClient({ datasources: { db: { url } } });
-  if (clean)
-    await db.$executeRawUnsafe(
-      'TRUNCATE "Account", "Conversation", "EmailChallenge", "LoginThrottle" CASCADE',
-    );
+  if (clean) await empty();
   return db;
 }
 
@@ -99,7 +102,8 @@ export async function startStack(options = {}) {
         cookies: res.headers.getSetCookie(),
       };
     },
-    async upload(user, kind, mimeType, bytes, durationMs) {
+    // Файли фиристодашуда, вале ба навбати коркард нагузошташуда: барои пост (POST /api/posts онро мегузорад).
+    async put(user, kind, mimeType, bytes, durationMs) {
       const init = await this.call(user, "POST", "/api/uploads/init", {
         kind,
         mimeType,
@@ -115,6 +119,12 @@ export async function startStack(options = {}) {
       });
       if (put.status !== 200)
         return { status: put.status, body: await put.json(), id };
+      return { status: put.status, id };
+    },
+    async upload(user, kind, mimeType, bytes, durationMs) {
+      const sent = await this.put(user, kind, mimeType, bytes, durationMs);
+      if (sent.status !== 200) return sent;
+      const { id } = sent;
       return {
         ...(await this.call(user, "POST", `/api/uploads/${id}/complete`)),
         id,

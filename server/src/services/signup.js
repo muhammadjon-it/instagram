@@ -1,12 +1,16 @@
 import { signupMail } from "../mail/templates.js";
 import { appError } from "../utils/errors.js";
 import { createAccountService } from "./account.js";
-import { checkSignup } from "./authRules.js";
+import { checkSignup, LANGUAGES } from "./authRules.js";
 import { createChallengeService } from "./challenges.js";
 import { hashPassword } from "./password.js";
 import { createSession } from "./sessions.js";
 
 const PURPOSE = "SIGNUP";
+
+// Меҳмон забонро дар қадами рамз низ иваз карда метавонад.
+const withLanguage = (payload, language) =>
+  LANGUAGES.includes(language) ? { ...payload, language } : payload;
 
 async function requireFree(db, { username, email }) {
   const [name, mail] = await Promise.all([
@@ -45,14 +49,15 @@ export function createSignupService({ db, mailer, now, logger }) {
       return send({ token, email, payload });
     },
 
-    async resend(token) {
+    async resend(token, language) {
       const row = await challenges.find(PURPOSE, token);
       if (!row) throw appError(400, "CODE_EXPIRED");
-      const { email, payload } = row;
+      const { email } = row;
+      const payload = withLanguage(row.payload, language);
       return send({ token, email, payload, renew: true });
     },
 
-    async verify({ token, code, userAgent }) {
+    async verify({ token, code, language, userAgent }) {
       let form;
       try {
         return await challenges.confirm({
@@ -60,7 +65,10 @@ export function createSignupService({ db, mailer, now, logger }) {
           token,
           code,
           async onSuccess(tx, row) {
-            form = { ...row.payload, email: row.email };
+            form = {
+              ...withLanguage(row.payload, language),
+              email: row.email,
+            };
             await requireFree(tx, form);
             const account = await createAccountService(tx).create(form);
             const session = await createSession(tx, {

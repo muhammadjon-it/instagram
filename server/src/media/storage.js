@@ -66,10 +66,11 @@ export function createPrivateStorage({ root }) {
     async size(objectKey) {
       return (await stat(pathOf(objectKey))).size;
     },
-    async read(objectKey) {
+    // range: { start, end }, ҳарду дохил. Бе он файл пурра хонда мешавад.
+    async read(objectKey, range) {
       const handle = await open(pathOf(objectKey), "r");
       const { size } = await handle.stat();
-      return { stream: handle.createReadStream(), size };
+      return { stream: handle.createReadStream(range), size };
     },
     async get(objectKey) {
       return readFile(pathOf(objectKey));

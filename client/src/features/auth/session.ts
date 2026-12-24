@@ -73,15 +73,25 @@ export function useSignup() {
   });
 }
 
-export const useResendCode = () =>
-  useMutation({
+export function useResendCode() {
+  const { locale } = useLocale();
+  return useMutation({
     mutationFn: () =>
-      api<CodeSent>("/auth/signup/resend", { method: "POST", body: {} }),
+      api<CodeSent>("/auth/signup/resend", {
+        method: "POST",
+        body: { language: locale },
+      }),
   });
+}
 
-export const useVerifyCode = () =>
-  useMutation({
+export function useVerifyCode() {
+  const { locale } = useLocale();
+  return useMutation({
     mutationFn: (code: string) =>
-      api<Session>("/auth/signup/verify", { method: "POST", body: { code } }),
+      api<Session>("/auth/signup/verify", {
+        method: "POST",
+        body: { code, language: locale },
+      }),
     onSuccess: useEnter(),
   });
+}

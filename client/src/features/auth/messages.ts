@@ -13,10 +13,10 @@ export default {
     logout: "Баромадан",
     wait: (time: string) => `Баъди ${time} дубора кӯшиш кунед`,
     login: {
-      title: "Воридшавӣ",
+      title: "Ба Instagram ворид шавед",
       submit: "Ворид шудан",
       forgot: "Паролро фаромӯш кардед?",
-      toSignup: "Сохтани аккаунт",
+      toSignup: "Сохтани аккаунти нав",
       headline: "Лаҳзаҳои наздиконатонро ҳар рӯз бинед",
     },
     signup: {
@@ -52,6 +52,7 @@ export default {
       username: {
         REQUIRED: "Номи корбарро нависед",
         INVALID: "Танҳо ҳарфҳои лотинӣ, рақам, нуқта ва _ мумкин аст",
+        DOTS: "Нуқта дар аввал, дар охир ё ду бор паси ҳам мумкин нест",
         TOO_LONG: "Ном набояд аз 30 аломат зиёд бошад",
         TAKEN: "Ин ном банд аст",
       },
@@ -80,10 +81,10 @@ export default {
     logout: "Выйти",
     wait: (time: string) => `Попробуйте снова через ${time}`,
     login: {
-      title: "Вход",
+      title: "Войти в Instagram",
       submit: "Войти",
       forgot: "Забыли пароль?",
-      toSignup: "Создать аккаунт",
+      toSignup: "Создать новый аккаунт",
       headline: "Смотрите, чем живут ваши близкие",
     },
     signup: {
@@ -119,6 +120,7 @@ export default {
       username: {
         REQUIRED: "Введите имя пользователя",
         INVALID: "Можно только латинские буквы, цифры, точку и _",
+        DOTS: "Точка не может быть в начале, в конце или две подряд",
         TOO_LONG: "Имя должно быть не длиннее 30 символов",
         TAKEN: "Это имя занято",
       },
@@ -147,10 +149,10 @@ export default {
     logout: "Log out",
     wait: (time: string) => `Try again in ${time}`,
     login: {
-      title: "Log in",
+      title: "Log in to Instagram",
       submit: "Log in",
       forgot: "Forgot password?",
-      toSignup: "Create account",
+      toSignup: "Create new account",
       headline: "See what your closest people are up to",
     },
     signup: {
@@ -186,6 +188,7 @@ export default {
       username: {
         REQUIRED: "Enter a username",
         INVALID: "Use only Latin letters, numbers, dots and _",
+        DOTS: "A dot cannot be first, last or doubled",
         TOO_LONG: "Use at most 30 characters",
         TAKEN: "This username is taken",
       },

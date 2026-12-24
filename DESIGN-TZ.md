@@ -19,7 +19,7 @@
 - Radius: card ва input `16px`, button дар вуруд ва сабти ном `22px` (баландӣ `44px`), дар дохили барнома `8px` (баландӣ `32px`), дар Profile `12px` (баландӣ `44px`), avatar `999px`.
 - Соя: хеле нарм, бе card-ҳои вазнини 3D.
 - Font: Inter ё системаи `ui-sans-serif`.
-- Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px, бо tooltip дар веб.
+- Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px (дар меню 2px), бо tooltip дар веб.
 - Dark mode: background `#0C1014`, surface `#25292E`, равзана `#212328`, border `#2B3036`, text `#F8F9F9`, матни дуюм `#A2AAB4`.
 - Нишони нохонда: `#FF3040`.
 
@@ -31,7 +31,7 @@
 
 - Sidebar-и собити чап `72px` бо иконкаҳои `24px`, баландии банд `56px`, radius `12px`. Ҳангоми бурдани муш ё фокуси клавиатура то `238px` болои content васеъ мешавад ва номҳоро (`16px`) нишон медиҳад.
 - Банди фаъол: иконкаи пур ва номи ғафс. Банди зери муш: заминаи хокистарии нарм.
-- Тартиб: лого, Home, Reels, Messages, Search, Notifications, Create, Profile, дар поён More.
+- Тартиб: лого, Home, Reels, Messages, Search, Notifications, Create, Profile, дар поён More. Дар аккаунти профессионалии Instagram ба ҷойи Create банди «Панель» ва зери Profile гурӯҳи «Сохтани нав» аст (барои 011).
 - Story rail то `610px`, пости лента `470px`.
 - Панели рости `319px` бо profile ва suggestions.
 - Шумораи нохонда: доираи сурх дар кунҷи иконка.
@@ -56,7 +56,7 @@
 ## 4. Ранг ва компонентҳо
 
 - Primary button кабуд, матни сафед. Дар вуруд то пур шудани майдонҳо камранг ва ғайрифаъол, дар сабти ном ҳамеша фаъол.
-- Secondary button: заминаи `#F0F2F5` бе border, матни сиёҳ. Дар саҳифаи вуруд transparent бо border.
+- Secondary button: заминаи `#F0F2F5` бе border, матни сиёҳ. Дар саҳифаи вуруд transparent, «Сохтани аккаунти нав» бо border ва матни кабуд. Аз 1200px саҳифа ним ба ним аст, матн болои тасвир.
 - Danger button сурх танҳо барои Delete/Block/Report.
 - Input height `60px` дар вуруд ва сабти ном, `44px` дар ҷойҳои дигар, focus ring бо primary.
 - Skeleton бо gradient-и нарм.

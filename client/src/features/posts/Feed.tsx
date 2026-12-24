@@ -1,0 +1,97 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { LoadError } from "@/features/profile/LoadError";
+import { LoadMore } from "@/features/profile/LoadMore";
+import { Home } from "@/features/shell/Home";
+import { endSession, type ApiError } from "@/shared/api/client";
+import { errorText } from "@/shared/i18n/errorText";
+import { useT } from "@/shared/i18n/LocaleProvider";
+import { Button } from "@/shared/ui/button";
+import { showToast } from "@/shared/ui/toast";
+import { reloadFeed, useFeed, useHasNew } from "./api";
+import { restoreAnchor, saveAnchor, useFeedStore } from "./feedStore";
+import { PendingPosts } from "./PendingPosts";
+import { PostCard } from "./PostCard";
+import { PostSkeleton } from "./PostSkeleton";
+
+export function Feed() {
+  const t = useT();
+  const client = useQueryClient();
+  const query = useFeed();
+  const { data, error, isFetching, refetch, hasNextPage } = query;
+  const posts = data?.pages.flatMap((page) => page.posts);
+  const hasNew = useHasNew(data?.pages[0].topCursor);
+  const asked = useFeedStore((state) => state.asked);
+  const seen = useRef(asked);
+
+  const reload = useCallback(async () => {
+    try {
+      await reloadFeed(client);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch (failure) {
+      const error = failure as ApiError;
+      if (error.code === "UNAUTHENTICATED") endSession();
+      else showToast(errorText(t, error), "error");
+    }
+  }, [client, t]);
+  useEffect(() => {
+    if (seen.current === asked) return;
+    seen.current = asked;
+    reload();
+  }, [asked, reload]);
+
+  // Баъди гузариши Next.js, ки саҳифаро ба боло мебарад.
+  useEffect(() => {
+    const frame = requestAnimationFrame(restoreAnchor);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  // Layout effect: шунаванда пеш аз ҷаҳиши саҳифаи навбатӣ бардошта мешавад.
+  useLayoutEffect(() => {
+    window.addEventListener("scroll", saveAnchor, { passive: true });
+    return () => window.removeEventListener("scroll", saveAnchor);
+  }, []);
+
+  return (
+    <div className="mx-auto w-full max-w-[470px] md:pt-6">
+      <PendingPosts />
+      {hasNew && (
+        <div className="sticky top-16 z-20 flex h-0 justify-center md:top-4">
+          <Button className="shadow-lg" onClick={reload}>
+            {t.posts.new}
+          </Button>
+        </div>
+      )}
+      {posts ? (
+        posts.length ? (
+          <>
+            <h1 className="sr-only">{t.shell.home}</h1>
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} short />
+            ))}
+            <LoadMore query={query} />
+            {!hasNextPage && (
+              <p className="py-10 text-center text-sm text-muted">
+                {t.posts.end}
+              </p>
+            )}
+          </>
+        ) : (
+          <Home />
+        )
+      ) : error ? (
+        <LoadError
+          error={error}
+          pending={isFetching}
+          onRetry={() => refetch()}
+        />
+      ) : (
+        <>
+          <PostSkeleton />
+          <PostSkeleton />
+        </>
+      )}
+    </div>
+  );
+}

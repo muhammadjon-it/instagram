@@ -1,9 +1,9 @@
 "use client";
 
 import { cn } from "cn";
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
+import type { NavIcon } from "./NavIcons";
 
 // Намуди якхелаи ҳамаи бандҳои меню. compact: менюи поёни телефон, бе номи намоён.
 export const navItemClass = (active: boolean, compact = false) =>
@@ -11,7 +11,7 @@ export const navItemClass = (active: boolean, compact = false) =>
     "relative flex items-center transition-colors duration-150",
     compact
       ? "h-12.5 flex-1 justify-center"
-      : "h-14 w-full rounded-xl px-4 text-base hover:bg-surface",
+      : "h-14 w-full shrink-0 rounded-xl px-3 text-base hover:bg-surface",
     active && "font-bold",
   );
 
@@ -22,30 +22,36 @@ export function NavItemContent({
   active = false,
   compact = false,
   unread = 0,
+  badge = "top",
 }: {
-  icon?: LucideIcon;
+  icon?: NavIcon;
   image?: ReactNode;
   label: string;
   active?: boolean;
   compact?: boolean;
   unread?: number;
+  badge?: "top" | "bottom";
 }) {
   const t = useT();
   return (
     <>
-      <span className="relative">
-        {image}
-        {Icon && (
-          <Icon
-            className="size-6"
-            strokeWidth={active ? 2.8 : 1.8}
-            aria-hidden="true"
-          />
+      <span
+        className={cn(
+          "relative",
+          // flex: бе он span аз аксаш баландтар мешавад ва ҳалқа овал мебарояд.
+          image && "flex rounded-full",
+          image && active && "ring-2 ring-ink",
         )}
+      >
+        {image}
+        {Icon && <Icon active={active} />}
         {unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-2 left-3 min-w-4.5 rounded-full border-2 border-bg bg-badge px-1 text-center text-[11px] leading-3.5 font-bold text-white"
+            className={cn(
+              "absolute left-[11px] min-w-5.5 rounded-full border-2 border-bg bg-badge px-0.5 text-center text-[11px] leading-4.5 font-normal text-white",
+              badge === "top" ? "-top-[7px]" : "top-[9px]",
+            )}
           >
             {unread > 99 ? "99+" : unread}
           </span>

@@ -2,11 +2,11 @@
 
 Status: accepted
 
-Update 2026-12-24: the API has no `/ws` until the user chooses a technology for live messages (ADR-0031). It also sends `/api` straight to the API instead of through a Next.js rewrite: a rewrite fixes the API address at build time. Next.js gets every other path.
+Update 2026-12-24: the server sends all of `/api`, WebSocket upgrades included, straight to the API instead of through a Next.js rewrite: a rewrite fixes the API address at build time. The live channel is Socket.IO at `/api/socket` (ADR-0031), so there is no `/ws`. Next.js gets every other path.
 
 ## Decision
 
-`client/server.mjs` replaces `next dev` and `next start`. It overwrites `X-Forwarded-For` with the real socket address, hands HTTP to Next.js and pipes `/ws` to the API. The API trusts that header only from a loopback peer.
+`client/server.mjs` replaces `next dev` and `next start`. It overwrites `X-Forwarded-For` with the real socket address, hands HTTP to Next.js and pipes `/api` to the API. The API trusts that header only from a loopback peer.
 
 ## Why
 

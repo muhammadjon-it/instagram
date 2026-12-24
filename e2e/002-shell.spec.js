@@ -115,6 +115,8 @@ test("[002-AC46] menu expands over the page on hover and on keyboard focus", asy
   page,
 }) => {
   await open(page, 1300);
+  // Лента бо дархост меояд: аввал мунтазири он.
+  await expect(page.getByRole("main")).toContainText("@madina");
   const main = await page.getByRole("main").boundingBox();
   await visibleNav(page).hover();
   await expect.poll(() => width(visibleNav(page))).toBe(238);
@@ -177,7 +179,7 @@ test("[002-AC23] [002-AC34] Create shows four choices that lead back", async ({
 }) => {
   for (const size of [1300, 400]) {
     await open(page, size);
-    for (const kind of ["Post", "Story", "Reel", "Live"]) {
+    for (const kind of ["Story", "Reel", "Live"]) {
       await visibleNav(page).getByRole("button", { name: "Create" }).click();
       await expect(page.getByRole("menuitem")).toHaveCount(4);
       await page.getByRole("menuitem", { name: kind, exact: true }).click();
@@ -247,6 +249,8 @@ test("[002-AC41] offline bar, page stays, bar goes away", async ({
   context,
 }) => {
   await open(page, 1300);
+  // Лента бо дархост меояд: аввал мунтазири он.
+  await expect(page.getByRole("main")).toContainText("@madina");
   await context.setOffline(true);
   await expect(page.getByText("You are offline")).toBeVisible();
   await visibleNav(page).getByRole("link", { name: "Reels" }).click();
@@ -256,4 +260,103 @@ test("[002-AC41] offline bar, page stays, bar goes away", async ({
   await expect(page.getByText("You are offline")).toBeHidden();
   await visibleNav(page).getByRole("link", { name: "Reels" }).click();
   await expect(page).toHaveURL("/reels");
+});
+
+test("[002-AC41] offline bar uses the language just chosen in More", async ({
+  page,
+  context,
+}) => {
+  await open(page, 1300);
+  await page.getByRole("button", { name: "More" }).click();
+  await page.route("**/api/profiles/*", (route) => route.fulfill({ json: {} }));
+  await page.getByRole("menuitemradio", { name: "Русский" }).click();
+  await expect(page.getByRole("menuitem", { name: "Выйти" })).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByText("Нет подключения к интернету")).toBeVisible();
+  await context.setOffline(false);
+});
+
+test("[002-AC42] active icon is filled, secondary button has its colour", async ({
+  page,
+}) => {
+  await open(page, 1300);
+  const fill = (name) =>
+    visibleNav(page)
+      .getByRole("link", { name, exact: true })
+      .locator("svg")
+      .evaluate((el) => getComputedStyle(el).fill);
+  expect(await fill("Home")).toBe("rgb(12, 16, 20)");
+  expect(await fill("Messages")).toBe("none");
+  await page.goto("/reels");
+  await expect(page.getByRole("link", { name: "Back" })).toHaveCSS(
+    "background-color",
+    "rgb(240, 242, 245)",
+  );
+});
+
+test("[002-AC42] menu icons, spacing and active icons follow Instagram", async ({
+  page,
+}) => {
+  await open(page, 1300);
+  const item = (name) =>
+    visibleNav(page).getByRole("link", { name, exact: true });
+  const look = (name) =>
+    item(name)
+      .locator("svg")
+      .evaluate((el) => {
+        const { fill, strokeWidth } = getComputedStyle(el);
+        return [fill, strokeWidth];
+      });
+  const ink = "rgb(12, 16, 20)";
+  // Қадами бандҳо 56px аст, лого як ранг дорад.
+  const tops = [];
+  for (const name of ["Instagram", "Home", "Reels", "Messages", "Search"])
+    tops.push((await item(name).boundingBox()).y);
+  expect(tops.slice(1).map((y, i) => y - tops[i])).toEqual([56, 56, 56, 56]);
+  await expect(item("Instagram").locator("svg")).toHaveCSS("stroke", ink);
+  for (const name of ["Reels", "Messages", "Search"])
+    expect(await look(name)).toEqual(["none", "2px"]);
+  // Дар instagram.com чен шуд: банд аз 12 то 226px, иконка дар 24px.
+  await visibleNav(page).hover();
+  await expect.poll(() => width(visibleNav(page))).toBe(238);
+  const box = await item("Reels").boundingBox();
+  expect([box.x, box.width]).toEqual([12, 214]);
+  expect((await item("Reels").locator("svg").boundingBox()).x).toBe(24);
+  // Фаъол: шакл пур мешавад, ҷустуҷӯ танҳо ғафс мешавад.
+  for (const [name, path, active] of [
+    ["Home", "/", [ink, "2px"]],
+    ["Reels", "/reels", [ink, "2px"]],
+    ["Messages", "/direct", [ink, "2px"]],
+    ["Search", "/explore", ["none", "3px"]],
+  ]) {
+    await page.goto(path);
+    await expect(item(name)).toHaveAttribute("aria-current", "page");
+    expect(await look(name)).toEqual(active);
+  }
+  // Тафсили дохили шакли пур бо ранги замина намоён мемонад.
+  await page.goto("/reels");
+  await expect(item("Reels").locator("svg path")).toHaveCSS(
+    "stroke",
+    "rgb(255, 255, 255)",
+  );
+});
+
+test("[002-AC21] open profile is visibly marked in every menu", async ({
+  page,
+}) => {
+  for (const size of [1300, 400]) {
+    await open(page, size);
+    const ring = () =>
+      visibleNav(page)
+        .getByRole("link", { name: "Profile", exact: true })
+        .locator("span")
+        .first()
+        .evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(await ring()).toBe("none");
+    await page.goto("/madina");
+    await expect(visibleNav(page)).toBeVisible();
+    // Ҳалқа ба акс часпидааст: як соя, бе холигии сафед.
+    expect(await ring()).toMatch(/rgb\(12, 16, 20\) 0px 0px 0px 2px/);
+    expect(await ring()).not.toMatch(/0px 0px 0px 4px/);
+  }
 });

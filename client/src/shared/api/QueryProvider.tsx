@@ -7,7 +7,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import type { ApiError } from "./client";
+import { endSession, type ApiError } from "./client";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -17,7 +17,7 @@ declare module "@tanstack/react-query" {
 
 // Сессия тамом шуд: аз ҳар саҳифа ба вуруд. Пароли нодуруст рамзи дигар дорад.
 const onError = (error: ApiError) => {
-  if (error.code === "UNAUTHENTICATED") window.location.replace("/login");
+  if (error.code === "UNAUTHENTICATED") endSession();
 };
 
 const createClient = () =>

@@ -11,9 +11,11 @@ export function createLoginService({ db, now }) {
   const throttle = createThrottle({ db, now });
   return {
     async login({ username, password, address, userAgent, oldToken }) {
-      const missing = Object.entries({ username, password }).filter(
-        ([, value]) => typeof value !== "string" || !value.trim(),
-      );
+      // Парол бе trim санҷида мешавад: сабти ном фосиларо қисми парол мешуморад.
+      const missing = Object.entries({
+        username: typeof username === "string" && username.trim(),
+        password: typeof password === "string" && password,
+      }).filter(([, value]) => !value);
       if (missing.length)
         throw appError(
           400,

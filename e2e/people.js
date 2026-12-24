@@ -51,7 +51,7 @@ export async function publish(page, owner, files, { kind = "post", caption }) {
   for (const { mimeType, buffer, durationMs } of files) {
     const { id } = await send("post", "/uploads/init", {
       data: {
-        kind: kind === "reel" ? "reel" : "post-image",
+        kind: kind === "reel" ? "reel" : `post-${mimeType.split("/")[0]}`,
         mimeType,
         byteSize: buffer.length,
         durationMs,
@@ -61,11 +61,15 @@ export async function publish(page, owner, files, { kind = "post", caption }) {
       headers: { "content-type": mimeType },
       data: buffer,
     });
-    await send("post", `/uploads/${id}/complete`);
+    // Файли пост бе complete меистад: POST /posts онро ба навбат мегузорад.
+    if (kind === "reel") await send("post", `/uploads/${id}/complete`);
     ids.push(id);
   }
   const { id } = await send("post", `/${kind}s`, {
-    data: kind === "reel" ? { mediaId: ids[0] } : { mediaIds: ids, caption },
+    data:
+      kind === "reel"
+        ? { mediaId: ids[0] }
+        : { media: ids.map((id) => ({ id })), caption },
   });
   while ((await send("get", `/${kind}s/${id}`)).state === "PROCESSING")
     await new Promise((resolve) => setTimeout(resolve, 100));

@@ -43,3 +43,10 @@ test("[002-AC30] the form and the server name the same broken rule", () => {
     assert.deepEqual(checkForm(form), expected, JSON.stringify(change));
   }
 });
+
+test("[002-AC30] a misplaced dot has its own message", () => {
+  for (const username of [".a", "a.", "a..b", "."])
+    assert.equal(checkForm({ ...good, username }).username, "DOTS", username);
+  for (const username of ["гул", "a b", ".a!"])
+    assert.equal(checkForm({ ...good, username }).username, "INVALID");
+});

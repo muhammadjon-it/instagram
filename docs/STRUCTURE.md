@@ -30,7 +30,7 @@ prisma/                     база (муштарак)
 | Папка | Вазифа | Чӣ ҳаст | API | Саҳифаҳо |
 |---|---|---|---|---|
 | `auth` | 002 | вуруд, сабти ном, сессия | `/api/auth` | `login, signup` |
-| `posts` | 004 | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed, /api/audio` | `p/[id], create` |
+| `posts` | 004 | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed, /api/audio` | `p/[id], create`; `tags` муваққатӣ, то 007 |
 | `interactions` | 006 | лайк, шарҳ, захира, бознашр | `/api/likes, /api/comments, /api/saves, /api/reposts` | `saved` |
 | `stories` | 008 | Stories, Archive, Highlights | `/api/stories, /api/highlights` | `stories` |
 | `reels` | 010 | плеер ва Create Reel | `/api/reels` | `reels` |
@@ -52,7 +52,7 @@ prisma/                     база (муштарак)
 
 ## Муштарак — пеш аз тағйир хабар диҳед
 
-`client/src/shared/`, `client/src/app/layout.tsx`, `client/src/app/globals.css`, `client/src/app/page.tsx`, `server/src/{app,server,config}.js`, `server/src/routes/index.js`, `server/src/{middleware,media,db,utils}/`, `prisma/`, `package.json`.
+`client/src/shared/`, `client/src/app/layout.tsx`, `client/src/app/globals.css`, `client/src/app/page.tsx`, `server/src/{app,server,config}.js`, `server/src/live.js` (канали зинда, `/api/socket`), `server/src/mail/`, `client/src/features/shell/` (меню), `server/src/routes/index.js`, `server/src/{middleware,media,db,utils}/`, `prisma/`, `package.json`.
 
 ## Чӣ тавр кор кунем
 

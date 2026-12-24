@@ -1,5 +1,5 @@
-import { Home } from "@/features/shell/Home";
+import { Feed } from "@/features/posts/Feed";
 
 export default function HomePage() {
-  return <Home />;
+  return <Feed />;
 }

@@ -4,4 +4,6 @@
 - **Чӣ ҳаст:** Create, карточкаи пост, лентаи Following
 - **Саҳифаҳо дар `client/src/app/`:** `p/[id], create`
 
-Компонентҳо, hook-ҳо ва дархостҳои ин қисм дар ҳамин папка. Матнҳо дар `messages.ts`.
+`create/` равзанаи Create аст, `Feed.tsx` лента, `PostCard.tsx` карточка (`actions` ҷойи холӣ барои 006), `VideoPlayer.tsx` плеер барои 008 ва 010. Рафтор: `specs/posts.md`, `specs/feed.md`.
+
+Дархостҳо дар `api.ts`. Матнҳо дар `messages.ts`.

@@ -18,6 +18,25 @@ const clipped = (page) =>
   });
 const fits = async (page, name) =>
   expect(await clipped(page), name).toEqual({ wide: 0, cut: [] });
+// Рӯз, моҳ ва сол: ҳар матни рӯйхат бояд дар select пурра намоён бошад.
+const datesFit = async (page, name) => {
+  const cut = await page.locator("form select").evaluateAll((selects) =>
+    selects.flatMap((select) => {
+      const style = getComputedStyle(select);
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = style.font;
+      const room =
+        select.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      return [...select.options]
+        .map(({ text }) => [text, ctx.measureText(text).width])
+        .filter(([, width]) => width > room)
+        .map(([text, width]) => `${text}: ${width.toFixed(1)} > ${room}`);
+    }),
+  );
+  expect(cut, `dates ${name}`).toEqual([]);
+};
 const setLocale = (context, value) =>
   context.addCookies([
     { name: "ig_lang", value, url: "http://localhost:3100" },
@@ -49,6 +68,8 @@ for (const width of [360, 1440])
       await page.locator("form button[type=submit]").click();
       await expect(page.locator("[aria-invalid=true]").first()).toBeVisible();
       await fits(page, `signup ${locale}`);
+      await datesFit(page, locale);
+      await shot(`002-AC28-${locale}`);
       if (locale === "tg") await shot("signup-errors");
     }
 

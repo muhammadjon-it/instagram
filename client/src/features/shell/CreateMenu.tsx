@@ -1,32 +1,39 @@
 "use client";
 
-import {
-  CircleFadingPlus,
-  Clapperboard,
-  Grid3x3,
-  Plus,
-  Radio,
-  type LucideIcon,
-} from "lucide-react";
+import { useMe } from "@/features/auth/session";
+import { openCreate } from "@/features/posts/create/createStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { createKinds, type CreateKind } from "./createKinds";
+import {
+  CreateIcon,
+  LiveIcon,
+  PostIcon,
+  ReelsIcon,
+  StoryIcon,
+  type NavIcon,
+} from "./NavIcons";
 import { NavItemContent, navItemClass } from "./NavItem";
 
-const icons: Record<CreateKind, LucideIcon> = {
-  post: Grid3x3,
-  story: CircleFadingPlus,
-  reel: Clapperboard,
-  live: Radio,
+const icons: Record<CreateKind, NavIcon> = {
+  post: PostIcon,
+  story: StoryIcon,
+  reel: ReelsIcon,
+  live: LiveIcon,
 };
 
 export function CreateMenu({ compact }: { compact?: boolean }) {
   const t = useT();
+  const { id } = useMe();
   return (
     <Menu modal={false}>
       <MenuTrigger className={navItemClass(false, compact)}>
-        <NavItemContent icon={Plus} label={t.shell.create} compact={compact} />
+        <NavItemContent
+          icon={CreateIcon}
+          label={t.shell.create}
+          compact={compact}
+        />
       </MenuTrigger>
       <MenuContent
         side="top"
@@ -35,10 +42,17 @@ export function CreateMenu({ compact }: { compact?: boolean }) {
       >
         {createKinds.map((kind) => {
           const Icon = icons[kind];
+          if (kind === "post")
+            return (
+              <MenuItem key={kind} onSelect={() => openCreate(id)}>
+                <Icon />
+                {t.shell[kind]}
+              </MenuItem>
+            );
           return (
             <MenuItem key={kind} asChild>
               <SafeLink href={`/create/${kind}`}>
-                <Icon className="size-5" aria-hidden="true" />
+                <Icon />
                 {t.shell[kind]}
               </SafeLink>
             </MenuItem>

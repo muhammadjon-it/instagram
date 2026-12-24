@@ -6,7 +6,7 @@ const connect = (page) =>
   page.evaluate(
     () =>
       new Promise((resolve) => {
-        const url = `ws://${location.host}/api/live/?EIO=4&transport=websocket`;
+        const url = `ws://${location.host}/api/socket/?EIO=4&transport=websocket`;
         const socket = new WebSocket(url);
         window.live = "opening";
         socket.onopen = () => socket.send("40");

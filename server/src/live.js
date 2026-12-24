@@ -2,7 +2,8 @@ import { Server } from "socket.io";
 import { liveSessions, sessionId } from "./services/sessions.js";
 
 const CHECK = 60 * 1000;
-const PATH = "/api/live";
+// /api/live барои прямой эфир (015) нигоҳ дошта шудааст.
+const PATH = "/api/socket";
 
 // Канали зинда (Socket.IO). Пайваст ба сессия тааллуқ дорад ва бо он баста мешавад.
 // Вазифаи 009 паёмҳоро аз ҳамин ҷо мефиристад: корбар дар socket.data.accountId аст.

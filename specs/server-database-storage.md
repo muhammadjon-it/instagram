@@ -13,7 +13,9 @@
 1. `POST /api/uploads/init` — `{ kind, mimeType, byteSize, durationMs? }`.
 2. `PUT /api/uploads/:id/content` — байтҳои файл. Навъ ва давомнокӣ аз худи файл санҷида мешаванд.
 3. `POST /api/uploads/:id/complete` — ба навбати фишурдан. `GET /api/uploads/:id` ҳолат, `POST /api/uploads/:id/retry` такрор.
-4. `GET /api/media/:id` — файл баъди санҷиши ҳуқуқ, `no-store`.
+4. `GET /api/media/:id` — файл баъди санҷиши ҳуқуқ, `no-store`. Ба `Range` бо `206` ҷавоб медиҳад.
+
+Файли пост бе қадами 3 меравад: `POST /api/posts` онро худаш ба навбат мегузорад. Тартиб ва буриш дар `Media { position, cropX, cropY, cropZoom }`, таносуб дар `Post.aspect` (`specs/posts.md`). Ҳазфи пост сатрҳо ва файлҳояшро низ нест мекунад. Ҳадди вақти боргузорӣ 2 соат аст.
 
 Акс ба WebP, видео ба MP4 (H.264), аудио ба M4A фишурда мешавад. Агар нусха хурдтар нашавад, асл истифода мешавад.
 
@@ -29,4 +31,4 @@
 Канал тайёр аст (`specs/auth.md`), вале паём ҳоло бо `POST /api/messages` меравад. Фиристодани зинда бо 009 меояд.
 
 ## Хато
-`{ code, messageKey, fieldErrors?, requestId }`. Хатои дохилӣ ба корбар нишон дода намешавад.
+`{ code, messageKey, fieldErrors?, retryAfterSeconds?, requestId }`. `retryAfterSeconds` бо `429` меояд. Хатои дохилӣ ба корбар нишон дода намешавад.

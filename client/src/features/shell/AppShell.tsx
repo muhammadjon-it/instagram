@@ -1,22 +1,25 @@
 "use client";
 
-import {
-  Clapperboard,
-  Heart,
-  House,
-  MessageCircle,
-  Search,
-} from "lucide-react";
 import { cn } from "cn";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
+import { CreateDialog } from "@/features/posts/create/CreateDialog";
+import { onHomeClick } from "@/features/posts/feedStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Logo } from "@/shared/ui/Logo";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { CreateMenu } from "./CreateMenu";
 import { MoreMenu } from "./MoreMenu";
+import {
+  GlyphIcon,
+  HeartIcon,
+  HomeIcon,
+  MessagesIcon,
+  ReelsIcon,
+  SearchIcon,
+} from "./NavIcons";
 import { NavItemContent, navItemClass } from "./NavItem";
 import { NavLink } from "./NavLink";
 import { NotificationsPanel } from "./NotificationsPanel";
@@ -46,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <BottomMenu />
       <NotificationsPanel />
+      <CreateDialog />
     </>
   );
 }
@@ -58,51 +62,56 @@ function SideMenu() {
   return (
     <nav
       aria-label={t.shell.menu}
-      className="group/nav fixed inset-y-0 left-0 z-50 flex w-18 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-line bg-bg px-2 py-3 transition-[width] duration-150 hover:w-[238px] has-focus-visible:w-[238px] max-md:hidden"
+      className="group/nav fixed inset-y-0 left-0 z-50 flex w-18 flex-col overflow-hidden bg-bg py-6 transition-[width] duration-150 hover:w-[238px] has-focus-visible:w-[238px] max-md:hidden"
     >
+      {/* Дар экрани паст бандҳо ҳаракат мекунанд, лого ва More дар ҷояшон мемонанд. */}
       <SafeLink
         href="/"
         aria-label="Instagram"
-        className="mb-3 flex h-14 w-14 shrink-0 items-center justify-center rounded-xl hover:bg-surface"
+        onClick={onHomeClick}
+        className="mx-3 flex h-14 w-12 shrink-0 items-center justify-center rounded-xl hover:bg-surface"
       >
-        <Logo className="size-7" />
+        <GlyphIcon />
       </SafeLink>
-      <NavLink href="/" icon={House} label={t.shell.home} />
-      <NavLink href="/reels" icon={Clapperboard} label={t.shell.reels} />
-      <NavLink
-        href="/direct"
-        icon={MessageCircle}
-        label={t.shell.messages}
-        unread={unread?.messages}
-      />
-      <NavLink href="/explore" icon={Search} label={t.shell.search} />
-      <button
-        type="button"
-        data-notifications
-        aria-expanded={notifications}
-        onClick={() => setNotifications(!notifications)}
-        className={navItemClass(notifications)}
-      >
-        <NavItemContent
-          icon={Heart}
-          label={t.shell.notifications}
-          active={notifications}
-          unread={unread?.notifications}
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 [scrollbar-width:none]">
+        <NavLink href="/" icon={HomeIcon} label={t.shell.home} />
+        <NavLink href="/reels" icon={ReelsIcon} label={t.shell.reels} />
+        <NavLink
+          href="/direct"
+          icon={MessagesIcon}
+          label={t.shell.messages}
+          unread={unread?.messages}
+          badge="bottom"
         />
-      </button>
-      <CreateMenu />
-      <NavLink
-        href={`/${username}`}
-        image={
-          <Avatar
-            name={username}
-            mediaId={avatarMediaId}
-            className="size-6 text-xs"
+        <NavLink href="/explore" icon={SearchIcon} label={t.shell.search} />
+        <button
+          type="button"
+          data-notifications
+          aria-expanded={notifications}
+          onClick={() => setNotifications(!notifications)}
+          className={navItemClass(notifications)}
+        >
+          <NavItemContent
+            icon={HeartIcon}
+            label={t.shell.notifications}
+            active={notifications}
+            unread={unread?.notifications}
           />
-        }
-        label={t.shell.profile}
-      />
-      <div className="mt-auto">
+        </button>
+        <CreateMenu />
+        <NavLink
+          href={`/${username}`}
+          image={
+            <Avatar
+              name={username}
+              mediaId={avatarMediaId}
+              className="size-6 text-xs"
+            />
+          }
+          label={t.shell.profile}
+        />
+      </div>
+      <div className="px-3">
         <MoreMenu />
       </div>
     </nav>
@@ -117,6 +126,7 @@ function TopBar() {
       <SafeLink
         href="/"
         aria-label="Instagram"
+        onClick={onHomeClick}
         className="flex h-11 items-center"
       >
         <Logo className="size-7" />
@@ -124,7 +134,7 @@ function TopBar() {
       <div className="flex w-14">
         <NavLink
           href="/notifications"
-          icon={Heart}
+          icon={HeartIcon}
           label={t.shell.notifications}
           unread={unread?.notifications}
           compact
@@ -143,20 +153,21 @@ function BottomMenu() {
       aria-label={t.shell.menu}
       className="fixed inset-x-0 bottom-0 z-30 flex h-12.5 border-t border-line bg-bg md:hidden"
     >
-      <NavLink href="/" icon={House} label={t.shell.home} compact />
-      <NavLink href="/explore" icon={Search} label={t.shell.search} compact />
+      <NavLink href="/" icon={HomeIcon} label={t.shell.home} compact />
       <NavLink
-        href="/reels"
-        icon={Clapperboard}
-        label={t.shell.reels}
+        href="/explore"
+        icon={SearchIcon}
+        label={t.shell.search}
         compact
       />
+      <NavLink href="/reels" icon={ReelsIcon} label={t.shell.reels} compact />
       <CreateMenu compact />
       <NavLink
         href="/direct"
-        icon={MessageCircle}
+        icon={MessagesIcon}
         label={t.shell.messages}
         unread={unread?.messages}
+        badge="bottom"
         compact
       />
       <NavLink

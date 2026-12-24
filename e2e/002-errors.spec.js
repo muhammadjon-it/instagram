@@ -17,7 +17,9 @@ test("[002-AC26] broken server shows a message, retry opens the page", async ({
   let broken = true;
   const api = createServer((req, res) => {
     res.writeHead(broken ? 500 : 200, { "content-type": "application/json" });
-    res.end(JSON.stringify(broken ? {} : { account }));
+    const feed = { posts: [], nextCursor: null, topCursor: null };
+    const body = req.url.startsWith("/api/auth/me") ? { account } : feed;
+    res.end(JSON.stringify(broken ? {} : body));
   });
   await new Promise((resolve) => api.listen(4101, resolve));
   const web = spawn(process.execPath, ["client/server.mjs"], {

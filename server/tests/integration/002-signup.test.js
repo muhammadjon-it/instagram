@@ -59,11 +59,11 @@ function browser() {
     signup(change) {
       return this.send("POST", "signup", { ...form, ...change });
     },
-    resend() {
-      return this.send("POST", "signup/resend", {});
+    resend(body = {}) {
+      return this.send("POST", "signup/resend", body);
     },
-    verify(code) {
-      return this.send("POST", "signup/verify", { code });
+    verify(code, rest) {
+      return this.send("POST", "signup/verify", { code, ...rest });
     },
   };
 }
@@ -323,4 +323,32 @@ test("[002] password, code and token stay out of logs, answers and tables", asyn
   });
   assert.equal(seen.status, 200);
   assert.ok(!("email" in seen.body) && !("birthDate" in seen.body));
+});
+
+test("[002-AC36] [002-AC2] language changed on the code step is used", async () => {
+  const b = browser();
+  await b.signup({ language: "tg" });
+  wait(61);
+  await b.resend({ language: "en" });
+  assert.match(mails.at(-1).text, /Your code/);
+  const { body } = await b.verify(lastCode(), { language: "ru" });
+  assert.equal(body.account.language, "ru");
+
+  const other = browser();
+  const second = { email: "b@example.test", username: "b", language: "en" };
+  await other.signup(second);
+  const kept = await other.verify(lastCode(), { language: "xx" });
+  assert.equal(kept.body.account.language, "en", "unknown language is ignored");
+});
+
+test("[002-AC10] password of spaces that sign-up accepts also logs in", async () => {
+  const b = browser();
+  const password = " ".repeat(6);
+  await b.signup({ password });
+  assert.equal((await b.verify(lastCode())).status, 201);
+  const { status } = await browser().send("POST", "login", {
+    username: "ali",
+    password,
+  });
+  assert.equal(status, 200);
 });

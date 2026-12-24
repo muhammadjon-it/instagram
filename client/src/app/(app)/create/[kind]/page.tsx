@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { OpenCreate } from "@/features/posts/create/OpenCreate";
 import { createKinds, type CreateKind } from "@/features/shell/createKinds";
 import { NotReady } from "@/shared/ui/NotReady";
 
@@ -9,5 +10,6 @@ export default async function CreatePage({
 }) {
   const { kind } = await params;
   if (!createKinds.includes(kind as CreateKind)) notFound();
+  if (kind === "post") return <OpenCreate />;
   return <NotReady backTo="/" />;
 }
