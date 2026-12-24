@@ -1,15 +1,15 @@
-import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
-import { readJson } from '../middleware/readJson.js';
-import { accountRoutes } from './account.routes.js';
-import { conversationRoutes } from './conversation.routes.js';
-import { followRoutes } from './follow.routes.js';
-import { likeRoutes } from './like.routes.js';
-import { mediaRoutes } from './media.routes.js';
-import { messageRoutes } from './message.routes.js';
-import { profileRoutes } from './profile.routes.js';
-import { publicationRoutes } from './publication.routes.js';
-import { uploadRoutes } from './upload.routes.js';
+import { Router } from "express";
+import { requireAuth } from "../middleware/auth.js";
+import { readJson } from "../middleware/readJson.js";
+import { accountRoutes } from "./account.routes.js";
+import { conversationRoutes } from "./conversation.routes.js";
+import { followRoutes } from "./follow.routes.js";
+import { likeRoutes } from "./like.routes.js";
+import { mediaRoutes } from "./media.routes.js";
+import { messageRoutes } from "./message.routes.js";
+import { profileRoutes } from "./profile.routes.js";
+import { publicationRoutes } from "./publication.routes.js";
+import { uploadRoutes } from "./upload.routes.js";
 
 // Ҳамаи route-ҳо. Ҳар қисми нав файли худро дорад ва ин ҷо як сатр илова мекунад.
 export const apiRoutes = Router();
@@ -17,16 +17,16 @@ export const apiRoutes = Router();
 // Route-и бе вуруд (масалан сабти ном) бояд болои ин сатр истад. Ҳама чизи поён сессия мехоҳад.
 apiRoutes.use(requireAuth);
 
-apiRoutes.use('/uploads', uploadRoutes);
+apiRoutes.use("/uploads", uploadRoutes);
 apiRoutes.use(readJson);
 
-apiRoutes.use('/accounts', accountRoutes);
-apiRoutes.use('/profiles', profileRoutes);
-apiRoutes.use('/follows', followRoutes);
-apiRoutes.use('/posts', publicationRoutes('post'));
-apiRoutes.use('/stories', publicationRoutes('story'));
-apiRoutes.use('/reels', publicationRoutes('reel'));
-apiRoutes.use('/likes', likeRoutes);
-apiRoutes.use('/media', mediaRoutes);
-apiRoutes.use('/conversations', conversationRoutes);
-apiRoutes.use('/messages', messageRoutes);
+apiRoutes.use("/accounts", accountRoutes);
+apiRoutes.use("/profiles", profileRoutes);
+apiRoutes.use("/follows", followRoutes);
+apiRoutes.use("/posts", publicationRoutes("post"));
+apiRoutes.use("/stories", publicationRoutes("story"));
+apiRoutes.use("/reels", publicationRoutes("reel"));
+apiRoutes.use("/likes", likeRoutes);
+apiRoutes.use("/media", mediaRoutes);
+apiRoutes.use("/conversations", conversationRoutes);
+apiRoutes.use("/messages", messageRoutes);

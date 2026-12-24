@@ -1,33 +1,76 @@
-import { appError, forbidden, invalid } from '../utils/errors.js';
-import { createConversationService } from './conversation.js';
-import { toMedia } from './publication.js';
+import { appError, forbidden, invalid } from "../utils/errors.js";
+import { createConversationService } from "./conversation.js";
+import { toMedia } from "./publication.js";
 
-const KINDS = ['message-image', 'message-video'];
+const KINDS = ["message-image", "message-video"];
 
 export const toMessage = (m) => ({
-  id: m.id, conversationId: m.conversationId, senderId: m.senderId, clientMessageId: m.clientMessageId,
-  body: m.body, createdAt: m.createdAt, media: m.media ? toMedia(m.media) : null,
+  id: m.id,
+  conversationId: m.conversationId,
+  senderId: m.senderId,
+  clientMessageId: m.clientMessageId,
+  body: m.body,
+  createdAt: m.createdAt,
+  media: m.media ? toMedia(m.media) : null,
 });
 
 export function createMessageService(db) {
   return {
     async send({ conversationId, senderId, clientMessageId, body, mediaId }) {
-      if (typeof conversationId !== 'string') throw invalid('conversationId');
-      if (typeof clientMessageId !== 'string' || !clientMessageId || clientMessageId.length > 200) throw invalid('clientMessageId');
+      if (typeof conversationId !== "string") throw invalid("conversationId");
+      if (
+        typeof clientMessageId !== "string" ||
+        !clientMessageId ||
+        clientMessageId.length > 200
+      )
+        throw invalid("clientMessageId");
       const hasText = body !== undefined && body !== null;
       const hasMedia = mediaId !== undefined && mediaId !== null;
-      if (hasMedia && (typeof mediaId !== 'string' || !mediaId)) throw invalid('mediaId');
-      if (hasText ? (typeof body !== 'string' || !body.trim() || body.length > 1000) : !hasMedia) throw invalid('body');
-      const participantIds = await createConversationService(db).requireMember(conversationId, senderId);
+      if (hasMedia && (typeof mediaId !== "string" || !mediaId))
+        throw invalid("mediaId");
+      if (
+        hasText
+          ? typeof body !== "string" || !body.trim() || body.length > 1000
+          : !hasMedia
+      )
+        throw invalid("body");
+      const participantIds = await createConversationService(db).requireMember(
+        conversationId,
+        senderId,
+      );
       if (hasMedia) {
         const media = await db.media.findUnique({ where: { id: mediaId } });
         if (media?.ownerId !== senderId) throw forbidden();
-        if (!KINDS.includes(media.kind)) throw invalid('mediaId', 'WRONG_KIND');
-        if (media.state !== 'PUBLISHED') throw appError(409, 'MEDIA_NOT_READY');
+        if (!KINDS.includes(media.kind)) throw invalid("mediaId", "WRONG_KIND");
+        if (media.state !== "PUBLISHED") throw appError(409, "MEDIA_NOT_READY");
       }
-      const { count } = await db.message.createMany({ data: [{ conversationId, senderId, clientMessageId, body: body ?? null, mediaId: mediaId ?? null }], skipDuplicates: true });
-      const message = await db.message.findUniqueOrThrow({ where: { conversationId_senderId_clientMessageId: { conversationId, senderId, clientMessageId } }, include: { media: true } });
-      return { message: toMessage(message), participantIds, duplicate: count === 0 };
+      const { count } = await db.message.createMany({
+        data: [
+          {
+            conversationId,
+            senderId,
+            clientMessageId,
+            body: body ?? null,
+            mediaId: mediaId ?? null,
+          },
+        ],
+        skipDuplicates: true,
+      });
+      const message = await db.message.findUniqueOrThrow({
+        where: {
+          conversationId_senderId_clientMessageId: {
+            conversationId,
+            senderId,
+            clientMessageId,
+          },
+        },
+        include: { media: true },
+      });
+      return {
+        message: toMessage(message),
+        participantIds,
+        duplicate: count === 0,
+      };
     },
   };
 }
