@@ -52,6 +52,7 @@ const CREATES = new Set([
   "/api/posts",
   "/api/stories",
   "/api/reels",
+  "/api/comments",
 ]);
 
 export async function startStack(options = {}) {
