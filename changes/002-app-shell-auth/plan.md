@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "002"
 spec: changes/002-app-shell-auth/spec.md
 created: 2026-12-24

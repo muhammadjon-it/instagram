@@ -1,6 +1,6 @@
 # ADR-0029 — A small Node server in front of Next.js
 
-Status: proposed
+Status: accepted
 
 ## Decision
 

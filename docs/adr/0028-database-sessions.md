@@ -1,6 +1,6 @@
 # ADR-0028 — Database sessions in an HttpOnly cookie
 
-Status: proposed
+Status: accepted
 
 ## Decision
 

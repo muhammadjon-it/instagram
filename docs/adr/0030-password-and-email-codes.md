@@ -1,6 +1,6 @@
 # ADR-0030 — Password hashes and email codes
 
-Status: proposed
+Status: accepted
 
 ## Decision
 
