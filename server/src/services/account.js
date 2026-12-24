@@ -1,5 +1,6 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
+import { isVisible } from "./accountState.js";
 import { blocksBetween } from "./restriction.js";
 
 // passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email ва language-ро танҳо соҳиб мебинад.
@@ -16,6 +17,8 @@ export function toAccount(row, viewerId) {
       ? {
           email: row.email,
           language: row.profile?.language,
+          theme: row.profile?.theme,
+          timeZone: row.profile?.timeZone ?? null,
           createdAt: row.createdAt,
         }
       : {}),
@@ -50,7 +53,11 @@ export function createAccountService(db) {
         where: { id },
         include: { profile: true },
       });
-      if (!row || (await blocksBetween(db, viewerId, id)).byOther)
+      if (
+        !row ||
+        (id !== viewerId && !isVisible(row)) ||
+        (await blocksBetween(db, viewerId, id)).byOther
+      )
         throw notFound();
       return toAccount(row, viewerId);
     },

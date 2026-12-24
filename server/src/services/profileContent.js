@@ -2,7 +2,7 @@ import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { canViewAccount } from "./access.js";
 import { afterCursor, toCursor } from "./cursor.js";
-import { toMedia } from "./publication.js";
+import { likeCount, toMedia } from "./publication.js";
 
 const PAGE = 24;
 const MAX_PINS = 3;
@@ -18,7 +18,7 @@ const include = (model, viewerId) =>
   model === "post"
     ? {
         media: { orderBy: { position: "asc" } },
-        _count: { select: { likes: true } },
+        _count: likeCount,
         likes: { where: { accountId: viewerId }, select: { id: true } },
       }
     : { media: true };

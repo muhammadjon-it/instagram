@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { canViewAccount } from "./access.js";
+import { isVisible, visibleAccount } from "./accountState.js";
 import { listPeople } from "./people.js";
 import { blocksBetween } from "./restriction.js";
 
@@ -18,8 +19,8 @@ export function createFollowService(db) {
       return withTransaction(db, async (tx) => {
         // То анҷоми обуна намоёнӣ ва Block-и ҳисоб иваз намешаванд, вагарна дархост дар Public мемонд.
         const [target] =
-          await tx.$queryRaw`SELECT "visibility"::text AS "visibility" FROM "Account" WHERE "id" = ${followingId} FOR SHARE`;
-        if (!target) throw notFound();
+          await tx.$queryRaw`SELECT "visibility"::text AS "visibility", "state"::text AS "state" FROM "Account" WHERE "id" = ${followingId} FOR SHARE`;
+        if (!isVisible(target)) throw notFound();
         const block = await blocksBetween(tx, followerId, followingId);
         if (block.byOther) throw notFound();
         if (block.byViewer) throw forbidden();
@@ -51,7 +52,12 @@ export function createFollowService(db) {
       if (typeof followerId !== "string" || !followerId)
         throw invalid("followerId");
       if (typeof accepted !== "boolean") throw invalid("accepted");
-      const where = { followerId, followingId, status: "PENDING" };
+      const where = {
+        followerId,
+        followingId,
+        status: "PENDING",
+        follower: visibleAccount,
+      };
       const { count } = accepted
         ? await db.follow.updateMany({ where, data: { status: "ACCEPTED" } })
         : await db.follow.deleteMany({ where });

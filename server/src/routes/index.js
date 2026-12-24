@@ -12,6 +12,8 @@ import { messageRoutes } from "./message.routes.js";
 import { postRoutes } from "./post.routes.js";
 import { profileRoutes } from "./profile.routes.js";
 import { publicationRoutes } from "./publication.routes.js";
+import { securityRoutes } from "./security.routes.js";
+import { settingsRoutes } from "./settings.routes.js";
 import { uploadRoutes } from "./upload.routes.js";
 
 // Ҳамаи route-ҳо. Ҳар қисми нав файли худро дорад ва ин ҷо як сатр илова мекунад.
@@ -35,3 +37,5 @@ apiRoutes.use("/likes", likeRoutes);
 apiRoutes.use("/media", mediaRoutes);
 apiRoutes.use("/conversations", conversationRoutes);
 apiRoutes.use("/messages", messageRoutes);
+apiRoutes.use("/settings", settingsRoutes);
+apiRoutes.use("/security", securityRoutes);

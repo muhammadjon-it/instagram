@@ -1,4 +1,5 @@
 import { forbidden, invalid, notFound } from "../utils/errors.js";
+import { isVisible, visibleAccount } from "./accountState.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { toRestriction } from "./restriction.js";
 
@@ -74,8 +75,10 @@ export function createProfileService(db) {
       },
     });
     // Ҳисобе, ки бинандаро бастааст, аз номавҷуд фарқ надорад.
-    if (!row || row.restrictions.length) throw notFound();
-    const isOwner = row.id === viewerId;
+    // Ҳисоби хомӯш ё дар интизори ҳазф низ (R-125).
+    const isOwner = row?.id === viewerId;
+    if (!row || row.restrictions.length || (!isOwner && !isVisible(row)))
+      throw notFound();
     const followStatus = row.followers[0]?.status ?? null;
     const restriction = toRestriction(row.restrictedBy[0]);
     const profile = {
@@ -109,10 +112,28 @@ export function createProfileService(db) {
     const [posts, reels, followers, following, requests] = await Promise.all([
       db.post.count({ where: published }),
       db.reel.count({ where: published }),
-      db.follow.count({ where: { followingId: row.id, status: "ACCEPTED" } }),
-      db.follow.count({ where: { followerId: row.id, status: "ACCEPTED" } }),
+      db.follow.count({
+        where: {
+          followingId: row.id,
+          status: "ACCEPTED",
+          follower: visibleAccount,
+        },
+      }),
+      db.follow.count({
+        where: {
+          followerId: row.id,
+          status: "ACCEPTED",
+          following: visibleAccount,
+        },
+      }),
       isOwner
-        ? db.follow.count({ where: { followingId: row.id, status: "PENDING" } })
+        ? db.follow.count({
+            where: {
+              followingId: row.id,
+              status: "PENDING",
+              follower: visibleAccount,
+            },
+          })
         : 0,
     ]);
     return {
