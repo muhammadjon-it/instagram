@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import type { ReactNode } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "./button";
+import { returnFocus } from "./returnFocus";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -27,6 +28,7 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/65" />
       <DialogPrimitive.Content
         aria-describedby={undefined}
+        onCloseAutoFocus={returnFocus}
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-[28px] bg-popover md:inset-auto md:top-1/2 md:left-1/2 md:w-[min(680px,calc(100vw-48px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]",
           className,

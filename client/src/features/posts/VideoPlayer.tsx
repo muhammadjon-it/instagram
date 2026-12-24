@@ -48,12 +48,14 @@ export function VideoPlayer({
     if (active && box.current) return watchVideo(id, box.current);
   }, [active, id]);
   useEffect(() => {
+    if (video.current) video.current.muted = muted;
+  }, [muted, near, attempt]);
+  useEffect(() => {
     const element = video.current;
     if (!element) return;
-    element.muted = muted;
     if (run) element.play().catch(() => {});
     else element.pause();
-  }, [run, muted, near, attempt]);
+  }, [run, near, attempt]);
   useEffect(() => {
     const change = () => setFull(document.fullscreenElement === box.current);
     document.addEventListener("fullscreenchange", change);
@@ -108,7 +110,11 @@ export function VideoPlayer({
         className="size-full object-contain"
         onClick={toggle}
         onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false);
+          // Мо онро нигоҳ надоштаем: тугмаи телефон ё браузер боздошт, худкор сар намешавад.
+          if (run && !document.hidden) setPaused(id, true);
+        }}
         onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onError={() => near && setFailed(true)}

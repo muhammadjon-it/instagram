@@ -6,6 +6,8 @@ import {
   type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
+import { useRef } from "react";
+import { SESSION_KEY, type Session } from "@/features/auth/session";
 import { api, toError, type ApiError } from "@/shared/api/client";
 
 export type Media = {
@@ -138,11 +140,17 @@ export function useEditPost(id: string) {
 
 export function useDeletePost(id: string) {
   const client = useQueryClient();
+  const accountId = useRef(
+    client.getQueryData<Session>(SESSION_KEY)?.account.id,
+  );
   return useMutation({
     mutationFn: () =>
       api(`/posts/${id}`, { method: "DELETE" }).catch(async (error) => {
         // Агар пост дигар кушода нашавад, ҷавоби аввал гум шуда буд ва он аллакай нест.
         if (error.status !== 403) throw error;
+        // Дар табаи дигар ба ҳисоби дигар даромада бошанд, 403 маънои «нест шуд»-ро надорад.
+        const { account } = await api<Session>("/auth/me");
+        if (account.id !== accountId.current) throw error;
         const reason = await readPost(id).catch((e: ApiError) => e);
         if (!("status" in reason) || reason.status !== 403) throw error;
       }),

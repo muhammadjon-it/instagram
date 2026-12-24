@@ -1,8 +1,8 @@
 import { invalid } from "../utils/errors.js";
 
 export const MAX_CAPTION = 2200;
-// Муҳофизат аз матни бузург пеш аз шумурдан.
-const MAX_UNITS = 20_000;
+// Муҳофизат аз матни бузург пеш аз шумурдан. Як emoji-и мураккаб то 20 воҳид мегирад.
+const MAX_UNITS = 100_000;
 const segmenter = new Intl.Segmenter();
 
 // Як emoji ё ҳарф бо аломатҳои иловагӣ як аломат ҳисоб мешавад; client ҳамин тавр мешуморад.
