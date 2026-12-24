@@ -1,22 +1,37 @@
-import { cn } from "cn";
+"use client";
 
-// Доира бо ҳарфи аввал. Акси профилро 003 илова мекунад.
+import { cn } from "cn";
+import { useState } from "react";
+
+// Акси профил. Бе акс, ё агар он кушода нашавад, доира бо ҳарфи аввал.
 export function Avatar({
   name,
+  mediaId,
   className,
 }: {
   name: string;
+  mediaId?: string | null;
   className?: string;
 }) {
+  const [broken, setBroken] = useState<string | null>(null);
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-line font-semibold text-ink uppercase",
+        "inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-line font-semibold text-ink uppercase",
         className,
       )}
     >
-      {[...name][0]}
+      {mediaId && broken !== mediaId ? (
+        <img
+          src={`/api/media/${mediaId}`}
+          alt=""
+          className="size-full object-cover"
+          onError={() => setBroken(mediaId)}
+        />
+      ) : (
+        [...name][0]
+      )}
     </span>
   );
 }

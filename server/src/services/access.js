@@ -2,6 +2,10 @@ import { canReadPrivateMedia } from "./permissions.js";
 
 export async function canViewAccount(db, ownerId, viewerId) {
   if (ownerId === viewerId) return true;
+  const block = (where) => ({
+    where: { ...where, blocked: true },
+    select: { ownerId: true },
+  });
   const owner = await db.account.findUnique({
     where: { id: ownerId },
     select: {
@@ -10,10 +14,15 @@ export async function canViewAccount(db, ownerId, viewerId) {
         where: { followerId: viewerId, status: "ACCEPTED" },
         select: { id: true },
       },
+      // Block аз ҳар ду тараф маводро мебандад (R-123).
+      restrictions: block({ targetId: viewerId }),
+      restrictedBy: block({ ownerId: viewerId }),
     },
   });
   return (
     Boolean(owner) &&
+    !owner.restrictions.length &&
+    !owner.restrictedBy.length &&
     canReadPrivateMedia({
       ownerId,
       viewerId,

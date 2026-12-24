@@ -21,12 +21,23 @@ export async function readableMedia(db, id, viewerId) {
         select: { id: true },
         take: 1,
       },
-      owner: { select: { profile: { select: { avatarMediaId: true } } } },
+      owner: {
+        select: {
+          profile: { select: { avatarMediaId: true } },
+          restrictions: {
+            where: { targetId: viewerId, blocked: true },
+            select: { ownerId: true },
+          },
+        },
+      },
     },
   });
   if (!media) throw forbidden();
   if (media.ownerId !== viewerId) {
-    const isAvatar = media.owner.profile?.avatarMediaId === id;
+    // Касе, ки бинандаро бастааст, аксашро низ нишон намедиҳад (R-123).
+    const isAvatar =
+      media.owner.profile?.avatarMediaId === id &&
+      !media.owner.restrictions.length;
     if (!isAvatar && !media.messages.length) {
       if (!media.posts.length && !media.reels.length && !media.stories.length)
         throw forbidden();

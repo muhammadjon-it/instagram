@@ -193,7 +193,7 @@ test("[002-AC34] unfinished sections say so and lead back", async ({
   page,
 }) => {
   await open(page, 1300);
-  for (const path of ["/explore", "/reels", "/direct", "/madina"]) {
+  for (const path of ["/explore", "/reels", "/direct"]) {
     await page.goto(path);
     await expect(page.getByText("Not ready yet")).toBeVisible();
     await page.getByRole("link", { name: "Back" }).click();

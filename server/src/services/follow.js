@@ -1,4 +1,8 @@
-import { invalid, notFound } from "../utils/errors.js";
+import { withTransaction } from "../db/transaction.js";
+import { forbidden, invalid, notFound } from "../utils/errors.js";
+import { canViewAccount } from "./access.js";
+import { listPeople } from "./people.js";
+import { blocksBetween } from "./restriction.js";
 
 const toDto = ({ followerId, followingId, status }) => ({
   followerId,
@@ -11,27 +15,32 @@ export function createFollowService(db) {
     async request(followerId, followingId) {
       if (typeof followingId !== "string" || followerId === followingId)
         throw invalid("followingId");
-      const target = await db.account.findUnique({
-        where: { id: followingId },
-        select: { visibility: true },
+      return withTransaction(db, async (tx) => {
+        // То анҷоми обуна намоёнӣ ва Block-и ҳисоб иваз намешаванд, вагарна дархост дар Public мемонд.
+        const [target] =
+          await tx.$queryRaw`SELECT "visibility"::text AS "visibility" FROM "Account" WHERE "id" = ${followingId} FOR SHARE`;
+        if (!target) throw notFound();
+        const block = await blocksBetween(tx, followerId, followingId);
+        if (block.byOther) throw notFound();
+        if (block.byViewer) throw forbidden();
+        await tx.follow.createMany({
+          data: [
+            {
+              followerId,
+              followingId,
+              status: target.visibility === "PRIVATE" ? "PENDING" : "ACCEPTED",
+            },
+          ],
+          skipDuplicates: true,
+        });
+        return toDto(
+          await tx.follow.findUniqueOrThrow({
+            where: { followerId_followingId: { followerId, followingId } },
+          }),
+        );
       });
-      if (!target) throw notFound();
-      await db.follow.createMany({
-        data: [
-          {
-            followerId,
-            followingId,
-            status: target.visibility === "PRIVATE" ? "PENDING" : "ACCEPTED",
-          },
-        ],
-        skipDuplicates: true,
-      });
-      return toDto(
-        await db.follow.findUniqueOrThrow({
-          where: { followerId_followingId: { followerId, followingId } },
-        }),
-      );
     },
+    // Бекор кардани обуна ё дархост. Барои хориҷи обуначӣ тарафҳо баръакс дода мешаванд.
     async remove(followerId, followingId) {
       await db.follow.deleteMany({ where: { followerId, followingId } });
       return { followerId, followingId, status: null };
@@ -48,6 +57,34 @@ export function createFollowService(db) {
         : await db.follow.deleteMany({ where });
       if (!count) throw notFound();
       return { followerId, followingId, status: accepted ? "ACCEPTED" : null };
+    },
+    requests: (viewerId, query) =>
+      listPeople(db, {
+        model: "follow",
+        person: "follower",
+        where: { followingId: viewerId, status: "PENDING" },
+        viewerId,
+        query,
+      }),
+    async followers(accountId, viewerId, query) {
+      if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
+      return listPeople(db, {
+        model: "follow",
+        person: "follower",
+        where: { followingId: accountId, status: "ACCEPTED" },
+        viewerId,
+        query,
+      });
+    },
+    async following(accountId, viewerId, query) {
+      if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
+      return listPeople(db, {
+        model: "follow",
+        person: "following",
+        where: { followerId: accountId, status: "ACCEPTED" },
+        viewerId,
+        query,
+      });
     },
   };
 }

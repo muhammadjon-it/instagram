@@ -1,6 +1,7 @@
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { createConversationService } from "./conversation.js";
 import { toMedia } from "./publication.js";
+import { blocksBetween } from "./restriction.js";
 
 const KINDS = ["message-image", "message-video"];
 
@@ -38,6 +39,12 @@ export function createMessageService(db) {
         conversationId,
         senderId,
       );
+      // Block паёми нави чати дунафараро мебандад (R-123).
+      if (participantIds.length === 2) {
+        const other = participantIds.find((id) => id !== senderId);
+        const block = await blocksBetween(db, senderId, other);
+        if (block.byViewer || block.byOther) throw forbidden();
+      }
       if (hasMedia) {
         const media = await db.media.findUnique({ where: { id: mediaId } });
         if (media?.ownerId !== senderId) throw forbidden();

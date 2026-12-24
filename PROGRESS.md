@@ -21,14 +21,16 @@
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
 - **Қадами баъдӣ:** 004, нашр ва лента. Spec тасдиқ шуд. Нақша `changes/004-posts-feed/plan.md` (16 вазифа) ва ADR-0032 тасдиқ шуданд. Код сар нашудааст: Муҳаммадҷон гуфт, ки ҳоло нанависем. Баъди иҷозати ӯ аз T1 сар кунед, пеш аз он ба Ваҳоб дар бораи `prisma/` хабар диҳед. Қисми дуюми 004 вазифаи 017 аст.
 - **006** (`changes/006-likes-comments-saves/`): spec, нақша (18 вазифа) ва ADR-0033 тасдиқ шуданд. Код баъди 004.
+- **003-и Ваҳоб** ба `muhammadjon` ҳамроҳ шуд (155 тести сервер ва 62 тести Chrome гузашт). Пеш аз T1-и 004 нақшаҳои 004 ва 006 бо коди он мувофиқа шаванд: `Post.pinnedAt`, `Restriction`, `PostViewer`, `FollowButton`, `cursor.js` аллакай ҳастанд.
 - **Мавқуф:** Swagger.
 
 ## Ваҳоб · branch `vahob`
 
-- **Вазифа:** 003 — профил, обуна ва махфият. Талабот: R-003, R-005, R-014, R-015, R-016, R-122, R-123, R-128, R-130 дар `tz/TZ.md`.
-- **Қадами баъдӣ:** `changes/003-profile-follow-privacy/` дар branch-и `vahob` навишта шудааст. Лоиҳа дар компютери Ваҳоб кор мекунад. Баъди тасдиқи spec ва plan қисми сервер.
-- **Аллакай ҳаст, нусха насозед:** `profile` ва `follow` дар `server/src/{routes,controllers,services}/`. Барои 009: канали зинда `server/src/live.js` (Socket.IO, `/api/socket`).
-- **Саҳифаҳо:** мундариҷаи `client/src/app/(app)/[username]/page.tsx`-ро иваз кунед, `PhoneMore`-ро нигоҳ доред. Меню ва санҷиши сессия худкоранд. Корбари воридшуда: `useMe()`.
+- **Вазифа:** 003 — код ва санҷишҳо тайёранд, дар branch-и `vahob` аст. Тавсиф: `specs/profile-follow-privacy.md`, исбот: `changes/003-profile-follow-privacy/evidence.md`.
+- **Қадами баъдӣ:** Ваҳоб spec ва plan-и 003-ро мехонад ва тасдиқ мекунад, баъд баррасӣ ва 005.
+- **Ба Муҳаммадҷон гуфтан:** migration-и нав `20261224200000_profile_privacy` (баъди merge `npm run db:local`), `Avatar` акнун `mediaId` дорад, рамзи хатои `pinLimit` илова шуд, `services/{access,account,media,message}.js` Block-ро месанҷанд.
+- **Дар `features/shell/AppShell.tsx` иваз шуд (Муҳаммадҷон хабар дорад):** панели рост танҳо дар Home, профил то 1064px, акси профил дар меню.
+- **Барои 009 ҳаст:** канали зинда `server/src/live.js` (Socket.IO).
 
 ## Барои ҳарду муҳим
 
