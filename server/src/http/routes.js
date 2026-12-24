@@ -11,7 +11,7 @@ const ok = (body, statusCode = 200) => ({ statusCode, body });
 
 // actorId ҳамеша аз сессия меояд. ID-и иҷрокунанда аз body ҳеҷ гоҳ гирифта намешавад.
 const publication = (model, base) => [
-  { method: 'POST', path: base, handler: async ({ db, actorId, body }) => ok(await createPublication(db, model, actorId, { mediaIds: model === 'post' ? body.mediaIds : [body.mediaId], caption: body.caption }), 201) },
+  { method: 'POST', path: base, requireKey: true, handler: async ({ db, actorId, body }) => ok(await createPublication(db, model, actorId, { mediaIds: model === 'post' ? body.mediaIds : [body.mediaId], caption: body.caption }), 201) },
   { method: 'GET', path: `${base}/:id`, handler: async ({ db, actorId, params }) => ok(await readPublication(db, model, params.id, actorId)) },
 ];
 
@@ -28,7 +28,7 @@ export const coreRoutes = [
 
   { method: 'POST', path: '/api/follows', handler: async ({ db, actorId, body }) => ok(await createFollowService(db).request(actorId, body.followingId)) },
   { method: 'DELETE', path: '/api/follows/:id', handler: async ({ db, actorId, params }) => ok(await createFollowService(db).remove(actorId, params.id)) },
-  { method: 'PATCH', path: '/api/follows/decision', handler: async ({ db, actorId, body }) => ok(await createFollowService(db).decide(body.followerId, actorId, body.accepted === true)) },
+  { method: 'PATCH', path: '/api/follows/decision', handler: async ({ db, actorId, body }) => ok(await createFollowService(db).decide(body.followerId, actorId, body.accepted)) },
 
   ...publication('post', '/api/posts'),
   ...publication('story', '/api/stories'),
@@ -36,7 +36,7 @@ export const coreRoutes = [
   { method: 'POST', path: '/api/likes', handler: async ({ db, actorId, body }) => ok(await createLikeService(db).like(String(body.postId), actorId)) },
   { method: 'DELETE', path: '/api/likes', handler: async ({ db, actorId, body }) => ok(await createLikeService(db).unlike(String(body.postId), actorId)) },
 
-  { method: 'POST', path: '/api/uploads/init', handler: async ({ db, uploads, actorId, body }) => ok(await uploads.init(db, actorId, body), 201) },
+  { method: 'POST', path: '/api/uploads/init', requireKey: true, handler: async ({ db, uploads, actorId, body }) => ok(await uploads.init(db, actorId, body), 201) },
   { method: 'PUT', path: '/api/uploads/:id/content', rawBody: true, handler: async ({ uploads, actorId, params, stream }) => ok(await uploads.receive(actorId, params.id, stream)) },
   { method: 'GET', path: '/api/uploads/:id', handler: async ({ db, uploads, actorId, params }) => ok(await uploads.status(db, actorId, params.id)) },
   { method: 'POST', path: '/api/uploads/:id/complete', handler: async (ctx) => queue(await ctx.uploads.complete(ctx.db, ctx.actorId, ctx.params.id), ctx) },
@@ -50,7 +50,7 @@ export const coreRoutes = [
   { method: 'GET', path: '/api/conversations/:id', handler: async ({ db, actorId, params }) => ok(await createConversationService(db).read(params.id, actorId)) },
   // Калиди такрори паём clientMessageId аст, на Idempotency-Key.
   { method: 'POST', path: '/api/messages', idempotent: false, handler: async ({ db, hub, actorId, body, headers }) => {
-    const sent = await createMessageService(db).send({ ...body, senderId: actorId, clientMessageId: body.clientMessageId ?? headers['idempotency-key'] });
+    const sent = await createMessageService(db).send({ conversationId: body.conversationId, body: body.body, mediaId: body.mediaId, senderId: actorId, clientMessageId: body.clientMessageId ?? headers['idempotency-key'] });
     hub?.deliver(sent);
     return ok(sent.message, sent.duplicate ? 200 : 201);
   } },

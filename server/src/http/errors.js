@@ -13,6 +13,7 @@ const messageKey = (code) => `errors.${code.toLowerCase().replace(/_([a-z0-9])/g
 
 export const appError = (statusCode, code, fieldErrors) => new AppError(statusCode, code, messageKey(code), fieldErrors);
 export const notFound = () => appError(404, 'NOT_FOUND');
+// ТЗ боби 3: ҷавоб барои маводи хусусӣ ва мавҷуднабуда якхела аст, то мавҷудияти он фош нашавад.
 export const forbidden = () => appError(403, 'FORBIDDEN');
 export const invalid = (field, code = 'INVALID') => appError(400, 'VALIDATION_FAILED', { [field]: { code } });
 export const dbUnavailable = () => new AppError(503, 'DB_UNAVAILABLE', 'errors.databaseUnavailable');

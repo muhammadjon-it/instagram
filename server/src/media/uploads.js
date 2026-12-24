@@ -1,4 +1,5 @@
-import { appError, forbidden, notFound } from '../http/errors.js';
+import { withTransaction } from '../db/transaction.js';
+import { appError, forbidden } from '../http/errors.js';
 import { retryPublications } from '../services/publication.js';
 import { probeMedia } from './probe.js';
 import { mediaRules, validateMedia } from './validate.js';
@@ -14,8 +15,7 @@ const toUpload = (m) => ({
 export function createUploadService({ db, storage }) {
   const owned = async (client, id, accountId) => {
     const media = await client.media.findUnique({ where: { id } });
-    if (!media) throw notFound();
-    if (media.ownerId !== accountId) throw forbidden();
+    if (media?.ownerId !== accountId) throw forbidden();
     return media;
   };
   const check = (input) => {
@@ -57,9 +57,11 @@ export function createUploadService({ db, storage }) {
     },
     async retry(client, accountId, id) {
       await owned(client, id, accountId);
-      const reset = await client.media.updateMany({ where: { id, state: 'FAILED' }, data: { state: 'PROCESSING', failureCode: null, queuedAt: new Date() } });
-      if (reset.count) await retryPublications(client, id);
-      return { upload: toUpload(await owned(client, id, accountId)), queued: reset.count > 0 };
+      return withTransaction(client, async (tx) => {
+        const reset = await tx.media.updateMany({ where: { id, state: 'FAILED' }, data: { state: 'PROCESSING', failureCode: null, queuedAt: new Date() } });
+        if (reset.count) await retryPublications(tx, id);
+        return { upload: toUpload(await owned(tx, id, accountId)), queued: reset.count > 0 };
+      });
     },
     async status(client, accountId, id) { return toUpload(await owned(client, id, accountId)); },
   };

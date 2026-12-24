@@ -23,6 +23,8 @@ export function createApp({ db, routes = moduleRoutes, authenticate = sessionAut
         const effects = [];
         const call = (client) => route.handler({ ...deps, db: client, params, query, body, headers, actorId, stream, afterCommit: (fn) => effects.push(fn) });
         const key = headers['idempotency-key'];
+        // Сохтани мавод калид мехоҳад, вагарна ду пахши зуд ду нашр месозад.
+        if (route.requireKey && key === undefined) throw appError(400, 'IDEMPOTENCY_KEY_REQUIRED', { idempotencyKey: { code: 'REQUIRED' } });
         const once = key !== undefined && actorId && method !== 'GET' && route.idempotent !== false && !route.rawBody;
         const result = once
           ? await runIdempotent({ db, accountId: actorId, key, fingerprint: requestFingerprint({ method, path, body }), operation: call })

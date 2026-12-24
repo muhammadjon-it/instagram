@@ -11,6 +11,9 @@ const IMAGE = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 // Файли бегона набояд ffmpeg-ро ба шабака ё файли дигар (масалан тавассути плейлист) барад.
 export const SAFE_INPUT = ['-protocol_whitelist', 'file,pipe', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,wav'];
 
+// ffmpeg файли бегонаро мехонад, пас ба он пароли база ва дигар танзимот дода намешавад.
+export const SAFE_ENV = Object.fromEntries(['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP', 'HOME'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+
 // Навъи воқеии файлро аз мундариҷааш муайян мекунад. Агар шинохта нашавад, null.
 export async function probeMedia(file) {
   try {
@@ -57,6 +60,6 @@ async function lastPacket(file) {
 }
 
 async function ffprobeRun(args) {
-  const { stdout } = await run(ffprobe.path, ['-v', 'error', ...SAFE_INPUT, ...args], { timeout: 60_000, maxBuffer: 64_000_000, windowsHide: true });
+  const { stdout } = await run(ffprobe.path, ['-v', 'error', ...SAFE_INPUT, ...args], { env: SAFE_ENV, timeout: 60_000, maxBuffer: 64_000_000, windowsHide: true });
   return stdout;
 }

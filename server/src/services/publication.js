@@ -1,6 +1,6 @@
 import { canViewAccount } from '../auth/access.js';
 import { withTransaction } from '../db/transaction.js';
-import { appError, forbidden, invalid, notFound } from '../http/errors.js';
+import { appError, forbidden, invalid } from '../http/errors.js';
 
 const DAY_MS = 86_400_000;
 const transitions = {
@@ -33,11 +33,13 @@ export async function failPublications(tx, mediaId) {
   for (const model of Object.keys(kinds)) await createPublicationService(tx, model).transition(usesMedia(model, mediaId), 'PROCESSING', 'FAILED');
 }
 export async function retryPublications(tx, mediaId) {
-  for (const model of Object.keys(kinds)) await createPublicationService(tx, model).transition(usesMedia(model, mediaId), 'FAILED', 'PROCESSING');
+  // Карусел аз FAILED танҳо вақте мебарояд, ки дигар файли ноком надорад.
+  const post = { ...usesMedia('post', mediaId), AND: { media: { none: { state: 'FAILED' } } } };
+  for (const model of Object.keys(kinds)) await createPublicationService(tx, model).transition(model === 'post' ? post : usesMedia(model, mediaId), 'FAILED', 'PROCESSING');
 }
 
 const include = { post: { media: { orderBy: { createdAt: 'asc' } }, _count: { select: { likes: true } } }, story: { media: true }, reel: { media: true } };
-const toMedia = (m) => ({ id: m.id, url: `/api/media/${m.id}`, mimeType: m.displayMimeType ?? m.mimeType, width: m.width, height: m.height, durationMs: m.durationMs });
+export const toMedia = (m) => ({ id: m.id, state: m.state, url: `/api/media/${m.id}`, mimeType: m.displayMimeType ?? m.mimeType, width: m.width, height: m.height, durationMs: m.durationMs });
 const toDto = (model, row) => ({
   id: row.id, authorId: row.authorId, state: row.state, createdAt: row.createdAt, media: [row.media].flat().map(toMedia),
   ...(model === 'post' ? { caption: row.caption, likeCount: row._count.likes } : {}),
@@ -52,8 +54,7 @@ export async function createPublication(db, model, authorId, { mediaIds, caption
     // Қулф намегузорад, ки коркарди файл дар байни санҷиш ва сохтани нашр тамом шавад.
     await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ANY(${mediaIds}) ORDER BY "id" FOR UPDATE`;
     const media = await tx.media.findMany({ where: { id: { in: mediaIds } } });
-    if (media.length !== mediaIds.length) throw notFound();
-    if (media.some((m) => m.ownerId !== authorId)) throw forbidden();
+    if (media.length !== mediaIds.length || media.some((m) => m.ownerId !== authorId)) throw forbidden();
     if (media.some((m) => !kinds[model].includes(m.kind))) throw invalid('mediaIds', 'WRONG_KIND');
     if (media.some((m) => !m.queuedAt)) throw appError(409, 'UPLOAD_INCOMPLETE');
     if (media.some((m) => m.state === 'FAILED')) throw appError(409, 'MEDIA_PROCESSING_FAILED');
@@ -67,9 +68,9 @@ export async function createPublication(db, model, authorId, { mediaIds, caption
 // Нашри нотайёр, ноком, бойгонӣ ё муҳлатгузаштаро танҳо соҳибаш мебинад.
 export async function readPublication(db, model, id, viewerId) {
   const row = await db[model].findUnique({ where: { id }, include: include[model] });
-  if (!row) throw notFound();
+  if (!row) throw forbidden();
   if (row.authorId !== viewerId) {
-    if (row.state !== 'PUBLISHED' || (row.expiresAt && row.expiresAt <= new Date())) throw notFound();
+    if (row.state !== 'PUBLISHED' || (row.expiresAt && row.expiresAt <= new Date())) throw forbidden();
     if (!(await canViewAccount(db, row.authorId, viewerId))) throw forbidden();
   }
   return toDto(model, row);

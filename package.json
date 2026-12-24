@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --env-file-if-exists=.env --test --test-timeout=60000 \"server/tests/**/*.test.js\"",
-    "typecheck": "node --check server/src/index.js",
+    "typecheck": "node -e \"import('./server/src/index.js')\"",
     "lint": "node --check server/src/app.js",
     "test:e2e": "playwright test",
     "prisma:validate": "prisma validate",

@@ -63,10 +63,10 @@ export function createHttpServer({ app = createApp(), logger = createSafeLogger(
 }
 
 // Ҳамаи қисмҳои серверро пайваст мекунад. Санҷишҳо онро бо базаи худ ва authenticate-и санҷишӣ месозанд.
-export function createStack({ db, config = loadConfig(), authenticate = sessionAuthenticate, optimize, write } = {}) {
+export function createStack({ db, config = loadConfig(), authenticate = sessionAuthenticate, optimize, retryMs, write } = {}) {
   const logger = createSafeLogger(write);
   const storage = createPrivateStorage({ root: config.mediaRoot });
-  const pipeline = createMediaPipeline({ db, storage, logger, ...(optimize ? { optimize } : {}) });
+  const pipeline = createMediaPipeline({ db, storage, logger, ...(optimize ? { optimize } : {}), ...(retryMs ? { retryMs } : {}) });
   const uploads = createUploadService({ db, storage });
   const messages = createMessageService(db);
   const hub = createDirectHub({ send: (input) => messages.send(input) });

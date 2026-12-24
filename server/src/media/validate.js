@@ -10,6 +10,9 @@ export const mediaRules = {
   reel: { maxBytes: 300_000_000, maxDurationMs: 180_000, types: VIDEO },
   avatar: { maxBytes: 5_000_000, types: IMAGE },
   audio: { maxBytes: 20_000_000, maxDurationMs: 180_000, types: AUDIO },
+  // Файли Direct (R-098)
+  'message-image': { maxBytes: 20_000_000, types: IMAGE },
+  'message-video': { maxBytes: 500_000_000, maxDurationMs: 600_000, types: VIDEO },
   sticker: { maxBytes: 5_000_000, types: ['image/png', 'image/webp'] },
 };
 

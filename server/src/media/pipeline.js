@@ -2,17 +2,19 @@ import { optimizeMedia } from './optimize.js';
 import { failPublications, publishReady } from '../services/publication.js';
 
 // Навбат дар база нигоҳ дошта мешавад (state = PROCESSING ва queuedAt), пас баъди бозоғозӣ resume онро давом медиҳад.
-export function createMediaPipeline({ db, storage, logger, optimize = optimizeMedia }) {
+export function createMediaPipeline({ db, storage, logger, optimize = optimizeMedia, retryMs = 5000 }) {
   let tail = Promise.resolve();
   let closed = false;
   const waiting = new Set();
+  const timers = new Set();
 
   async function process(mediaId) {
     const media = await db.media.findUnique({ where: { id: mediaId } });
     if (!media?.objectKey || media.state !== 'PROCESSING') return;
-    const output = await storage.temp();
+    let output;
     let displayKey;
     try {
+      output = await storage.temp();
       const copy = await optimize({ input: storage.pathOf(media.objectKey), output, mimeType: media.mimeType });
       const smaller = copy.byteSize < Number(media.byteSize);
       if (smaller) displayKey = await storage.commit(output);
@@ -31,24 +33,36 @@ export function createMediaPipeline({ db, storage, logger, optimize = optimizeMe
         await failPublications(tx, mediaId);
       });
     } finally {
-      await storage.discard(output).catch(() => {});
+      if (output) await storage.discard(output).catch(() => {});
     }
   }
 
-  return {
+  // Агар база дастнорас бошад, ҳолатро навиштан мумкин нест: кор баъдтар худкор такрор мешавад.
+  function later(mediaId) {
+    if (closed) return;
+    const timer = setTimeout(() => { timers.delete(timer); queue.enqueue(mediaId); }, retryMs);
+    timer.unref();
+    timers.add(timer);
+  }
+
+  const queue = {
     enqueue(mediaId) {
       if (closed || waiting.has(mediaId)) return;
       waiting.add(mediaId);
       tail = tail.then(async () => {
         waiting.delete(mediaId);
         if (!closed) await process(mediaId);
-      }).catch((error) => logger.error('media.queue_error', { mediaId, errorName: error.name, errorCode: error.code }));
+      }).catch((error) => {
+        logger.error('media.queue_error', { mediaId, errorName: error.name, errorCode: error.code });
+        later(mediaId);
+      });
     },
     async resume() {
       const rows = await db.media.findMany({ where: { state: 'PROCESSING', queuedAt: { not: null } }, orderBy: { queuedAt: 'asc' }, select: { id: true } });
-      for (const { id } of rows) this.enqueue(id);
+      for (const { id } of rows) queue.enqueue(id);
     },
     async idle() { await tail; },
-    close() { closed = true; },
+    close() { closed = true; for (const timer of timers) clearTimeout(timer); },
   };
+  return queue;
 }

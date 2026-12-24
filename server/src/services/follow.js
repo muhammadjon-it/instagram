@@ -17,6 +17,9 @@ export function createFollowService(db) {
     },
     // Рад дархостро нест мекунад, то шахс баъдтар аз нав пурсида тавонад (ТЗ боби 4).
     async decide(followerId, followingId, accepted) {
+      // Prisma филтри undefined-ро нодида мегирад: бе ин санҷиш ҳамаи дархостҳо якбора қабул мешуданд.
+      if (typeof followerId !== 'string' || !followerId) throw invalid('followerId');
+      if (typeof accepted !== 'boolean') throw invalid('accepted');
       const where = { followerId, followingId, status: 'PENDING' };
       const { count } = accepted ? await db.follow.updateMany({ where, data: { status: 'ACCEPTED' } }) : await db.follow.deleteMany({ where });
       if (!count) throw notFound();

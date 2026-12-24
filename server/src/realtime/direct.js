@@ -17,8 +17,8 @@ export function createDirectHub({ send }) {
       if (duplicate) return;
       for (const id of participantIds) for (const push of clients.get(id) ?? []) push({ type: 'direct.message.created', message });
     },
-    async receive({ userId, conversationId, clientMessageId, body }) {
-      const sent = await send({ conversationId, senderId: userId, clientMessageId, body });
+    async receive({ userId, conversationId, clientMessageId, body, mediaId }) {
+      const sent = await send({ conversationId, senderId: userId, clientMessageId, body, mediaId });
       this.deliver(sent);
       return { duplicate: sent.duplicate, message: sent.message };
     },
@@ -55,7 +55,7 @@ export function attachDirectTransport({ server, hub, authenticate, logger }) {
         try { data = JSON.parse(raw.toString()); } catch { throw appError(400, 'INVALID_JSON'); }
         if (!data || typeof data !== 'object') throw appError(400, 'INVALID_JSON');
         clientMessageId = data.clientMessageId;
-        const { message, duplicate } = await hub.receive({ userId, conversationId: data.conversationId, clientMessageId, body: data.body });
+        const { message, duplicate } = await hub.receive({ userId, conversationId: data.conversationId, clientMessageId, body: data.body, mediaId: data.mediaId });
         push({ type: 'direct.message.ack', clientMessageId, duplicate, message });
       } catch (error) {
         const known = toAppError(error);

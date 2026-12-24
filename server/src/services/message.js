@@ -1,16 +1,32 @@
-import { invalid } from '../http/errors.js';
+import { appError, forbidden, invalid } from '../http/errors.js';
 import { createConversationService } from './conversation.js';
+import { toMedia } from './publication.js';
+
+const KINDS = ['message-image', 'message-video'];
+
+export const toMessage = (m) => ({
+  id: m.id, conversationId: m.conversationId, senderId: m.senderId, clientMessageId: m.clientMessageId,
+  body: m.body, createdAt: m.createdAt, media: m.media ? toMedia(m.media) : null,
+});
 
 export function createMessageService(db) {
   return {
-    async send({ conversationId, senderId, clientMessageId, body }) {
+    async send({ conversationId, senderId, clientMessageId, body, mediaId }) {
       if (typeof conversationId !== 'string') throw invalid('conversationId');
       if (typeof clientMessageId !== 'string' || !clientMessageId || clientMessageId.length > 200) throw invalid('clientMessageId');
-      if (typeof body !== 'string' || !body.trim() || body.length > 1000) throw invalid('body');
+      const hasText = body !== undefined && body !== null;
+      if (hasText ? (typeof body !== 'string' || !body.trim() || body.length > 1000) : !mediaId) throw invalid('body');
+      if (mediaId !== undefined && mediaId !== null && typeof mediaId !== 'string') throw invalid('mediaId');
       const participantIds = await createConversationService(db).requireMember(conversationId, senderId);
-      const { count } = await db.message.createMany({ data: [{ conversationId, senderId, clientMessageId, body }], skipDuplicates: true });
-      const message = await db.message.findUniqueOrThrow({ where: { conversationId_senderId_clientMessageId: { conversationId, senderId, clientMessageId } } });
-      return { message, participantIds, duplicate: count === 0 };
+      if (mediaId) {
+        const media = await db.media.findUnique({ where: { id: mediaId } });
+        if (media?.ownerId !== senderId) throw forbidden();
+        if (!KINDS.includes(media.kind)) throw invalid('mediaId', 'WRONG_KIND');
+        if (media.state !== 'PUBLISHED') throw appError(409, 'MEDIA_NOT_READY');
+      }
+      const { count } = await db.message.createMany({ data: [{ conversationId, senderId, clientMessageId, body: body ?? null, mediaId: mediaId ?? null }], skipDuplicates: true });
+      const message = await db.message.findUniqueOrThrow({ where: { conversationId_senderId_clientMessageId: { conversationId, senderId, clientMessageId } }, include: { media: true } });
+      return { message: toMessage(message), participantIds, duplicate: count === 0 };
     },
   };
 }
