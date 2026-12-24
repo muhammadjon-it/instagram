@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Update 2026-12-24: the API has no `/ws` until the user chooses a technology for live messages (ADR-0031). The rest stands.
+Update 2026-12-24: the API has no `/ws` until the user chooses a technology for live messages (ADR-0031). It also sends `/api` straight to the API instead of through a Next.js rewrite: a rewrite fixes the API address at build time. Next.js gets every other path.
 
 ## Decision
 

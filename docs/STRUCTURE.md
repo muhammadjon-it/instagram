@@ -4,6 +4,7 @@
 
 ```
 client/                     Next.js, TypeScript (.tsx, .ts)
+  server.mjs                сервери веб: /api ба API, боқимонда ба Next.js
   src/app/                  саҳифаҳо (файли кӯтоҳ, танҳо компонентро аз features мегирад)
   src/features/<ном>/       коди ҳар қисм: компонентҳо, дархостҳо, messages.ts
   src/shared/               муштарак: ui, api, i18n
