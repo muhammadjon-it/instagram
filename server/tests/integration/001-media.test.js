@@ -133,3 +133,14 @@ test('[001-AC1] [001-AC6] data survives a restart and unfinished processing resu
   assert.equal((await fetch(`${again.base}/api/media/${up.id}`, { headers: { 'x-test-user': ali.id } })).status, 200);
   await again.close({ keep: true });
 });
+
+test('[001-AC10] a missing file gives a general retry answer without its path', async () => {
+  const up = await s.upload(ali.id, 'post-image', 'image/jpeg', await noise(200, 200).jpeg({ quality: 100 }).toBuffer());
+  await s.pipeline.idle();
+  const row = await s.db.media.findUnique({ where: { id: up.id } });
+  await s.storage.remove(row.displayKey ?? row.objectKey);
+  const res = await s.call(ali.id, 'GET', `/api/media/${up.id}`);
+  assert.deepEqual([res.status, res.body.code], [503, 'STORAGE_UNAVAILABLE']);
+  const said = JSON.stringify(res.body) + s.logs.join('');
+  assert.ok(!said.includes(row.objectKey) && !said.includes('instagram-it-'));
+});

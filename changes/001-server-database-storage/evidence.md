@@ -5,29 +5,37 @@ change: "001"
 
 # 001 — Evidence
 
+Тестҳои `integration/` бо PostgreSQL-и воқеӣ, HTTP, WebSocket, sharp ва FFmpeg кор мекунанд.
+
 ## Evidence
 | AC | Status | Evidence |
 |---|---|---|
-| 001-AC1 | ⚠️ | `schema.test.js`, `migration.test.js`, `services.test.js`, `api-contract.test.js`, `profile-api.test.js`, `profile-read.test.js` |
-| 001-AC2 | ✅ | permissions, follow decision and visibility API tests |
-| 001-AC3 | ✅ | `permissions.test.js`, `direct.test.js` stranger denial |
-| 001-AC4 | ✅ | `media.test.js`, `media-api.test.js` MIME/size/duration validation and intake persistence |
-| 001-AC5 | ⚠️ | `queue.test.js` worker success/failure/retry; real codec optimizer remains open |
-| 001-AC6 | ⚠️ | `storage.test.js` private put/get/remove; signed reads remain open |
-| 001-AC7 | ⚠️ | `schema.test.js`, `idempotency.test.js`, `transaction.test.js`; DB transaction not integration-verified |
-| 001-AC8 | ⚠️ | `services.test.js` follow state boundary; publication workflow remains open |
-| 001-AC9 | ⚠️ | `api-contract.test.js`, `direct.test.js`, `direct-transport.test.js`; adapter exists, concrete WebSocket server integration remains open |
-| 001-AC10 | ✅ | `health.test.js`, `logger.test.js` |
-| 001-AC11 | ✅ | `api-contract.test.js` stable error contract |
+| 001-AC1 | ✅ | `integration/001-media.test.js` (бозоғозии сервер), `integration/001-api.test.js` (профил), `schema.test.js`, `migration.test.js` |
+| 001-AC2 | ✅ | `integration/001-api.test.js`: майдонҳои махфӣ, маводи Private барои обуначии қабулшуда |
+| 001-AC3 | ✅ | `integration/001-api.test.js`, `integration/001-direct.test.js`: бе сессия 401, бегона 403, ID аз body нодида мемонад |
+| 001-AC4 | ✅ | `media.test.js` ҳамаи ҳадҳои R-017; `integration/001-media.test.js` мундариҷаи воқеии файл |
+| 001-AC5 | ✅ | `integration/001-media.test.js`: акс, MOV, аудио; самт, садо, давомнокӣ |
+| 001-AC6 | ✅ | `integration/001-media.test.js`: нокомӣ, Retry, давом баъди бозоғозӣ |
+| 001-AC7 | ✅ | `integration/001-api.test.js`: 8 дархости ҳамзамон бо калид ва бе калид |
+| 001-AC8 | ✅ | `publication.test.js`, `integration/001-media.test.js`: PROCESSING, PUBLISHED, FAILED |
+| 001-AC9 | ✅ | `integration/001-direct.test.js`: қатъи пайваст ва фиристодани такрорӣ |
+| 001-AC10 | ✅ | `integration/001-api.test.js` база дастнорас, `integration/001-media.test.js` файл дастнорас, `logger.test.js` |
+| 001-AC11 | ✅ | `integration/001-api.test.js`, `api-contract.test.js`, `integration/001-direct.test.js` |
 
 ## Checks
 - [x] typecheck
 - [x] lint
-- [x] tests (`33 passed`, sequential)
-- [ ] review (gate 4)
+- [x] tests (47 passed)
+- [x] migration дар базаи `instagram`, `/health` 200, route-ҳои дигар бе сессия 401
+- [ ] review (gate 4, `/aw:verify 001`)
 
 ## Not done
-- Likes, full integration/e2e coverage, production codec/object-store integration remain open.
+- Сессияи воқеӣ: онро 002 дар `server/src/auth/authenticate.js` месозад. То он вақт API баста аст.
+- `e2e/server-storage.spec.ts` аз plan: 001 экран надорад, ҷойи онро тестҳои HTTP гирифтанд.
+- Тарҷумаи `messageKey` ба се забон: дар frontend-и 002.
+- HTTP Range барои видео ва тартиби файлҳо дар карусел: 010 ва 004.
 
 ## Unsure about
-- PostgreSQL migration status is verified as up to date; full persistence integration coverage is still open.
+- Агар нусхаи хурдтар ба даст наояд, асли файл бо EXIF (аз ҷумла ҷой) дода мешавад. Ин талаби R-018 аст.
+- FFmpeg-и пакет соли 2018 сохта шудааст. Пеш аз нашри оммавӣ онро нав кардан лозим аст.
+- Як тест пештар як бор афтода буд ва дигар такрор нашуд. Норасоии хотираи компютер эҳтимол дорад, вале исбот нашудааст.
