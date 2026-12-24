@@ -165,6 +165,12 @@ test('[001-AC7] creating without a key is refused, and a double click creates on
     const res = await fetch(s.base + url, { method: 'POST', headers: { 'x-test-user': ali.id, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     assert.deepEqual([res.status, (await res.json()).code], [400, 'IDEMPOTENCY_KEY_REQUIRED'], url);
   }
+  for (const [model, url] of [['story', '/api/stories'], ['reel', '/api/reels']]) {
+    const kind = await s.db.media.create({ data: { ownerId: ali.id, kind: model, mimeType: 'video/mp4', byteSize: 1, objectKey: `k-${model}`, state: 'PUBLISHED', queuedAt: new Date() } });
+    const twice = () => s.call(ali.id, 'POST', url, { mediaId: kind.id }, { 'idempotency-key': `twice-${model}` });
+    assert.deepEqual((await Promise.all([twice(), twice()])).map((r) => r.status), [201, 201]);
+    assert.equal(await s.db[model].count({ where: { mediaId: kind.id } }), 1);
+  }
   const init = () => s.call(ali.id, 'POST', '/api/uploads/init', { kind: 'avatar', mimeType: 'image/png', byteSize: 5 }, { 'idempotency-key': 'init-1' });
   assert.equal(new Set((await Promise.all([init(), init()])).map((r) => r.body.id)).size, 1);
 });
@@ -192,4 +198,5 @@ test('[001-AC1] [001-AC3] a file sent in Direct opens for participants only', as
   assert.equal((await fetch(`${s.base}/api/media/${up.id}`, { headers: { 'x-test-user': vali.id } })).status, 200);
   assert.equal((await s.call(sami.id, 'GET', `/api/media/${up.id}`)).status, 403);
   assert.equal((await s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'none' })).status, 400);
+  assert.ok((await s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'empty', body: 'x', mediaId: '' })).body.fieldErrors.mediaId);
 });

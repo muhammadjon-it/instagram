@@ -207,3 +207,45 @@ test('[001-AC6] a database outage during processing is retried without a restart
   for (let i = 0; i < 100 && await state() !== 'PUBLISHED'; i += 1) await new Promise((r) => setTimeout(r, 50));
   assert.deepEqual([await state(), calls], ['PUBLISHED', 2]);
 });
+
+test('[001-AC8] retrying both failed carousel files at once publishes the post', async (t) => {
+  for (let round = 0; round < 5; round += 1) {
+    let broken = true; let open; const gate = new Promise((r) => { open = r; });
+    const f = await startStack({ db: s.db, root: s.root, optimize: async (...a) => { await gate; if (broken) throw new Error('codec'); return optimizeMedia(...a); } });
+    t.after(() => f.close({ keep: true }));
+    const ids = [];
+    for (let i = 0; i < 2; i += 1) ids.push((await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(60, 60).jpeg().toBuffer())).id);
+    const post = await f.call(ali.id, 'POST', '/api/posts', { mediaIds: ids });
+    open(); await f.pipeline.idle();
+    broken = false;
+    await Promise.all(ids.map((id) => f.call(ali.id, 'POST', `/api/uploads/${id}/retry`)));
+    await f.pipeline.idle();
+    assert.equal((await f.call(ali.id, 'GET', `/api/posts/${post.body.id}`)).body.state, 'PUBLISHED', `round ${round}`);
+  }
+});
+
+test('[001-AC6] work queued before a start without a database is picked up later', async (t) => {
+  const media = await s.db.media.create({ data: { ownerId: ali.id, kind: 'post-image', mimeType: 'image/jpeg', byteSize: 1, state: 'PROCESSING', queuedAt: new Date() } });
+  const { objectKey } = await s.storage.put({ bytes: await noise(60, 60).jpeg().toBuffer(), extension: 'jpg' });
+  await s.db.media.update({ where: { id: media.id }, data: { objectKey } });
+  let down = true;
+  const db = new Proxy(s.db, { get: (target, name) => (name === 'media' && down ? { findMany: async () => { down = false; throw Object.assign(new Error('down'), { code: 'P1001' }); } } : target[name]) });
+  const f = await startStack({ db, root: s.root, sweepMs: 20 });
+  t.after(() => f.close({ keep: true }));
+  f.pipeline.start();
+  const state = async () => (await s.db.media.findUnique({ where: { id: media.id } })).state;
+  for (let i = 0; i < 100 && await state() !== 'PUBLISHED'; i += 1) await new Promise((r) => setTimeout(r, 50));
+  assert.equal(await state(), 'PUBLISHED');
+});
+
+test('[001-AC6] repeating complete after a lost answer queues the file again', async (t) => {
+  const f = await startStack({ db: s.db, root: s.root });
+  t.after(() => f.close({ keep: true }));
+  const bytes = await noise(60, 60).jpeg().toBuffer();
+  const init = await f.call(ali.id, 'POST', '/api/uploads/init', { kind: 'post-image', mimeType: 'image/jpeg', byteSize: bytes.length });
+  await fetch(`${f.base}/api/uploads/${init.body.id}/content`, { method: 'PUT', headers: { 'x-test-user': ali.id }, body: bytes });
+  await s.db.media.update({ where: { id: init.body.id }, data: { queuedAt: new Date() } });
+  assert.equal((await f.call(ali.id, 'POST', `/api/uploads/${init.body.id}/complete`)).status, 202);
+  await f.pipeline.idle();
+  assert.equal((await f.call(ali.id, 'GET', `/api/uploads/${init.body.id}`)).body.state, 'PUBLISHED');
+});
