@@ -27,28 +27,28 @@ prisma/                     база (муштарак)
 
 ## Папкаҳои Муҳаммадҷон
 
-| Папка | Вазифа | Чӣ ҳаст | API | Саҳифаҳо |
-|---|---|---|---|---|
-| `auth` | 002 | вуруд, сабти ном, сессия | `/api/auth` | `login, signup` |
-| `posts` | 004 | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed, /api/audio` | `p/[id], create`; `tags` муваққатӣ, то 007 |
-| `interactions` | 006 | лайк, шарҳ, захира, бознашр | `/api/likes, /api/comments, /api/saves, /api/reposts` | `saved` |
-| `stories` | 008 | Stories, Archive, Highlights | `/api/stories, /api/highlights` | `stories` |
-| `reels` | 010 | плеер ва Create Reel | `/api/reels` | `reels` |
-| `explore` | 012 | Explore, For You, тавсияҳо | `/api/explore, /api/recommendations` | `explore` |
-| `groups` | 014 | чатҳои гурӯҳӣ | `/api/groups` | `(дар дохили direct)` |
-| `calls` | 014 | занги аудио ва видео | `/api/calls` | `calls` |
+| Папка          | Вазифа | Чӣ ҳаст                                  | API                                                                                                      | Саҳифаҳо                                   |
+| -------------- | ------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `auth`         | 002    | вуруд, сабти ном, сессия                 | `/api/auth`                                                                                              | `login, signup`                            |
+| `posts`        | 004    | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed, /api/audio`                                                                      | `p/[id], create`; `tags` муваққатӣ, то 007 |
+| `interactions` | 006    | лайк, шарҳ, захира, бознашр              | `/api/likes, /api/comments, /api/saves, /api/collections, /api/reposts, /api/reports, /api/hidden-posts` | `saved, archive`                           |
+| `stories`      | 008    | Stories, Archive, Highlights             | `/api/stories, /api/highlights`                                                                          | `stories`                                  |
+| `reels`        | 010    | плеер ва Create Reel                     | `/api/reels`                                                                                             | `reels`                                    |
+| `explore`      | 012    | Explore, For You, тавсияҳо               | `/api/explore, /api/recommendations`                                                                     | `explore`                                  |
+| `groups`       | 014    | чатҳои гурӯҳӣ                            | `/api/groups`                                                                                            | `(дар дохили direct)`                      |
+| `calls`        | 014    | занги аудио ва видео                     | `/api/calls`                                                                                             | `calls`                                    |
 
 ## Папкаҳои Ваҳоб
 
-| Папка | Вазифа | Чӣ ҳаст | API | Саҳифаҳо |
-|---|---|---|---|---|
-| `profile` | 003 | профил, обуна, махфият, Block | `/api/profiles, /api/follows, /api/blocks` | `[username]` |
-| `settings` | 005 | танзимот, 2FA, парол, More | `/api/settings, /api/security` | `settings` |
-| `notifications` | 007 | огоҳиномаҳо | `/api/notifications` | `notifications` |
-| `search` | 007 | ҷустуҷӯ, ҳештег, ҷой | `/api/search` | `search, tags, places` |
-| `direct` | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages` | `direct` |
-| `business` | 011 | Business ва омор | `/api/business, /api/insights` | `business` |
-| `live` (дар 015 сохта мешавад) | 015 | прямой эфир | `/api/live` | `live/[id]` |
+| Папка                          | Вазифа   | Чӣ ҳаст                        | API                                        | Саҳифаҳо               |
+| ------------------------------ | -------- | ------------------------------ | ------------------------------------------ | ---------------------- |
+| `profile`                      | 003      | профил, обуна, махфият, Block  | `/api/profiles, /api/follows, /api/blocks` | `[username]`           |
+| `settings`                     | 005      | танзимот, 2FA, парол, More     | `/api/settings, /api/security`             | `settings`             |
+| `notifications`                | 007      | огоҳиномаҳо                    | `/api/notifications`                       | `notifications`        |
+| `search`                       | 007      | ҷустуҷӯ, ҳештег, ҷой           | `/api/search`                              | `search, tags, places` |
+| `direct`                       | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages`        | `direct`               |
+| `business`                     | 011      | Business ва омор               | `/api/business, /api/insights`             | `business`             |
+| `live` (дар 015 сохта мешавад) | 015      | прямой эфир                    | `/api/live`                                | `live/[id]`            |
 
 ## Муштарак — пеш аз тағйир хабар диҳед
 
@@ -60,14 +60,15 @@ prisma/                     база (муштарак)
 2. Қисми нав дар сервер се файл ва як сатр аст:
    ```js
    // controllers/search.controller.js
-   export const search = async ({ db, actorId, query }) => ok(await createSearchService(db).find(query.q, actorId));
+   export const search = async ({ db, actorId, query }) =>
+     ok(await createSearchService(db).find(query.q, actorId));
 
    // routes/search.routes.js
    export const searchRoutes = Router();
-   searchRoutes.get('/', handle(search));
+   searchRoutes.get("/", handle(search));
 
    // routes/index.js, поёни requireAuth ва readJson
-   apiRoutes.use('/search', searchRoutes);
+   apiRoutes.use("/search", searchRoutes);
    ```
    `actorId` ID-и корбари воридшуда аст. Онро ҳеҷ гоҳ аз `body` нагиред. Танҳо route-и бе вуруд болои `requireAuth` меистад.
 3. Агар route барои қисми шумо аллакай бошад (масалан `profile`, `follow`), ҳамон файлро давом диҳед, нусха насозед.
