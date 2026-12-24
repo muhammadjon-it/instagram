@@ -38,7 +38,9 @@ export function NavItemContent({
       <span
         className={cn(
           "relative",
-          image && active && "rounded-full ring-2 ring-ink",
+          // flex: бе он span аз аксаш баландтар мешавад ва ҳалқа овал мебарояд.
+          image && "flex rounded-full",
+          image && active && "ring-2 ring-ink",
         )}
       >
         {image}

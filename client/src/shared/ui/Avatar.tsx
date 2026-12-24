@@ -28,6 +28,10 @@ export function Avatar({
           alt=""
           className="size-full object-cover"
           onError={() => setBroken(mediaId)}
+          // Саҳифа аз сервер меояд: акс метавонад пеш аз React ноком шавад ва onError намеояд.
+          ref={(img) => {
+            if (img?.complete && !img.naturalWidth) setBroken(mediaId);
+          }}
         />
       ) : (
         [...name][0]
