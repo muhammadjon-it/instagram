@@ -24,6 +24,7 @@ enum PublicationState {
   ARCHIVED
 }
 
+// username ва email дар база ҳамеша бо ҳарфи хурданд (CHECK дар migration-и signup_sessions)
 model Account {
   id                 String                    @id @default(cuid())
   username           String                    @unique
@@ -43,6 +44,9 @@ model Account {
   followers          Follow[]                  @relation("followers")
   participations     ConversationParticipant[]
   idempotencyRecords IdempotencyRecord[]
+  // Ҳисобҳои пеш аз 002 санаи таваллуд надоранд
+  birthDate          DateTime?                 @db.Date
+  sessions           Session[]
 }
 
 model Profile {
@@ -193,4 +197,43 @@ model IdempotencyRecord {
 
   @@id([accountId, key])
   @@index([createdAt])
+}
+
+// Токен танҳо дар cookie аст, дар база ҳеши он
+model Session {
+  tokenHash  String   @id
+  accountId  String
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+}
+
+// Форма ва рамзи Email-и як браузер. codeHash то фиристодани аввал холӣ аст
+model EmailChallenge {
+  id            String    @id @default(cuid())
+  purpose       String
+  tokenHash     String    @unique
+  email         String
+  payload       Json
+  codeHash      String?
+  codeExpiresAt DateTime?
+  attempts      Int       @default(0)
+  usedAt        DateTime?
+  nextCodeAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([purpose, email])
+}
+
+// Кӯшишҳои нодурусти вуруд. Калидҳо ҳеши ном ва суроғаи шабакаанд
+model LoginThrottle {
+  usernameKey  String
+  addressKey   String
+  failures     Int       @default(0)
+  blockedUntil DateTime?
+
+  @@id([usernameKey, addressKey])
 }

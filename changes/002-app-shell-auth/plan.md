@@ -51,7 +51,7 @@ Create `server/src/routes/auth.routes.js`, `server/src/controllers/auth.controll
 
 ## Tasks
 
-- [ ] T1 — Tables, `birthDate`, lower-case checks and migration; tests create accounts through them · AC: 002-AC8, 002-AC10 · files: prisma/schema.prisma, prisma/migrations/, server/tests/integration/002-schema.test.js
+- [x] T1 — Tables, `birthDate`, lower-case checks and migration; tests create accounts through them · AC: 002-AC8, 002-AC10 · files: prisma/schema.prisma, prisma/migrations/, server/tests/integration/002-schema.test.js
 - [ ] T2 — Field rules, common-password list, reserved names, age check, Argon2id · AC: 002-AC9, 002-AC30, 002-AC31 · files: server/src/services/authRules.js, server/src/services/commonPasswords.js, server/src/services/password.js, server/tests/auth-rules.test.js
 - [ ] T3 — Session service, real `authenticate`, visitor address, Origin check, cookies, `retryAfterSeconds` · AC: 002-AC10, 002-AC14, 002-AC15, 002-AC32, 002-AC40, 002-AC44 · files: server/src/services/sessions.js, server/src/middleware/auth.js, server/src/app.js, server/src/server.js, server/src/config.js, server/src/utils/errors.js, server/tests/helpers/env.js, server/tests/integration/002-session.test.js
 - [ ] T4 — Email challenges and mailer: SMTP with 10-second timeouts, outbox, three languages; adds `nodemailer` · AC: 002-AC2, 002-AC4, 002-AC5, 002-AC6, 002-AC7, 002-AC35 · files: server/src/services/challenges.js, server/src/mail/mailer.js, server/src/mail/templates.js, package.json, server/tests/integration/002-codes.test.js
