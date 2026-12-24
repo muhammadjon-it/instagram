@@ -1,1 +1,34 @@
-{"name":"instagram","private":true,"type":"module","scripts":{"test":"node --test --test-concurrency=1 \"server/tests/**/*.test.js\"","typecheck":"node --check server/src/app.js","lint":"node --check server/src/app.js","test:e2e":"playwright test","prisma:validate":"prisma validate","prisma:generate":"prisma generate","prisma:migrate":"prisma migrate dev","dev:client":"npm --prefix client run dev","build:client":"npm --prefix client run build","dev:server":"node --env-file-if-exists=.env --watch server/src/index.js"},"dependencies":{"@prisma/client":"^6.19.0"},"devDependencies":{"@playwright/test":"^1.66.1","prisma":"^6.19.0"}}
+{
+  "name": "instagram",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --env-file-if-exists=.env --test --test-timeout=60000 \"server/tests/**/*.test.js\"",
+    "typecheck": "node -e \"import('./server/src/server.js')\"",
+    "lint": "node --check server/src/app.js",
+    "test:e2e": "playwright test",
+    "prisma:validate": "prisma validate",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "dev:client": "npm --prefix client run dev",
+    "typecheck:client": "npm --prefix client run typecheck",
+    "build:client": "npm --prefix client run build",
+    "dev:server": "node --env-file-if-exists=.env --watch server/src/server.js",
+    "prisma:deploy": "prisma migrate deploy",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@ffprobe-installer/ffprobe": "^2.1.2",
+    "@prisma/client": "^6.19.0",
+    "express": "^5.3.0",
+    "nodemailer": "^11.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "prisma": "^6.19.0"
+  },
+  "engines": {
+    "node": ">=24.7"
+  }
+}

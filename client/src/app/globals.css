@@ -1,8 +1,19 @@
 @import "tailwindcss";
 
 /* Рангҳо аз DESIGN-TZ.md, боби 2 */
-:root { --bg: #ffffff; --surface: #fafafa; --line: #dbdbdb; --ink: #111111; --muted: #737373; }
-[data-theme="dark"] { --bg: #0b0b0f; --surface: #15151b; --line: #2a2a33; --ink: #f5f5f5; }
+:root {
+  --bg: #ffffff;
+  --surface: #fafafa;
+  --line: #dbdbdb;
+  --ink: #111111;
+  --muted: #737373;
+}
+[data-theme="dark"] {
+  --bg: #0b0b0f;
+  --surface: #15151b;
+  --line: #2a2a33;
+  --ink: #f5f5f5;
+}
 
 @theme inline {
   --color-bg: var(--bg);
@@ -20,4 +31,7 @@
   --radius-button: 10px;
 }
 
-body { background: var(--bg); color: var(--ink); }
+body {
+  background: var(--bg);
+  color: var(--ink);
+}

@@ -9,35 +9,44 @@
 ## 2. Забони визуалӣ
 
 - Услуб: Instagram Web/App clone, minimal, mobile-first, content-first.
-- Заминаи Light: `#FFFFFF`, сатҳи дуюм `#FAFAFA`, border `#DBDBDB`.
-- Матни асосӣ: `#111111`, матни дуюм `#737373`.
-- Ранги primary: gradient-и Instagram аз `#833AB4` ба `#E1306C`, `#FD1D1D` ва `#FCAF45`.
-- Success: `#16A34A`, danger: `#DC2626`, warning: `#D97706`.
-- Radius: card `16px`, button `10px`, avatar `999px`.
+Рангҳои Light ва Dark 24.12.2026 аз CSS-и instagram.com гирифта шудаанд.
+
+- Заминаи Light: `#FFFFFF`, сатҳи дуюм `#F3F5F7`, border `#DBDFE4`.
+- Матни асосӣ: `#0C1014`, матни дуюм `#6A717A`.
+- Ранги primary (тугмаҳо): кабуд `#4A5DF9`.
+- Gradient-и `#833AB4`, `#E1306C`, `#FD1D1D`, `#FCAF45` танҳо барои лого ва ҳалқаи Story.
+- Success: `#16A34A`, danger: `#ED4956`, warning: `#D97706`.
+- Radius: card ва input `16px`, button дар вуруд ва сабти ном `22px` (баландӣ `44px`), дар дохили барнома `8px` (баландӣ `32px`), дар Profile `12px` (баландӣ `44px`), avatar `999px`.
 - Соя: хеле нарм, бе card-ҳои вазнини 3D.
 - Font: Inter ё системаи `ui-sans-serif`.
 - Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px, бо tooltip дар веб.
-- Dark mode: background `#0B0B0F`, surface `#15151B`, border `#2A2A33`, text `#F5F5F5`.
+- Dark mode: background `#0C1014`, surface `#25292E`, равзана `#212328`, border `#2B3036`, text `#F8F9F9`, матни дуюм `#A2AAB4`.
+- Нишони нохонда: `#FF3040`.
 
 ## 3. Layout-и умумӣ
 
 ### Desktop, аз 1200px
 
-- Sidebar-и собити чап `240px`.
-- Content-и марказӣ max-width `680px`.
-- Панели рости `300px` бо profile ва suggestions.
+Андозаҳо 24.12.2026 дар instagram.com чен шудаанд.
+
+- Sidebar-и собити чап `72px` бо иконкаҳои `24px`, баландии банд `56px`, radius `12px`. Ҳангоми бурдани муш ё фокуси клавиатура то `238px` болои content васеъ мешавад ва номҳоро (`16px`) нишон медиҳад.
+- Банди фаъол: иконкаи пур ва номи ғафс. Банди зери муш: заминаи хокистарии нарм.
+- Тартиб: лого, Home, Reels, Messages, Search, Notifications, Create, Profile, дар поён More.
+- Story rail то `610px`, пости лента `470px`.
+- Панели рости `319px` бо profile ва suggestions.
+- Шумораи нохонда: доираи сурх дар кунҷи иконка.
 - Header-и content sticky.
-- Grid-и Explore ва Profile бо 3 сутун.
+- Grid-и Explore ва Profile бо 4 сутун.
 
 ### Tablet, 768–1199px
 
-- Sidebar `72px` бо иконкаҳо.
+- Sidebar мисли desktop.
 - Панели рост пинҳон.
 - Content max-width `680px`.
 
 ### Mobile, 360–767px
 
-- Sidebar ба bottom navigation мегузарад.
+- Sidebar ба bottom navigation мегузарад: баландӣ `50px`, иконкаҳо `24px`, тартиб Home, Search, Reels, Create, Messages, Profile. Дар боло лого ва Notifications.
 - Header compact.
 - Content full width.
 - Stories horizontal scroll.
@@ -46,44 +55,49 @@
 
 ## 4. Ранг ва компонентҳо
 
-- Primary button gradient, матни сафед.
-- Secondary button transparent бо border.
+- Primary button кабуд, матни сафед. Дар вуруд то пур шудани майдонҳо камранг ва ғайрифаъол, дар сабти ном ҳамеша фаъол.
+- Secondary button: заминаи `#F0F2F5` бе border, матни сиёҳ. Дар саҳифаи вуруд transparent бо border.
 - Danger button сурх танҳо барои Delete/Block/Report.
-- Input height `44px`, focus ring бо primary.
+- Input height `60px` дар вуруд ва сабти ном, `44px` дар ҷойҳои дигар, focus ring бо primary.
 - Skeleton бо gradient-и нарм.
 - Toast барои success/error.
-- Modal дар desktop centered, дар mobile bottom sheet.
+- Modal дар desktop centered: `680px`, radius тақрибан `28px`, сарлавҳа дар боло, ✕ дар кунҷи рости экран, заминаи торик. Дар mobile bottom sheet.
 - Confirm dialog барои Delete, Unsend, Logout all devices ва Delete Account.
 
 ## 5. Саҳифаҳо
 
 ### Authentication
 
-- Login бо username/email ва password.
-- Create Account бо email, username, password ва email verification.
+- Login бо username ва password.
+- Create Account як саҳифаи дароз аст: почта, парол, санаи таваллуд (рӯз, моҳ, сол), номи пурра, номи корбар. Дар поён «Фиристодан» ва «Ман аллакай аккаунт дорам». Баъд тасдиқи почта.
 - Forgot Password.
 - 2FA бо Email ё Google Authenticator.
 - Backup Codes.
-- Desktop split layout бо visual panel, mobile single column.
+- Desktop split layout: чап лого ва тасвир, рост форма. Mobile single column. Тартиб: майдонҳо, «Ворид шудан», «Паролро фаромӯш кардед?», «Сохтани аккаунт». Тасвирҳои Instagram нусхабардорӣ намешаванд, тасвири худамон.
 
 ### Home Feed
 
-- Sidebar: Home, Search, Explore, Reels, Messages, Notifications, Create, Profile, More.
+- Sidebar: тартиб дар боби 3.
 - Story rail дар боло.
 - Post card бо avatar, username, timestamp, media, Like, Comment, Repost, Share, Save.
 - Carousel то 20 файл бо counter ва dots.
 - Tabs: For You, Following, Favorites.
 - Infinite scroll, skeleton, retry ва empty state.
 
+### Create
+
+- Desktop: modal `680 × 724px`, иконка, матни «Акс ва видеоро ба ин ҷо кашед» ва тугмаи «Аз компютер интихоб кунед».
+- Mobile: менюи хурди `200px` болои тугмаи +, ҳар банд бо ном ва иконка.
+
 ### Search
 
-- Search overlay/panel бо debounce.
+- Майдони ҷустуҷӯ дар болои саҳифаи Explore (`590px`, баландӣ `40px`, капсула) бо debounce. Панели паҳлуӣ нест.
 - Tabs: Top, Accounts, Posts, Reels, Tags, Places, Audio.
 - Recent searches, Clear all ва no results.
 
 ### Explore
 
-- Responsive masonry/grid.
+- Шабака бо 4 сутун дар desktop: ҳар банд `263 × 350px` (3:4), фосила `1px`, паҳнои умумӣ `1055px`. Нишони намуд дар кунҷи рости боло.
 - Hover overlay бо likes/comments.
 - Filter chips ва category tabs.
 - Post modal бо Next/Previous.
@@ -91,16 +105,16 @@
 
 ### Reels
 
-- Fullscreen vertical video.
-- Right action rail: Like, Comment, Repost, Share, Save.
+- Видеои амудӣ дар марказ, `488 × 868px` дар экрани `900px`, тугмаҳои «пешина» ва «навбатӣ» (`44px`, доира) дар рост.
+- Дар рости видео: Like, Comment, Repost, Share, Save, More ва аудио, иконкаҳо `24px`, қадам `64px`, шумора дар зер.
 - Bottom metadata: avatar, Follow, caption, audio.
 - Tabs: For You, Following, Friends.
 - Keyboard controls desktop ва swipe controls mobile.
 
 ### Direct
 
-- Chat list бо unread badge.
-- Conversation panel.
+- Chat list бо unread badge, паҳно тақрибан `400px`: номи аккаунт, ҷустуҷӯ (`40px`, капсула), Notes, рӯйхат бо аватари `56px` ва қадами `72px`.
+- Conversation panel. То интихоби чат: иконка, «Паёмҳои шумо» ва тугмаи «Фиристодани паём».
 - Message bubble, reply preview, emoji reaction, edit, unsend.
 - Image/video/voice message preview.
 - Message Requests.
@@ -117,7 +131,8 @@
 
 ### Profile
 
-- Header бо avatar, username, bio, links ва buttons.
+- Header `680px`: avatar `150px`, дар mobile `77px`, username, bio, links ва ду тугма дар як қатор. Highlights `85px`.
+- Шабака бо 4 сутун, банди `263 × 350px`. Дар mobile 3 сутун.
 - Stats: posts, followers, following.
 - Tabs: Posts, Reels, Saved, Tagged.
 - Edit Profile, Share Profile, QR.
@@ -127,12 +142,14 @@
 ### Notifications
 
 - Tabs All, Following ва Requests.
+- Desktop: панели паҳлуии `460px` бо ✕. Mobile: саҳифаи пурра. Филтрҳо капсулаи `32px`. Гурӯҳҳо аз рӯйи вақт.
 - Notification rows бо avatar, message, timestamp ва action.
 - Read/unread state.
 - Mark all as read.
 
 ### Settings
 
+- Desktop: рӯйхати бахшҳо дар чап бо ҷустуҷӯ, мундариҷа `610px` дар рост. Майдонҳо radius `12px`.
 - Account, Privacy, Security, Notifications, Language, Appearance, Content Preferences.
 - Language selector: тоҷикӣ, русӣ, English.
 - Light/Dark/System.
@@ -182,3 +199,16 @@
 - Keyboard/accessibility states.
 - Prototype-и кликабел.
 - Screenshot барои desktop `1440x900`, tablet `1024x768` ва mobile `390x844`.
+
+## 10. Дизайни худамон
+
+Муҳаммадҷон 24.12.2026 иҷозат дод, ки ҷойҳои безеби Instagram беҳтар карда шаванд. Ҷойи меню, саҳифаҳо ва рафтори тугмаҳо мисли Instagram мемонанд, танҳо намуд беҳтар мешавад.
+
+- Як ранги кабуд `#4A5DF9` дар ҳама ҷо. Instagram дар вуруд, сабти ном ва дохили барнома кабудҳои гуногун дорад.
+- Як шрифт дар ҳама ҷо, аз ҷумла сарлавҳаи калони саҳифаи вуруд, бо ҳарфҳои тоҷикӣ (ғ, ӣ, қ, ӯ, ҳ, ҷ).
+- Profile дар телефон: шумораҳо дар боло, номҳо дар зер, калима аз миён шикаста намешавад. Матни тугма дар як сатр аст.
+- Филтрҳои Notifications дар канор нарм хира мешаванд, то маълум бошад, ки боз ҳаст.
+- Дар телефон ягон саҳифа ба паҳлу намелағжад.
+- Гузаришҳои нарм 150–200 ms барои меню, равзана ва тугма. Агар корбар дар система ҳаракатро хомӯш карда бошад, онҳо нестанд.
+- Саҳифаи вуруд тасвири худамонро дорад.
+- Реклама ва пайвандҳои дигар маҳсулоти Meta нестанд.

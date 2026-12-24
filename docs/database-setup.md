@@ -6,4 +6,8 @@
 4. Local development: `npm run prisma:migrate`.
 5. CI/production: `npm run prisma:deploy`, then `npm run prisma:generate`.
 
-The committed migration is under `prisma/migrations/20261223113000_init/`.
+Баъди `git pull`: `npm install`, баъд `npm run prisma:deploy`.
+
+Санҷишҳо: `npm test`. Онҳо базаҳои худро бо номи `<db>_001_*_test` месозанд, ба маълумоти шумо даст намерасонанд.
+
+Migration-ҳо дар `prisma/migrations/` мебошанд.

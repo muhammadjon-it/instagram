@@ -14,11 +14,14 @@ Source of truth is `workflow.config.json`, not this file.
 - Use personal branches (muhammadjon for the lead, collaborator chooses their own) with an approved plan. Keep main for reviewed merges.
 - Never approve a spec, plan or TZ on the user's behalf — only the user approves.
 - Never invent business rules or answers for the client; ask, or mark `[ASSUMPTION]` — a guess in the TZ becomes a bug later.
+- Use only the technologies in `docs/TECHNOLOGIES.md`. Client: Next.js, TypeScript (`.tsx`), Tailwind, TanStack Query, Zustand, Zod, shadcn/ui. Server: JavaScript, Express.js, PostgreSQL, Prisma. Never swap one silently, in code or in a plan.
+- Before adding anything new, explain to the user in Tajik what it is, where exactly it goes, why, what happens without it, with proof, and wait for an explicit yes.
 - Secrets live in environment variables; `.mcp.json` and settings hold `${ENV_VAR}` references only.
 - Every behaviour change has a test named `[NNN-ACn] …` — evidence is checked by ID.
 - Do not push, merge or change GitHub settings without an explicit "go".
 
 ## Where to find what
+- Mandatory technologies and the rule for new ones: `docs/TECHNOLOGIES.md`.
 - Folder structure and who owns what: `docs/STRUCTURE.md`.
 - Current state: `PROGRESS.md` and `changes/NNN-*/` (spec.md, plan.md, evidence.md).
 - Client requirements: `tz/TZ.md`, `tz/features.md`, `tz/discovery.md`; raw client input in `tz/inputs/`.
