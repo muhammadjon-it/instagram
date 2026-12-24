@@ -1,6 +1,6 @@
 # ADR-0033 — Likes, comments, saves and reposts belong to `Post`; a Reel will be a kind of post
 
-Status: proposed
+Status: accepted
 
 ## Decision
 

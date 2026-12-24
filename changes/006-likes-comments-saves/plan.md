@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "006"
 spec: changes/006-likes-comments-saves/spec.md
 created: 2026-12-24
