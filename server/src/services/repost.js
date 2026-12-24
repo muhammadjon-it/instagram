@@ -1,0 +1,68 @@
+import { forbidden } from "../utils/errors.js";
+import { canViewAccount } from "./access.js";
+import { readText } from "./caption.js";
+import { afterCursor, toCursor } from "./cursor.js";
+import { withExtra, withExtras } from "./postExtras.js";
+import { postInclude, readPublication, toPostDto } from "./publication.js";
+import { notBlocked } from "./relations.js";
+
+const PAGE = 24;
+const MAX_NOTE = 60;
+
+// Бознашр танҳо ба пости аслӣ ишора мекунад, файлҳоро нусха намекунад (R-042).
+export function createRepostService(db) {
+  return {
+    async add(accountId, input) {
+      const postId = String(input.postId);
+      const note =
+        input.note === undefined || input.note === null
+          ? null
+          : readText(input.note, "note", MAX_NOTE);
+      const post = await readPublication(db, "post", postId, accountId);
+      if (!post.canRepost) throw forbidden();
+      await db.repost.upsert({
+        where: { accountId_postId: { accountId, postId } },
+        create: { accountId, postId, note },
+        update: input.note === undefined ? {} : { note },
+      });
+      const { repostCount } = await withExtra(db, accountId, post);
+      return { postId, reposted: true, repostCount };
+    },
+    async remove(postId, accountId) {
+      await db.repost.deleteMany({ where: { postId, accountId } });
+      return { postId, reposted: false };
+    },
+    // Агар пост бойгонӣ ё муаллиф Private шавад, бознашр барои ҳама, ҳатто барои худи корбар, пинҳон мешавад.
+    async list(accountId, viewerId, cursor) {
+      if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
+      const rows = await db.repost.findMany({
+        where: {
+          accountId,
+          post: {
+            state: "PUBLISHED",
+            author: { visibility: "PUBLIC", ...notBlocked(viewerId) },
+          },
+          ...afterCursor(cursor, "postId"),
+        },
+        orderBy: [{ createdAt: "desc" }, { postId: "desc" }],
+        take: PAGE + 1,
+        include: { post: { include: postInclude } },
+      });
+      const page = rows.slice(0, PAGE);
+      const posts = await withExtras(
+        db,
+        viewerId,
+        page.map((row) => toPostDto(row.post)),
+      );
+      return {
+        reposts: page.map(({ note, createdAt }, i) => ({
+          note,
+          createdAt,
+          post: posts[i],
+        })),
+        nextCursor:
+          rows.length > PAGE ? toCursor(page.at(-1), page.at(-1).postId) : null,
+      };
+    },
+  };
+}

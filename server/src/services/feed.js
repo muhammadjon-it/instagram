@@ -1,4 +1,5 @@
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
+import { withExtras } from "./postExtras.js";
 import { postInclude, toPostDto } from "./publication.js";
 
 const PAGE = 10;
@@ -10,6 +11,7 @@ const visibleTo = (accountId) => ({
   state: "PUBLISHED",
   publishedAt: { not: null },
   authorId: { not: accountId },
+  hiddenFor: { none: { accountId } },
   author: {
     followers: { some: { followerId: accountId, status: "ACCEPTED" } },
     restrictedBy: { none: { ownerId: accountId, mutedPosts: true } },
@@ -26,16 +28,22 @@ export async function readFeed(db, accountId, cursor) {
   const page = rows.slice(0, PAGE);
   const cursorOf = (row) => toCursor(row, row.id, DATE);
   return {
-    posts: page.map(toPostDto),
+    posts: await withExtras(db, accountId, page.map(toPostDto)),
     nextCursor: rows.length > PAGE ? cursorOf(page.at(-1)) : null,
     topCursor: page.length ? cursorOf(page[0]) : null,
   };
 }
 
-// Оё болотар аз cursor пости нав ҳаст? Бе cursor лента холӣ буд.
+// Оё болотар аз cursor пости нав ҳаст? Бе cursor лента холӣ буд. Пости аз бойгонӣ баргашта нав нест.
 export async function hasNewPosts(db, accountId, cursor) {
   const found = await db.post.findFirst({
-    where: { AND: [visibleTo(accountId), beforeCursor(cursor, "id", DATE)] },
+    where: {
+      AND: [
+        visibleTo(accountId),
+        { restoredAt: null },
+        beforeCursor(cursor, "id", DATE),
+      ],
+    },
     select: { id: true },
   });
   return { hasNew: Boolean(found) };

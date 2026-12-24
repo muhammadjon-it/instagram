@@ -1,4 +1,24 @@
 import { canReadPrivateMedia } from "./permissions.js";
+import { notBlocked } from "./relations.js";
+
+// Ҳамон қоидаи canViewAccount ва readPublication ҳамчун филтр, барои тамоми саҳифаи постҳо.
+export const viewablePosts = (viewerId) => ({
+  OR: [
+    { authorId: viewerId },
+    {
+      state: "PUBLISHED",
+      author: {
+        ...notBlocked(viewerId),
+        OR: [
+          { visibility: "PUBLIC" },
+          {
+            followers: { some: { followerId: viewerId, status: "ACCEPTED" } },
+          },
+        ],
+      },
+    },
+  ],
+});
 
 export async function canViewAccount(db, ownerId, viewerId) {
   if (ownerId === viewerId) return true;

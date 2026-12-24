@@ -11,6 +11,7 @@ const SECRET_KEYS = new Set([
   "email",
   "body",
   "caption",
+  "note",
   "text",
 ]);
 

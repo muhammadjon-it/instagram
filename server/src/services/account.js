@@ -54,6 +54,22 @@ export function createAccountService(db) {
         throw notFound();
       return toAccount(row, viewerId);
     },
+    // About This Account: танҳо моҳу соли сохтан, бе почта ва санаи таваллуд.
+    async about(id, viewerId) {
+      const row = await db.account.findUnique({
+        where: { id },
+        include: { profile: true },
+      });
+      if (!row || (await blocksBetween(db, viewerId, id)).byOther)
+        throw notFound();
+      const { username, displayName, avatarMediaId } = toAccount(row, viewerId);
+      return {
+        username,
+        displayName,
+        avatarMediaId,
+        joined: row.createdAt.toISOString().slice(0, 7),
+      };
+    },
     async setVisibility(id, viewerId, visibility) {
       if (id !== viewerId) throw forbidden();
       if (!["PUBLIC", "PRIVATE"].includes(visibility))

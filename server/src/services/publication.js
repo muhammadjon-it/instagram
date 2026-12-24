@@ -1,4 +1,5 @@
 import { canViewAccount } from "./access.js";
+import { withExtra } from "./postExtras.js";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 
@@ -7,7 +8,7 @@ const transitions = {
   PROCESSING: new Set(["PUBLISHED", "FAILED"]),
   PUBLISHED: new Set(["ARCHIVED"]),
   FAILED: new Set(["PROCESSING"]),
-  ARCHIVED: new Set(),
+  ARCHIVED: new Set(["PUBLISHED"]),
 };
 const kinds = {
   post: ["post-image", "post-video"],
@@ -86,7 +87,6 @@ export async function retryPublications(tx, mediaId) {
 
 export const postInclude = {
   media: { orderBy: { position: "asc" } },
-  _count: { select: { likes: true } },
   author: {
     select: {
       id: true,
@@ -124,7 +124,6 @@ export const toPostDto = (row) => ({
   createdAt: row.createdAt,
   publishedAt: row.publishedAt,
   media: row.media.map(toMedia),
-  likeCount: row._count.likes,
 });
 const toDto = (model, row) => ({
   id: row.id,
@@ -178,5 +177,7 @@ export async function readPublication(db, model, id, viewerId) {
       throw forbidden();
     if (!(await canViewAccount(db, row.authorId, viewerId))) throw forbidden();
   }
-  return model === "post" ? toPostDto(row) : toDto(model, row);
+  return model === "post"
+    ? withExtra(db, viewerId, toPostDto(row))
+    : toDto(model, row);
 }

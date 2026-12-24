@@ -1,6 +1,8 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { readCaption } from "./caption.js";
+import { afterCursor, toCursor } from "./cursor.js";
+import { withExtra, withExtras } from "./postExtras.js";
 import {
   createPublicationService,
   postInclude,
@@ -9,6 +11,9 @@ import {
 
 const KINDS = ["post-image", "post-video"];
 const MAX_FILES = 20;
+const ARCHIVE_PAGE = 24;
+// Танзимҳои муаллиф, ки баъди нашр иваз мешаванд (R-041, R-048).
+const SETTINGS = ["likesHidden", "commentsOff"];
 // ТЗ R-117: аз 4:5 то 1.91:1.
 const MIN_ASPECT = 0.8;
 const MAX_ASPECT = 1.91;
@@ -94,17 +99,18 @@ export async function createPost(db, authorId, input) {
           state: "PROCESSING",
         },
       });
-    return toPostDto(
-      await tx.post.findUnique({ where: { id }, include: postInclude }),
-    );
+    return find(tx, id);
   });
 }
 
-const find = async (db, id) =>
-  toPostDto(await db.post.findUnique({ where: { id }, include: postInclude }));
+// Танҳо барои муаллиф: амали ӯ аллакай санҷида шудааст.
+const find = async (db, id) => {
+  const row = await db.post.findUnique({ where: { id }, include: postInclude });
+  return withExtra(db, row.authorId, toPostDto(row));
+};
 
 // Қулф намегузорад, ки коркарди файл ва амали муаллиф ҳамдигарро вайрон кунанд.
-async function lockOwn(tx, authorId, id) {
+export async function lockOwn(tx, authorId, id) {
   const [row] =
     await tx.$queryRaw`SELECT "authorId", "state"::text AS "state" FROM "Post" WHERE "id" = ${id} FOR UPDATE`;
   if (row?.authorId !== authorId) throw forbidden();
@@ -118,17 +124,21 @@ export async function pendingPosts(db, authorId) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: postInclude,
   });
-  return { posts: rows.map(toPostDto) };
+  return { posts: await withExtras(db, authorId, rows.map(toPostDto)) };
 }
 
 export async function editPost(db, authorId, id, input) {
-  const extra = Object.keys(input).find((field) => field !== "caption");
-  if (extra) throw invalid(extra);
-  if (input.caption === undefined) throw invalid("caption", "REQUIRED");
-  const caption = readCaption(input.caption);
+  const data = {};
+  for (const [field, value] of Object.entries(input)) {
+    if (field === "caption") data.caption = readCaption(value);
+    else if (SETTINGS.includes(field) && typeof value === "boolean")
+      data[field] = value;
+    else throw invalid(field);
+  }
+  if (!Object.keys(data).length) throw invalid("caption", "REQUIRED");
   return withTransaction(db, async (tx) => {
     await lockOwn(tx, authorId, id);
-    await tx.post.update({ where: { id }, data: { caption } });
+    await tx.post.update({ where: { id }, data });
     return find(tx, id);
   });
 }
@@ -144,6 +154,47 @@ export async function deletePost(db, authorId, id) {
     await tx.post.delete({ where: { id } });
     return media.flatMap((m) => [m.objectKey, m.displayKey]).filter(Boolean);
   });
+}
+
+// Бойгонӣ ва баргардонидан: вақти нашр, лайкҳо ва шарҳҳо дар ҷояшон мемонанд (R-048).
+export async function archivePost(db, authorId, id, archived) {
+  const [from, to, data] = archived
+    ? ["PUBLISHED", "ARCHIVED", { pinnedAt: null }]
+    : ["ARCHIVED", "PUBLISHED", { restoredAt: new Date() }];
+  return withTransaction(db, async (tx) => {
+    const { state } = await lockOwn(tx, authorId, id);
+    if (state !== to) {
+      if (state !== from) throw appError(409, "CONFLICT");
+      await createPublicationService(tx, "post").transition(
+        { id },
+        from,
+        to,
+        data,
+      );
+    }
+    return find(tx, id);
+  });
+}
+
+export async function archivedPosts(db, authorId, cursor) {
+  const rows = await db.post.findMany({
+    where: {
+      authorId,
+      state: "ARCHIVED",
+      ...afterCursor(cursor, "id", "publishedAt"),
+    },
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    take: ARCHIVE_PAGE + 1,
+    include: postInclude,
+  });
+  const page = rows.slice(0, ARCHIVE_PAGE);
+  return {
+    posts: await withExtras(db, authorId, page.map(toPostDto)),
+    nextCursor:
+      rows.length > ARCHIVE_PAGE
+        ? toCursor(page.at(-1), page.at(-1).id, "publishedAt")
+        : null,
+  };
 }
 
 export async function retryPost(db, authorId, id) {

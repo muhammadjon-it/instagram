@@ -1,4 +1,6 @@
 import {
+  archivedPosts,
+  archivePost,
   createPost,
   deletePost,
   editPost,
@@ -17,6 +19,12 @@ export const createPostHandler = async (ctx) => {
 };
 export const getPendingPosts = async ({ db, actorId }) =>
   ok(await pendingPosts(db, actorId));
+export const getArchivedPosts = async ({ db, actorId, query }) =>
+  ok(await archivedPosts(db, actorId, query.cursor));
+export const archive =
+  (archived) =>
+  async ({ db, actorId, params }) =>
+    ok(await archivePost(db, actorId, params.id, archived));
 export const updatePost = async ({ db, actorId, params, body }) =>
   ok(await editPost(db, actorId, params.id, body));
 export const removePost = async ({

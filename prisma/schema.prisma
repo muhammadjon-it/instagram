@@ -17,6 +17,25 @@ enum Visibility {
   PRIVATE
 }
 
+enum CommentState {
+  VISIBLE
+  PENDING
+}
+
+enum ReportKind {
+  POST
+  COMMENT
+}
+
+enum ReportReason {
+  SPAM
+  NUDITY
+  HATE
+  VIOLENCE
+  FALSE_INFO
+  OTHER
+}
+
 enum PublicationState {
   PROCESSING
   PUBLISHED
@@ -49,6 +68,13 @@ model Account {
   sessions           Session[]
   restrictions       Restriction[]             @relation("restrictionOwner")
   restrictedBy       Restriction[]             @relation("restrictionTarget")
+  comments           Comment[]
+  commentLikes       CommentLike[]
+  saves              Save[]
+  collections        Collection[]
+  reposts            Repost[]
+  hiddenPosts        HiddenPost[]
+  reports            Report[]
 }
 
 model Profile {
@@ -139,9 +165,18 @@ model Post {
   aspect      Float?
   // Лаҳзаи нашр, на сохтан: лента аз рӯйи ин тартиб мешавад
   publishedAt DateTime?
+  // Интихоби муаллиф: шумораи лайкҳо аз дигарон пинҳон, шарҳҳо хомӯш
+  likesHidden Boolean          @default(false)
+  commentsOff Boolean          @default(false)
+  // Аз бойгонӣ баргашт: ҷойи пешинаро мегирад ва дар лента «нав» нест
+  restoredAt  DateTime?
   author      Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   media       Media[]
   likes       Like[]
+  comments    Comment[]
+  saves       Save[]
+  reposts     Repost[]
+  hiddenFor   HiddenPost[]
 
   @@index([authorId, createdAt])
   @@index([authorId, publishedAt, id])
@@ -156,6 +191,114 @@ model Like {
   account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@unique([postId, accountId])
+}
+
+// parentId шарҳи асосист: ҷавобҳо як сатҳ доранд. PENDING иҷозати муаллифи постро интизор аст
+model Comment {
+  id        String        @id @default(cuid())
+  postId    String
+  authorId  String
+  parentId  String?
+  body      String
+  state     CommentState  @default(VISIBLE)
+  pinnedAt  DateTime?
+  createdAt DateTime      @default(now())
+  post      Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    Account       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent    Comment?      @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[]     @relation("replies")
+  likes     CommentLike[]
+
+  @@index([postId, createdAt, id])
+  @@index([parentId, createdAt, id])
+  @@index([authorId])
+}
+
+model CommentLike {
+  commentId String
+  accountId String
+  createdAt DateTime @default(now())
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([commentId, accountId])
+  @@index([accountId])
+}
+
+model Save {
+  accountId String
+  postId    String
+  createdAt DateTime         @default(now())
+  account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  items     CollectionItem[]
+
+  @@id([accountId, postId])
+  @@index([accountId, createdAt])
+  @@index([postId])
+}
+
+model Collection {
+  id        String           @id @default(cuid())
+  accountId String
+  name      String
+  createdAt DateTime         @default(now())
+  account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  items     CollectionItem[]
+
+  @@unique([id, accountId])
+  @@index([accountId])
+}
+
+// Ба худи захира такя мекунад: пост аз All Posts равад, аз ҳамаи маҷмуаҳо меравад.
+// accountId дар ҳарду калид: пост танҳо ба маҷмуаи ҳамон соҳиб медарояд
+model CollectionItem {
+  collectionId String
+  accountId    String
+  postId       String
+  createdAt    DateTime   @default(now())
+  collection   Collection @relation(fields: [collectionId, accountId], references: [id, accountId], onDelete: Cascade)
+  save         Save       @relation(fields: [accountId, postId], references: [accountId, postId], onDelete: Cascade)
+
+  @@id([collectionId, postId])
+  @@index([accountId, postId])
+}
+
+model Repost {
+  accountId String
+  postId    String
+  note      String?
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, postId])
+  @@index([accountId, createdAt])
+  @@index([postId])
+}
+
+model HiddenPost {
+  accountId String
+  postId    String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, postId])
+  @@index([postId])
+}
+
+// targetId пайванди база надорад: шикоят баъди ҳазфи мавод мемонад
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  kind       ReportKind
+  targetId   String
+  reason     ReportReason
+  createdAt  DateTime     @default(now())
+  reporter   Account      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, kind, targetId])
 }
 
 model Story {
