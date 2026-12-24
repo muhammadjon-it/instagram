@@ -4,6 +4,7 @@ import { createApp } from "./app.js";
 import { authenticate as sessionAuthenticate } from "./middleware/auth.js";
 import { loadConfig } from "./config.js";
 import { getDb } from "./db/client.js";
+import { createMailer } from "./mail/mailer.js";
 import { createSafeLogger } from "./utils/logger.js";
 import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
@@ -21,6 +22,7 @@ export function createStack({
   sweepMs,
   write,
   now,
+  mailer = createMailer(config),
 } = {}) {
   const logger = createSafeLogger(write);
   const storage = createPrivateStorage({ root: config.mediaRoot });
@@ -42,6 +44,7 @@ export function createStack({
     pipeline,
     uploads,
     now,
+    mailer,
     origins: config.origins,
     secure: config.secure,
   });

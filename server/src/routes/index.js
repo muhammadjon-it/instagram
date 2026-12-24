@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { readJson } from "../middleware/readJson.js";
 import { accountRoutes } from "./account.routes.js";
+import { authRoutes } from "./auth.routes.js";
 import { conversationRoutes } from "./conversation.routes.js";
 import { followRoutes } from "./follow.routes.js";
 import { likeRoutes } from "./like.routes.js";
@@ -15,6 +16,7 @@ import { uploadRoutes } from "./upload.routes.js";
 export const apiRoutes = Router();
 
 // Route-и бе вуруд (масалан сабти ном) бояд болои ин сатр истад. Ҳама чизи поён сессия мехоҳад.
+apiRoutes.use("/auth", authRoutes);
 apiRoutes.use(requireAuth);
 
 apiRoutes.use("/uploads", uploadRoutes);

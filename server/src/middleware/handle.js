@@ -10,13 +10,14 @@ import { requestFingerprint, runIdempotent } from "./idempotency.js";
 export const handle =
   (controller, { requireKey = false, idempotent = true } = {}) =>
   async (req, res) => {
-    const { db, deps } = req.app.locals;
+    const { db, deps, logger } = req.app.locals;
     const { headers, actorId } = req;
     const body = req.body ?? {};
     const effects = [];
     const call = (client) =>
       controller({
         ...deps,
+        logger,
         db: client,
         actorId,
         params: req.params,

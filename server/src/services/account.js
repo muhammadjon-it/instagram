@@ -22,7 +22,7 @@ export function toAccount(row, viewerId) {
 
 export function createAccountService(db) {
   return {
-    // Route надорад: 002 онро баъди тасдиқи почта даъват мекунад.
+    // Route надорад: signup.js онро танҳо баъди тасдиқи почта даъват мекунад.
     async create(input) {
       if (!input?.username || !input?.email || !input?.passwordHash)
         throw new Error("INVALID_ACCOUNT_INPUT");
@@ -31,7 +31,13 @@ export function createAccountService(db) {
           username: input.username,
           email: input.email,
           passwordHash: input.passwordHash,
-          profile: { create: { language: input.language ?? "tg" } },
+          birthDate: input.birthDate ? new Date(input.birthDate) : null,
+          profile: {
+            create: {
+              language: input.language ?? "tg",
+              displayName: input.displayName ?? null,
+            },
+          },
         },
         include: { profile: true },
       });

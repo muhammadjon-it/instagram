@@ -59,9 +59,13 @@ export async function startStack(options = {}) {
   const root =
     options.root ?? (await mkdtemp(path.join(os.tmpdir(), "instagram-it-")));
   const logs = [];
+  // Санҷишҳо ҳеҷ гоҳ паёми воқеӣ намефиристанд.
+  const mails = [];
+  const mailer = { send: async (mail) => void mails.push(mail) };
   const stack = createStack({
     authenticate: testAuth,
     write: (line) => logs.push(line),
+    mailer,
     ...options,
     db,
     config: { ...loadConfig({}), ...options.config, mediaRoot: root },
@@ -74,6 +78,7 @@ export async function startStack(options = {}) {
     db,
     root,
     logs,
+    mails,
     base,
     port,
     async call(user, method, url, body, headers = {}) {
@@ -91,7 +96,11 @@ export async function startStack(options = {}) {
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      return { status: res.status, body: await res.json() };
+      return {
+        status: res.status,
+        body: await res.json(),
+        cookies: res.headers.getSetCookie(),
+      };
     },
     async upload(user, kind, mimeType, bytes, durationMs) {
       const init = await this.call(user, "POST", "/api/uploads/init", {
