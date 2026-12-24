@@ -1,11 +1,13 @@
 # Структураи лоиҳа
 
+Технологияҳои ҳатмӣ ва қоидаи иловаи чизи нав: `docs/TECHNOLOGIES.md`.
+
 ```
 client/                     Next.js, TypeScript (.tsx, .ts)
   src/app/                  саҳифаҳо (файли кӯтоҳ, танҳо компонентро аз features мегирад)
   src/features/<ном>/       коди ҳар қисм: компонентҳо, дархостҳо, messages.ts
   src/shared/               муштарак: ui, api, i18n
-server/
+server/                     Express.js, JavaScript
   src/modules/<ном>/        routes.js ва service-ҳои ҳар қисм
   src/services, media, ...  асоси вазифаи 001 (муштарак)
   tests/<ном>/              санҷишҳои ҳар қисм
