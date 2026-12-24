@@ -50,10 +50,10 @@
 
 ## 4. Ранг ва компонентҳо
 
-- Primary button кабуд, матни сафед. То пур шудани майдонҳо камранг ва ғайрифаъол.
+- Primary button кабуд, матни сафед. Дар вуруд то пур шудани майдонҳо камранг ва ғайрифаъол, дар сабти ном ҳамеша фаъол.
 - Secondary button transparent бо border.
 - Danger button сурх танҳо барои Delete/Block/Report.
-- Input height `44px`, focus ring бо primary.
+- Input height `60px` дар вуруд ва сабти ном, `44px` дар ҷойҳои дигар, focus ring бо primary.
 - Skeleton бо gradient-и нарм.
 - Toast барои success/error.
 - Modal дар desktop centered, дар mobile bottom sheet.
@@ -64,7 +64,7 @@
 ### Authentication
 
 - Login бо username ва password.
-- Create Account бо email, username, password ва email verification.
+- Create Account як саҳифаи дароз аст: почта, парол, санаи таваллуд (рӯз, моҳ, сол), номи пурра, номи корбар. Дар поён «Фиристодан» ва «Ман аллакай аккаунт дорам». Баъд тасдиқи почта.
 - Forgot Password.
 - 2FA бо Email ё Google Authenticator.
 - Backup Codes.
