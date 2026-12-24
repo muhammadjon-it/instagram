@@ -47,27 +47,48 @@ model Account {
   // Ҳисобҳои пеш аз 002 санаи таваллуд надоранд
   birthDate          DateTime?                 @db.Date
   sessions           Session[]
+  restrictions       Restriction[]             @relation("restrictionOwner")
+  restrictedBy       Restriction[]             @relation("restrictionTarget")
 }
 
 model Profile {
-  id            String  @id @default(cuid())
-  accountId     String  @unique
-  account       Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  id            String   @id @default(cuid())
+  accountId     String   @unique
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
   displayName   String?
   bio           String?
   avatarMediaId String?
-  language      String  @default("tg")
+  language      String   @default("tg")
+  links         String[] @default([])
 }
 
 model Follow {
-  id          String  @id @default(cuid())
+  id          String   @id @default(cuid())
   followerId  String
   followingId String
-  status      String  @default("ACCEPTED")
-  follower    Account @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
-  following   Account @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
+  status      String   @default("ACCEPTED")
+  createdAt   DateTime @default(now())
+  follower    Account  @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  following   Account  @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@unique([followerId, followingId])
+  @@index([followingId, status])
+}
+
+// Муносибати як ҳисоб ба дигаре (R-123). targetId аз он хабар намеёбад
+model Restriction {
+  ownerId      String
+  targetId     String
+  blocked      Boolean  @default(false)
+  restricted   Boolean  @default(false)
+  mutedPosts   Boolean  @default(false)
+  mutedStories Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  owner        Account  @relation("restrictionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target       Account  @relation("restrictionTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, targetId])
+  @@index([targetId])
 }
 
 model Media {
@@ -105,6 +126,8 @@ model Post {
   caption   String?
   state     PublicationState @default(PROCESSING)
   createdAt DateTime         @default(now())
+  // Дар болои профил маҳкамшуда (R-122)
+  pinnedAt  DateTime?
   author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   media     Media[]
   likes     Like[]
@@ -143,6 +166,7 @@ model Reel {
   mediaId   String
   state     PublicationState @default(PROCESSING)
   createdAt DateTime         @default(now())
+  pinnedAt  DateTime?
   media     Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
 

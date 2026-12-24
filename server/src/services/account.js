@@ -1,4 +1,6 @@
+import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
+import { blocksBetween } from "./restriction.js";
 
 // passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email ва language-ро танҳо соҳиб мебинад.
 export function toAccount(row, viewerId) {
@@ -48,21 +50,31 @@ export function createAccountService(db) {
         where: { id },
         include: { profile: true },
       });
-      if (!row) throw notFound();
+      if (!row || (await blocksBetween(db, viewerId, id)).byOther)
+        throw notFound();
       return toAccount(row, viewerId);
     },
     async setVisibility(id, viewerId, visibility) {
       if (id !== viewerId) throw forbidden();
       if (!["PUBLIC", "PRIVATE"].includes(visibility))
         throw invalid("visibility");
-      return toAccount(
-        await db.account.update({
+      return withTransaction(db, async (tx) => {
+        const row = await tx.account.update({
           where: { id },
           data: { visibility },
           include: { profile: true },
-        }),
-        viewerId,
-      );
+        });
+        // Ҳисоби Business танҳо Public аст (ТЗ боби 4).
+        if (visibility === "PRIVATE" && row.accountType === "BUSINESS")
+          throw invalid("visibility", "BUSINESS_PUBLIC_ONLY");
+        // R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
+        if (visibility === "PUBLIC")
+          await tx.follow.updateMany({
+            where: { followingId: id, status: "PENDING" },
+            data: { status: "ACCEPTED" },
+          });
+        return toAccount(row, viewerId);
+      });
     },
   };
 }

@@ -1,0 +1,30 @@
+# Профил, обуна ва махфият
+
+Манбаъ: 003. Рафтори ҷории система. Код: `client/src/features/profile/`, `server/src/services/{profile,profileContent,follow,people,restriction,access}.js`.
+
+## API
+| Суроға | Кор |
+|---|---|
+| `GET /api/profiles/by-username/:username`, `GET /api/profiles/:id` | профил мувофиқи ҳуқуқи бинанда |
+| `PATCH /api/profiles/:id` | ном (64), тавсиф (150), то 5 пайванди http/https, акс, забон; танҳо соҳиб |
+| `GET /api/profiles/:id/followers`, `/following` | рӯйхат, `?q=` ҷустуҷӯ, `?cursor=` саҳифаи баъдӣ |
+| `GET /api/profiles/:id/content/posts` ё `/reels` | шабака: аввал маҳкамшудаҳо, баъд аз нав ба кӯҳна |
+| `PUT` ё `DELETE /api/profiles/:id/pins/:kind/:itemId` | маҳкам кардан, ҷамъан то 3 (`PIN_LIMIT`) |
+| `PATCH /api/profiles/:id/restriction` | `blocked`, `restricted`, `mutedPosts`, `mutedStories` |
+| `GET /api/profiles/blocked` | ҳисобҳои бастаи худам |
+| `POST /api/follows`, `DELETE /api/follows/:id` | обуна ё дархост; бекор ё бозпас гирифтан |
+| `GET /api/follows/requests`, `PATCH /api/follows/decision` | дархостҳо; қабул ё рад |
+| `DELETE /api/follows/followers/:id` | хориҷи обуначӣ |
+| `PATCH /api/accounts/:id/visibility` | Public ⇄ Private |
+
+## Қоидаҳо
+- Public: обуна фавран. Private: `PENDING` то қабул, шумора зиёд намешавад. Такрори обуна сатри дуюм намесозад.
+- Private → Public ҳамаи дархостҳоро қабул мекунад, Public → Private обуначиёнро нигоҳ медорад. Дар интерфейс тасдиқ ҳатмист. Business танҳо Public аст.
+- Бегона дар профили пӯшида танҳо акс, ном, тавсиф ва шумораҳоро мебинад. Рӯйхатҳо ва мавод 403.
+- Block обунаро аз ҳар ду тараф қатъ мекунад. Барои басташуда ҳисоб 404 аст, акс, нашр ва паёми дунафара баста. Бандкунанда танҳо номро бо Unblock мебинад. Unblock обунаро барнамегардонад.
+- Дастрасӣ ба мавод танҳо дар `access.js` ҳал мешавад: Public/Private, обуна ва Block.
+- Обуна, намоёнӣ ва Block сатри ҳисобро қулф мекунанд, пас амалҳои ҳамзамон ҳолати нодуруст намемонанд.
+
+## Барои қисмҳои дигар
+- Ҷадвали `Restriction`: Restrict-ро 006 (шарҳ) ва 009 (паём), Mute-ро 004 (лента) ва 008 (Story) мехонанд. Ҳоло онҳо танҳо нигоҳ дошта мешаванд.
+- `<Avatar name mediaId>` акси профилро нишон медиҳад.

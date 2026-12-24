@@ -42,12 +42,12 @@ created: 2026-12-24
 
 ## Tasks
 
-- [ ] T1 — Тафтиши schema ва таъмини permission boundary барои профили Public/Private ва сессияи фаъол · AC: 003-AC10, 003-AC13, 003-AC14, 003-AC15, 003-AC19 · files: server/src/modules/profile/, prisma/schema.prisma
-- [ ] T2 — API-и профил ва таҳрири он (дидан, таҳрири avatar/ном/bio/links, ҳолати холӣ ва Not Found) · AC: 003-AC1, 003-AC2, 003-AC4, 003-AC19 · files: server/src/modules/profile/routes.js
-- [ ] T3 — API-и обуна ва дархостҳо (Follow, Unfollow, Requested, Accept, Reject, Remove, манъи self/duplicate follow) · AC: 003-AC3, 003-AC8, 003-AC9, 003-AC11 · files: server/src/modules/profile/
-- [ ] T4 — API-и гузариши Public ↔ Private (қабули худкори Pending дар Private→Public, нигоҳ доштани Followers дар Public→Private) ва Block/Restrict/Mute · AC: 003-AC5, 003-AC6, 003-AC7, 003-AC12, 003-AC16 · files: server/src/modules/profile/
-- [ ] T5 — UI-и профил дар `client/src/features/profile/` ва `client/src/app/[username]/` бо 3 забон (`tg`, `ru`, `en`), ҳолатҳои Empty / Error+Retry / Not Found · AC: 003-AC1, 003-AC2, 003-AC4, 003-AC5, 003-AC16, 003-AC17, 003-AC18, 003-AC19 · files: client/src/features/profile/, client/src/app/[username]/page.js
-- [ ] T6 — Навиштани санҷишҳои `[003-AC1]`..`[003-AC19]`, санҷиши браузер (360px/1440px) ва ҳуҷҷати `specs/profile-follow-privacy.md` · AC: 003-AC1..003-AC19 · files: server/tests/profile/003-ac.test.js, specs/profile-follow-privacy.md
+- [x] T1 — Тафтиши schema ва таъмини permission boundary барои профили Public/Private ва сессияи фаъол · AC: 003-AC10, 003-AC13, 003-AC14, 003-AC15, 003-AC19 · files: server/src/modules/profile/, prisma/schema.prisma
+- [x] T2 — API-и профил ва таҳрири он (дидан, таҳрири avatar/ном/bio/links, ҳолати холӣ ва Not Found) · AC: 003-AC1, 003-AC2, 003-AC4, 003-AC19 · files: server/src/modules/profile/routes.js
+- [x] T3 — API-и обуна ва дархостҳо (Follow, Unfollow, Requested, Accept, Reject, Remove, манъи self/duplicate follow) · AC: 003-AC3, 003-AC8, 003-AC9, 003-AC11 · files: server/src/modules/profile/
+- [x] T4 — API-и гузариши Public ↔ Private (қабули худкори Pending дар Private→Public, нигоҳ доштани Followers дар Public→Private) ва Block/Restrict/Mute · AC: 003-AC5, 003-AC6, 003-AC7, 003-AC12, 003-AC16 · files: server/src/modules/profile/
+- [x] T5 — UI-и профил дар `client/src/features/profile/` ва `client/src/app/[username]/` бо 3 забон (`tg`, `ru`, `en`), ҳолатҳои Empty / Error+Retry / Not Found · AC: 003-AC1, 003-AC2, 003-AC4, 003-AC5, 003-AC16, 003-AC17, 003-AC18, 003-AC19 · files: client/src/features/profile/, client/src/app/[username]/page.js
+- [x] T6 — Навиштани санҷишҳои `[003-AC1]`..`[003-AC19]`, санҷиши браузер (360px/1440px) ва ҳуҷҷати `specs/profile-follow-privacy.md` · AC: 003-AC1..003-AC19 · files: server/tests/profile/003-ac.test.js, specs/profile-follow-privacy.md
 
 ## Coverage matrix
 
@@ -77,3 +77,14 @@ created: 2026-12-24
 
 - Вобастагӣ аз `002` (сессия/аутентификатсия ва компонентҳои умумии UI): то ба `main` рафтани `002`, қисми API-и `003`-ро метавон бо header/mock-сессия дар тестҳо санҷид, аммо пайвасткунии ниҳоӣ баъди `002` анҷом мешавад.
 - Тағйири эҳтимолии `prisma/schema.prisma` (барои `Block`, `Restrict`, `Mute`, `links`) бояд пешакӣ бо Муҳаммадҷон мувофиқа шавад.
+
+## Log
+
+- 2026-12-24 — T1–T6 бо фармони корбар аз нав иҷро шуданд; spec ва plan ҳанӯз `draft`-анд ва тасдиқи корбарро интизоранд. Фарқ аз нақша:
+  - D1: папкаи `server/src/modules/` нест. Код дар `routes/controllers/services` аст (`docs/STRUCTURE.md`), нусхаи дуюми API бардошта шуд.
+  - D2: migration `20261224200000_profile_privacy`: ҷадвали `Restriction`, `Profile.links`, `Follow.createdAt`, `Post.pinnedAt`, `Reel.pinnedAt`. Танҳо илова аст. Муҳаммадҷон бояд хабар ёбад.
+  - Суроғаҳо дар `specs/profile-follow-privacy.md`, на дар бахши Contracts.
+  - AC12 таъсири Block-ро берун мегузорад, вале R-123 онро ҳатмӣ мекунад. Аз рӯйи ТЗ сохта шуд.
+  - Санҷишҳо дар `server/tests/integration/003-profile.test.js` ва `e2e/003-profile.spec.js`.
+- QR бе китобхонаи нав сохта шуд (`features/profile/qr.ts`).
+- 2026-12-24 — `features/shell/AppShell.tsx` бо хабари Муҳаммадҷон иваз шуд: панели рост танҳо дар Home, профил то 1064px, акс дар меню.

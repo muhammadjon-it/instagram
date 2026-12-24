@@ -5,6 +5,10 @@ export const requestFollow = async ({ db, actorId, body }) =>
   ok(await createFollowService(db).request(actorId, body.followingId));
 export const removeFollow = async ({ db, actorId, params }) =>
   ok(await createFollowService(db).remove(actorId, params.id));
+export const removeFollower = async ({ db, actorId, params }) =>
+  ok(await createFollowService(db).remove(params.id, actorId));
+export const getRequests = async ({ db, actorId, query }) =>
+  ok(await createFollowService(db).requests(actorId, query));
 export const decideFollow = async ({ db, actorId, body }) =>
   ok(
     await createFollowService(db).decide(

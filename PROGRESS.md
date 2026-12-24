@@ -24,10 +24,11 @@
 
 ## Ваҳоб · branch `vahob`
 
-- **Вазифа:** 003 — профил, обуна ва махфият. Талабот: R-003, R-005, R-014, R-015, R-016, R-122, R-123, R-128, R-130 дар `tz/TZ.md`.
-- **Қадами баъдӣ:** `changes/003-profile-follow-privacy/` дар branch-и `vahob` навишта шудааст. Аввал `package.json`-ро аз `main` баргардондан: дар `vahob` он нусхаи кӯҳна аст, бе Express ва `db:local`. Баъди тасдиқи spec ва plan қисми сервер.
-- **Аллакай ҳаст, нусха насозед:** `profile` ва `follow` дар `server/src/{routes,controllers,services}/`. Барои 009: канали зинда `server/src/live.js` (Socket.IO).
-- **Саҳифаҳо:** мундариҷаи `client/src/app/(app)/[username]/page.tsx`-ро иваз кунед, `PhoneMore`-ро нигоҳ доред. Меню ва санҷиши сессия худкоранд. Корбари воридшуда: `useMe()`.
+- **Вазифа:** 003 — код ва санҷишҳо тайёранд, дар branch-и `vahob` аст. Тавсиф: `specs/profile-follow-privacy.md`, исбот: `changes/003-profile-follow-privacy/evidence.md`.
+- **Қадами баъдӣ:** Ваҳоб spec ва plan-и 003-ро мехонад ва тасдиқ мекунад, баъд баррасӣ ва 005.
+- **Ба Муҳаммадҷон гуфтан:** migration-и нав `20261224200000_profile_privacy` (баъди merge `npm run db:local`), `Avatar` акнун `mediaId` дорад, рамзи хатои `pinLimit` илова шуд, `services/{access,account,media,message}.js` Block-ро месанҷанд.
+- **Дар `features/shell/AppShell.tsx` иваз шуд (Муҳаммадҷон хабар дорад):** панели рост танҳо дар Home, профил то 1064px, акси профил дар меню.
+- **Барои 009 ҳаст:** канали зинда `server/src/live.js` (Socket.IO).
 
 ## Барои ҳарду муҳим
 

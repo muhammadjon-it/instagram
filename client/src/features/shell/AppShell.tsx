@@ -7,7 +7,8 @@ import {
   MessageCircle,
   Search,
 } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { cn } from "cn";
+import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -24,6 +25,8 @@ import { usePanel } from "./panelStore";
 // Менюи барнома. Аз 768px дар чап, дар телефон дар боло ва поён. Андозаҳо: DESIGN-TZ, боби 3.
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  // Профил шабакаи васеъ дорад (4 × 263px), саҳифаҳои дигар 680px.
+  const isProfile = "username" in useParams();
   const setNotifications = usePanel((state) => state.setNotifications);
   useEffect(() => setNotifications(false), [pathname, setNotifications]);
   return (
@@ -31,8 +34,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SideMenu />
       <TopBar />
       <div className="mx-auto flex justify-center gap-16 max-md:pt-13 max-md:pb-12.5 md:pl-18">
-        <main className="w-full min-w-0 max-w-[680px]">{children}</main>
-        <RightPanel />
+        <main
+          className={cn(
+            "w-full min-w-0",
+            isProfile ? "max-w-[1064px]" : "max-w-[680px]",
+          )}
+        >
+          {children}
+        </main>
+        {pathname === "/" && <RightPanel />}
       </div>
       <BottomMenu />
       <NotificationsPanel />
@@ -42,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function SideMenu() {
   const t = useT();
-  const { username } = useMe();
+  const { username, avatarMediaId } = useMe();
   const unread = useUnread();
   const { notifications, setNotifications } = usePanel();
   return (
@@ -83,7 +93,13 @@ function SideMenu() {
       <CreateMenu />
       <NavLink
         href={`/${username}`}
-        image={<Avatar name={username} className="size-6 text-xs" />}
+        image={
+          <Avatar
+            name={username}
+            mediaId={avatarMediaId}
+            className="size-6 text-xs"
+          />
+        }
         label={t.shell.profile}
       />
       <div className="mt-auto">
@@ -120,7 +136,7 @@ function TopBar() {
 
 function BottomMenu() {
   const t = useT();
-  const { username } = useMe();
+  const { username, avatarMediaId } = useMe();
   const unread = useUnread();
   return (
     <nav
@@ -145,7 +161,13 @@ function BottomMenu() {
       />
       <NavLink
         href={`/${username}`}
-        image={<Avatar name={username} className="size-6 text-xs" />}
+        image={
+          <Avatar
+            name={username}
+            mediaId={avatarMediaId}
+            className="size-6 text-xs"
+          />
+        }
         label={t.shell.profile}
         compact
       />
@@ -165,7 +187,7 @@ function RightPanel() {
         href={`/${me.username}`}
         className="flex items-center gap-3 rounded-xl"
       >
-        <Avatar name={me.username} />
+        <Avatar name={me.username} mediaId={me.avatarMediaId} />
         <span className="min-w-0 text-sm">
           <span className="block truncate font-semibold">{me.username}</span>
           <span className="block truncate text-muted">{me.displayName}</span>
