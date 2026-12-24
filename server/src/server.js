@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { createApp } from "./app.js";
 import { authenticate as sessionAuthenticate } from "./middleware/auth.js";
 import { loadConfig } from "./config.js";
+import { createLive } from "./live.js";
 import { getDb } from "./db/client.js";
 import { createMailer } from "./mail/mailer.js";
 import { createSafeLogger } from "./utils/logger.js";
@@ -21,7 +22,8 @@ export function createStack({
   retryMs,
   sweepMs,
   write,
-  now,
+  now = () => new Date(),
+  liveCheckMs,
   mailer = createMailer(config),
 } = {}) {
   const logger = createSafeLogger(write);
@@ -36,6 +38,14 @@ export function createStack({
   });
   const uploads = createUploadService({ db, storage });
   const messages = createMessageService(db);
+  const live = createLive({
+    db,
+    authenticate,
+    origins: config.origins,
+    now,
+    logger,
+    checkMs: liveCheckMs,
+  });
   const app = createApp({
     db,
     authenticate,
@@ -45,19 +55,23 @@ export function createStack({
     uploads,
     now,
     mailer,
+    live,
     origins: config.origins,
     secure: config.secure,
   });
   const server = createServer(app);
+  live.attach(server);
   return {
     app,
     server,
     storage,
     pipeline,
+    live,
     logger,
     services: { conversations: createConversationService(db), messages },
     async close() {
       pipeline.close();
+      live.close();
       await new Promise((resolve) => {
         server.close(resolve);
         server.closeAllConnections();

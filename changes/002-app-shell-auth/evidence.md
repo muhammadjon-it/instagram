@@ -48,8 +48,8 @@ change: "002"
 | 002-AC36 | ✅ | `tests/i18n.test.js`, `integration/002-signup.test.js`, `e2e/002-signup.spec.js` |
 | 002-AC37 | ✅ | `e2e/002-shell.spec.js`; скриншот: `evidence/home-1440.png`, `evidence/home-360.png` |
 | 002-AC38 | ✅ | `e2e/002-shell.spec.js` |
-| 002-AC39 | ❌ | T7 мавқуф: технологияи паёми зинда интихоб нашудааст |
-| 002-AC40 | ⚠️ | `integration/002-login.test.js`, `integration/002-session.test.js`, `integration/002-web-server.test.js`. Барои HTTP исбот шуд; барои пайвасти зинда баъди T7 |
+| 002-AC39 | ✅ | `integration/002-live.test.js`, `e2e/002-live.spec.js` |
+| 002-AC40 | ✅ | `integration/002-login.test.js`, `integration/002-session.test.js`, `integration/002-web-server.test.js`, `integration/002-live.test.js` |
 | 002-AC41 | ✅ | `e2e/002-shell.spec.js` |
 | 002-AC42 | ✅ | `e2e/002-layout.spec.js`; скриншот: `evidence/login-1440.png`, `evidence/home-1440.png` |
 | 002-AC43 | ✅ | `integration/002-signup.test.js` |
@@ -60,14 +60,14 @@ change: "002"
 ## Checks
 - [x] typecheck ва build-и client
 - [x] lint (танҳо синтаксиси `app.js`; линтери воқеӣ нест)
-- [x] tests: 124 сервер (42 + 82), 44 браузер, 2026-12-24
+- [x] tests: 129 сервер (42 + 87), 45 браузер, 2026-12-24
 - [ ] review (gate 4): reviewer-и мустақил ҳанӯз нахондааст, танҳо худи муаллиф код ва скриншотҳоро дид
 
 ## Not done
-- 002-AC39 ва қисми зиндаи 002-AC40: T7, интизори интихоби технология.
+- nothing
 
 ## Unsure about
 - 002-AC8 дар браузер: ҳолати «ном баъди рамз банд шуд» бо ҷавоби сохтаи сервер санҷида шуд; худи сервер дар `integration/` бо базаи воқеӣ.
 - 002-AC25: шумораи нохонда бо ҷавоби сохта санҷида шуд, шумораи воқеиро 007 ва 009 медиҳанд.
-- Email-и воқеӣ: Gmail як паёмро қабул кард, вале расидани он ба қуттӣ тасдиқ нашудааст.
+- Email-и воқеӣ: Gmail вурудро қабул мекунад, вале расидани паём ба қуттӣ тасдиқ нашудааст.
 - Тестҳо танҳо дар Chrome гузаронида шуданд, на дар Safari ё Firefox ва на дар телефони воқеӣ.

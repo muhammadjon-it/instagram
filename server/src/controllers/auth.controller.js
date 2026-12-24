@@ -48,11 +48,13 @@ export async function login(ctx) {
     userAgent: ctx.headers["user-agent"],
     oldToken: sessionToken(ctx.headers),
   });
+  ctx.live?.closeSession(sessionToken(ctx.headers));
   return withCookies(ok({ account }), sessionCookie(session, ctx));
 }
 
 export async function logout(ctx) {
   await endSession(ctx.db, sessionToken(ctx.headers));
+  ctx.live?.closeSession(sessionToken(ctx.headers));
   return withCookies(ok({ ok: true }), sessionCookie(null, ctx));
 }
 

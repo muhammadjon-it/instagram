@@ -1,14 +1,59 @@
+import { EventEmitter } from "node:events";
 import { createServer, request } from "node:http";
 import { pathToFileURL } from "node:url";
 
 // Сервери веб: /api-ро ба сервери API мефиристад, боқимондаро ба Next.js медиҳад.
 // Суроғаи воқеии меҳмонро худаш менависад, то онро бо сарлавҳаи қалбакӣ иваз кардан нашавад (ADR-0029).
-export function createWebServer({ apiUrl, handlePage }) {
-  return createServer((req, res) => {
+// pages: пайвастҳои зиндаи Next.js (навшавии саҳифа ҳангоми кор) ба он мераванд.
+export function createWebServer({
+  apiUrl,
+  handlePage,
+  pages = new EventEmitter(),
+}) {
+  const isApi = (req) => /^\/api([/?]|$)/.test(req.url);
+  const server = createServer((req, res) => {
     req.headers["x-forwarded-for"] = req.socket.remoteAddress;
-    if (/^\/api([/?]|$)/.test(req.url)) sendToApi(apiUrl, req, res);
+    if (isApi(req)) sendToApi(apiUrl, req, res);
     else handlePage(req, res);
   });
+  server.on("upgrade", (req, socket, head) => {
+    req.headers["x-forwarded-for"] = req.socket.remoteAddress;
+    if (isApi(req)) connectToApi(apiUrl, req, socket, head);
+    else if (!pages.emit("upgrade", req, socket, head)) socket.destroy();
+  });
+  return server;
+}
+
+// Канали зинда (WebSocket): баъди розигии API ду пайваст ба ҳам васл мешаванд.
+function connectToApi(apiUrl, req, socket, head) {
+  const { hostname, port } = new URL(apiUrl);
+  const { method, headers, url: path } = req;
+  const api = request({ hostname, port, method, path, headers });
+  const answer = ({ statusCode, statusMessage, rawHeaders }) => {
+    let text = `HTTP/1.1 ${statusCode} ${statusMessage}\r\n`;
+    for (let i = 0; i < rawHeaders.length; i += 2)
+      text += `${rawHeaders[i]}: ${rawHeaders[i + 1]}\r\n`;
+    socket.write(`${text}\r\n`);
+  };
+  api.on("upgrade", (res, apiSocket, apiHead) => {
+    answer(res);
+    socket.write(apiHead);
+    apiSocket.write(head);
+    apiSocket.on("error", () => socket.destroy());
+    apiSocket.on("close", () => socket.destroy());
+    socket.on("close", () => apiSocket.destroy());
+    socket.pipe(apiSocket).pipe(socket);
+  });
+  // API рад кард.
+  api.on("response", (res) => {
+    answer(res);
+    res.on("error", () => socket.destroy());
+    res.pipe(socket);
+  });
+  api.on("error", () => socket.destroy());
+  socket.on("error", () => socket.destroy());
+  socket.on("close", () => api.destroy());
+  api.end();
 }
 
 function sendToApi(apiUrl, req, res) {
@@ -44,15 +89,17 @@ if (
   const port = Number(process.env.WEB_PORT || 3000);
   const { default: next } = await import("next");
   let handlePage;
+  const pages = new EventEmitter();
   const server = createWebServer({
     apiUrl: process.env.API_URL || "http://localhost:4000",
     handlePage: (req, res) => handlePage(req, res),
+    pages,
   });
   const app = next({
     dev,
     dir: import.meta.dirname,
     port,
-    httpServer: server,
+    httpServer: pages,
   });
   handlePage = app.getRequestHandler();
   await app.prepare();

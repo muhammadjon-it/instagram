@@ -5,7 +5,9 @@ const LIFETIME = SESSION_DAYS * 24 * 60 * 60 * 1000;
 // Фаъолият на бо ҳар дархост, балки соате як бор навишта мешавад.
 const REFRESH = 60 * 60 * 1000;
 
-const hash = (token) => crypto.createHash("sha256").update(token).digest("hex");
+// ID-и сессия дар база: ҳеши token.
+export const sessionId = (token) =>
+  crypto.createHash("sha256").update(token).digest("hex");
 
 export async function createSession(
   db,
@@ -14,7 +16,7 @@ export async function createSession(
   const token = crypto.randomBytes(32).toString("base64url");
   await db.session.create({
     data: {
-      tokenHash: hash(token),
+      tokenHash: sessionId(token),
       accountId,
       userAgent: userAgent?.slice(0, 300),
       createdAt: now,
@@ -26,7 +28,7 @@ export async function createSession(
 
 export async function readSession(db, token, now = new Date()) {
   if (!token) return null;
-  const where = { tokenHash: hash(token) };
+  const where = { tokenHash: sessionId(token) };
   const session = await db.session.findUnique({ where });
   if (!session) return null;
   const idle = now - session.lastSeenAt;
@@ -41,5 +43,19 @@ export async function readSession(db, token, now = new Date()) {
 }
 
 export async function endSession(db, token) {
-  if (token) await db.session.deleteMany({ where: { tokenHash: hash(token) } });
+  if (token)
+    await db.session.deleteMany({ where: { tokenHash: sessionId(token) } });
+}
+
+// Кадоме аз ин сессияҳо ҳоло эътибор дорад. Фаъолиятро нав намекунад:
+// саҳифаи кушодаи бекор набояд муҳлати 1 солро дароз кунад.
+export async function liveSessions(db, ids, now = new Date()) {
+  const rows = await db.session.findMany({
+    where: {
+      tokenHash: { in: ids },
+      lastSeenAt: { gt: new Date(now.getTime() - LIFETIME) },
+    },
+    select: { tokenHash: true },
+  });
+  return new Set(rows.map((row) => row.tokenHash));
 }
