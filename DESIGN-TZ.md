@@ -9,15 +9,19 @@
 ## 2. Забони визуалӣ
 
 - Услуб: Instagram Web/App clone, minimal, mobile-first, content-first.
-- Заминаи Light: `#FFFFFF`, сатҳи дуюм `#FAFAFA`, border `#DBDBDB`.
-- Матни асосӣ: `#111111`, матни дуюм `#737373`.
-- Ранги primary: gradient-и Instagram аз `#833AB4` ба `#E1306C`, `#FD1D1D` ва `#FCAF45`.
-- Success: `#16A34A`, danger: `#DC2626`, warning: `#D97706`.
-- Radius: card `16px`, button `10px`, avatar `999px`.
+Рангҳои Light ва Dark 24.12.2026 аз CSS-и instagram.com гирифта шудаанд.
+
+- Заминаи Light: `#FFFFFF`, сатҳи дуюм `#F3F5F7`, border `#DBDFE4`.
+- Матни асосӣ: `#0C1014`, матни дуюм `#6A717A`.
+- Ранги primary (тугмаҳо): кабуд `#4A5DF9`.
+- Gradient-и `#833AB4`, `#E1306C`, `#FD1D1D`, `#FCAF45` танҳо барои лого ва ҳалқаи Story.
+- Success: `#16A34A`, danger: `#ED4956`, warning: `#D97706`.
+- Radius: card ва input `16px`, button `22px` (капсула, баландӣ `44px`), avatar `999px`.
 - Соя: хеле нарм, бе card-ҳои вазнини 3D.
 - Font: Inter ё системаи `ui-sans-serif`.
 - Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px, бо tooltip дар веб.
-- Dark mode: background `#0B0B0F`, surface `#15151B`, border `#2A2A33`, text `#F5F5F5`.
+- Dark mode: background `#0C1014`, surface `#25292E`, равзана `#212328`, border `#2B3036`, text `#F8F9F9`, матни дуюм `#A2AAB4`.
+- Нишони нохонда: `#FF3040`.
 
 ## 3. Layout-и умумӣ
 
@@ -46,7 +50,7 @@
 
 ## 4. Ранг ва компонентҳо
 
-- Primary button gradient, матни сафед.
+- Primary button кабуд, матни сафед. То пур шудани майдонҳо камранг ва ғайрифаъол.
 - Secondary button transparent бо border.
 - Danger button сурх танҳо барои Delete/Block/Report.
 - Input height `44px`, focus ring бо primary.
@@ -64,7 +68,7 @@
 - Forgot Password.
 - 2FA бо Email ё Google Authenticator.
 - Backup Codes.
-- Desktop split layout бо visual panel, mobile single column.
+- Desktop split layout: чап лого ва тасвир, рост форма. Mobile single column. Тартиб: майдонҳо, «Ворид шудан», «Паролро фаромӯш кардед?», «Сохтани аккаунт». Тасвирҳои Instagram нусхабардорӣ намешаванд, тасвири худамон.
 
 ### Home Feed
 
