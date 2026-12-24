@@ -47,10 +47,12 @@ test("[004-AC3] the server takes 1 to 20 files", async () => {
   assert.equal(full.body.media.length, 20);
 });
 
-test("[004-AC4] files keep the order the author chose", async () => {
+test("[004-AC4] [004-AC16] files keep the order the author chose", async () => {
   const [a, b, c] = await puts(ali, 3);
   const made = await create(ali, [c, a, b]);
   assert.equal(made.status, 201);
+  // [004-AC16] вақти нашр баъди коркард гузошта мешавад, на ҳангоми сохтан.
+  assert.equal(made.body.publishedAt, null);
   await s.pipeline.idle();
   const post = await read(ali, made.body.id);
   assert.equal(post.state, "PUBLISHED");
@@ -120,6 +122,11 @@ test("[004-AC6] a caption holds 2200 characters, an emoji is one, lines stay", a
   const empty = await create(ali, [await put(ali)], { caption: "" });
   assert.equal(empty.status, 201);
   assert.equal(empty.body.caption, null);
+  const broken = await create(ali, [await put(ali)], { caption: "a\u0000b" });
+  assert.deepEqual(
+    [broken.status, broken.body.code],
+    [400, "VALIDATION_FAILED"],
+  );
 });
 
 test("[004-AC12] a repeated publication makes one post", async () => {

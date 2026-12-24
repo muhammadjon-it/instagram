@@ -1,53 +1,13 @@
-import { mkdtemp, readFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { makeImage, makeVideo } from "../server/tests/helpers/env.js";
 import { signIn } from "./helpers.js";
 import { addAccount, addFollow, db, publish } from "./people.js";
+import { button, cards, fill, photo, video } from "./posts.js";
 
 const { EVIDENCE } = process.env;
 const shot = (page, info, name) =>
   page.screenshot({
     path: EVIDENCE ? `${EVIDENCE}/${name}.png` : info.outputPath(`${name}.png`),
   });
-const button = (scope, name) =>
-  scope.getByRole("button", { name, exact: true });
-const photo = async (width = 400, height = 400) => ({
-  mimeType: "image/jpeg",
-  buffer: await makeImage(width, height),
-});
-const video = async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "e2e-video-"));
-  const file = await makeVideo(dir, "v.mp4", [
-    ..."-f lavfi -i testsrc=s=320x320:r=10:d=4 -f lavfi -i sine=d=4".split(" "),
-    ..."-pix_fmt yuv420p -c:v libx264 -c:a aac -shortest".split(" "),
-  ]);
-  return {
-    mimeType: "video/mp4",
-    durationMs: 4000,
-    buffer: await readFile(file),
-  };
-};
-// Лентаи пур бе коркарди файл: ҳамон акс дар базаи санҷиш нусха мешавад.
-async function fill(author, sample, count) {
-  const media = await db.media.findFirst({ where: { postId: sample } });
-  for (let i = 0; i < count; i += 1) {
-    const { id: _, objectKey, displayKey, postId, ...copy } = media;
-    const post = await db.post.create({
-      data: {
-        authorId: author.id,
-        caption: `пост ${i}`,
-        state: "PUBLISHED",
-        aspect: 1,
-        publishedAt: new Date(Date.now() - (i + 1) * 60_000),
-      },
-    });
-    await db.media.create({ data: { ...copy, postId: post.id } });
-  }
-}
-const cards = (page) => page.getByRole("article");
-
 test.use({ viewport: { width: 1280, height: 900 } });
 test.afterAll(() => db.$disconnect());
 
@@ -238,6 +198,7 @@ test("[004-AC17] [004-AC19] [004-AC20] [004-AC35] [004-AC36] error, empty feed, 
   await expect(button(page, "Try again")).toBeVisible({ timeout: 15_000 });
   await expect(cards(page)).toHaveCount(10);
   await context.setOffline(true);
+  await expect(page.getByText("You are offline")).toBeVisible();
   await expect(cards(page)).toHaveCount(10);
   await context.setOffline(false);
   await page.unroute("**/api/feed?*");

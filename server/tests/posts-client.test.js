@@ -7,6 +7,7 @@ import {
 import {
   cropArea,
   moveCrop,
+  originalAspect,
 } from "../../client/src/features/posts/create/crop.ts";
 import { formatAgo } from "../../client/src/shared/i18n/dates.ts";
 import { cropBox } from "../src/media/crop.js";
@@ -66,4 +67,12 @@ test("[004-AC5] preview and server cut the same part", () => {
   const moved = moveCrop(size, 1, { x: 0.5, y: 0.5, zoom: 2 }, 0.1, -9);
   assert.ok(moved.x < 0.5);
   assert.equal(moved.y, 1);
+});
+
+test("[004-AC5] Original is the ratio the preview shows, also when the first file has no preview", () => {
+  const photo = { width: 300, height: 200 };
+  assert.equal(originalAspect([photo, null]), 1.5);
+  assert.equal(originalAspect([null, photo]), 1.5);
+  assert.equal(originalAspect([{ width: 100, height: 400 }]), 0.8);
+  assert.equal(originalAspect([null]), undefined);
 });

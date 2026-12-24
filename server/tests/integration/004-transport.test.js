@@ -63,7 +63,10 @@ test("[004-AC30] media answers byte ranges", async () => {
     const res = await get(range);
     assert.equal(res.status, 416, range);
     assert.equal(res.headers.get("content-range"), `bytes */${size}`);
-    await res.arrayBuffer();
+    const error = await res.json();
+    assert.equal(error.code, "RANGE_NOT_SATISFIABLE");
+    assert.equal(error.messageKey, "errors.rangeNotSatisfiable");
+    assert.ok(error.requestId);
   }
   for (const range of ["bytes=9-2", "bytes=0-1,4-5", "lines=1-2"]) {
     const res = await get(range);
