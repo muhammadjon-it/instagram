@@ -49,9 +49,8 @@ export const coreRoutes = [
 
   { method: 'GET', path: '/api/conversations/:id', handler: async ({ db, actorId, params }) => ok(await createConversationService(db).read(params.id, actorId)) },
   // Калиди такрори паём clientMessageId аст, на Idempotency-Key.
-  { method: 'POST', path: '/api/messages', idempotent: false, handler: async ({ db, hub, actorId, body, headers }) => {
+  { method: 'POST', path: '/api/messages', idempotent: false, handler: async ({ db, actorId, body, headers }) => {
     const sent = await createMessageService(db).send({ conversationId: body.conversationId, body: body.body, mediaId: body.mediaId, senderId: actorId, clientMessageId: body.clientMessageId ?? headers['idempotency-key'] });
-    hub?.deliver(sent);
     return ok(sent.message, sent.duplicate ? 200 : 201);
   } },
 ];

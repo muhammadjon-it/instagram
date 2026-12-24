@@ -8,7 +8,6 @@ import { createSafeLogger } from './http/logger.js';
 import { createMediaPipeline } from './media/pipeline.js';
 import { createPrivateStorage } from './media/storage.js';
 import { createUploadService } from './media/uploads.js';
-import { attachDirectTransport, createDirectHub } from './realtime/direct.js';
 import { createConversationService } from './services/conversation.js';
 import { createMessageService } from './services/message.js';
 
@@ -19,15 +18,12 @@ export function createStack({ db, config = loadConfig(), authenticate = sessionA
   const pipeline = createMediaPipeline({ db, storage, logger, ...(optimize ? { optimize } : {}), ...(retryMs ? { retryMs } : {}), ...(sweepMs ? { sweepMs } : {}) });
   const uploads = createUploadService({ db, storage });
   const messages = createMessageService(db);
-  const hub = createDirectHub({ send: (input) => messages.send(input) });
-  const app = createApp({ db, authenticate, logger, storage, pipeline, uploads, hub });
+  const app = createApp({ db, authenticate, logger, storage, pipeline, uploads });
   const server = createServer(app);
-  const direct = attachDirectTransport({ server, hub, authenticate, logger });
   return {
-    app, server, storage, pipeline, hub, logger, services: { conversations: createConversationService(db), messages },
+    app, server, storage, pipeline, logger, services: { conversations: createConversationService(db), messages },
     async close() {
       pipeline.close();
-      direct.close();
       await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
     },
   };

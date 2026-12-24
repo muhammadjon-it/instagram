@@ -1,14 +1,13 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import sharp from 'sharp';
-import { startStack, makeAccount } from '../helpers/env.js';
+import { startStack, makeAccount, makeImage } from '../helpers/env.js';
 
 let s; let ali; let vali; let sami; let closed; let image;
 before(async () => {
   s = await startStack();
   ali = await makeAccount(s.db, 'ali'); vali = await makeAccount(s.db, 'vali');
   sami = await makeAccount(s.db, 'sami'); closed = await makeAccount(s.db, 'closed', 'PRIVATE');
-  image = await sharp({ create: { width: 300, height: 200, channels: 3, background: '#c33' } }).jpeg({ quality: 100 }).toBuffer();
+  image = await makeImage(300, 200);
 });
 after(() => s?.close());
 

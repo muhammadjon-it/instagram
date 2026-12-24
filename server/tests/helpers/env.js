@@ -76,3 +76,17 @@ export async function makeVideo(dir, name, args) {
   await run(ffmpeg.path, ['-y', '-v', 'error', ...args, file]);
   return file;
 }
+
+// Акси пур аз нуқтаҳои тасодуфӣ (JPEG ё WebP), то фишурдан ҳис шавад.
+export async function makeImage(width, height, { quality = 5, format = 'mjpeg' } = {}) {
+  const codec = format === 'webp' ? ['-c:v', 'libwebp', '-quality', '1'] : ['-c:v', 'mjpeg', '-pix_fmt', 'yuvj420p', '-q:v', String(quality)];
+  const { stdout } = await run(ffmpeg.path, ['-v', 'error', '-f', 'lavfi', '-i', `color=gray:size=${width}x${height},noise=alls=60`, '-frames:v', '1', ...codec, '-f', format === 'webp' ? 'webp' : 'image2pipe', 'pipe:1'], { encoding: 'buffer', maxBuffer: 50_000_000 });
+  return stdout;
+}
+
+// Ба JPEG қайди самтро мегузорад, чун камераи телефон.
+export function withOrientation(jpeg, orientation) {
+  const exif = Buffer.from('ffe1002245786966000049492a00080000000100120103000100000001000000'.padEnd(72, '0'), 'hex');
+  exif[28] = orientation;
+  return Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+}

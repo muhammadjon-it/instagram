@@ -1,11 +1,10 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir, mkdtemp, rm } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import sharp from 'sharp';
-import { startStack, makeAccount, makeVideo, openTestDb } from '../helpers/env.js';
-import { probeMedia } from '../../src/media/probe.js';
+import { startStack, makeAccount, makeImage, makeVideo, withOrientation, openTestDb } from '../helpers/env.js';
+import { probeImage, probeMedia } from '../../src/media/probe.js';
 import { optimizeMedia } from '../../src/media/optimize.js';
 
 let s; let ali; let dir;
@@ -16,10 +15,8 @@ before(async () => {
 });
 after(async () => { await s?.close(); if (dir) await rm(dir, { recursive: true, force: true }); });
 
-const noise = (w, h) => sharp({ create: { width: w, height: h, channels: 3, noise: { type: 'gaussian', mean: 128, sigma: 40 } } });
-
 test('[001-AC5] photo gets a smaller upright copy', async () => {
-  const bytes = await noise(1600, 1000).withMetadata({ orientation: 6 }).jpeg({ quality: 100 }).toBuffer();
+  const bytes = withOrientation(await makeImage(1600, 1000, { quality: 2 }), 6);
   const up = await s.upload(ali.id, 'post-image', 'image/jpeg', bytes);
   assert.equal(up.status, 202);
   await s.pipeline.idle();
@@ -29,12 +26,14 @@ test('[001-AC5] photo gets a smaller upright copy', async () => {
   assert.deepEqual([row.width, row.height], [1000, 1600]);
   const res = await fetch(`${s.base}/api/media/${up.id}`, { headers: { 'x-test-user': ali.id } });
   assert.equal(res.headers.get('content-type'), 'image/webp');
-  const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata();
-  assert.ok(meta.height > meta.width && !meta.orientation);
+  const copy = path.join(dir, 'copy.webp');
+  await writeFile(copy, Buffer.from(await res.arrayBuffer()));
+  const meta = await probeImage(copy, 'webp');
+  assert.ok(meta.height > meta.width && meta.orientation === 1);
 });
 
 test('[001-AC5] original is served when the copy is not smaller', async () => {
-  const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } }).webp({ quality: 1 }).toBuffer();
+  const bytes = await makeImage(8, 8, { format: 'webp' });
   const up = await s.upload(ali.id, 'post-image', 'image/webp', bytes);
   await s.pipeline.idle();
   const row = await s.db.media.findUnique({ where: { id: up.id } });
@@ -90,7 +89,7 @@ test('[001-AC6] [001-AC8] failed processing publishes nothing and Retry finishes
   const gate = new Promise((resolve) => { postCreated = resolve; });
   const f = await startStack({ db: s.db, root: s.root, optimize: async (...a) => { await gate; if (broken) throw new Error('codec /secret/path'); return optimizeMedia(...a); } });
   t.after(() => f.close({ keep: true }));
-  const up = await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(400, 400).jpeg().toBuffer());
+  const up = await f.upload(ali.id, 'post-image', 'image/jpeg', await makeImage(400, 400));
   const post = await f.call(ali.id, 'POST', '/api/posts', { caption: 'retry', mediaIds: [up.id] });
   assert.deepEqual([post.status, post.body.state], [201, 'PROCESSING']);
   postCreated();
@@ -123,7 +122,7 @@ test('[001-AC8] story and reel move from processing to published', async () => {
 
 test('[001-AC1] [001-AC6] data survives a restart and unfinished processing resumes', async (t) => {
   const stuck = await startStack({ db: s.db, root: s.root, optimize: () => new Promise(() => {}) });
-  const up = await stuck.upload(ali.id, 'post-image', 'image/jpeg', await noise(500, 300).jpeg({ quality: 100 }).toBuffer());
+  const up = await stuck.upload(ali.id, 'post-image', 'image/jpeg', await makeImage(500, 300, { quality: 2 }));
   const post = await stuck.call(ali.id, 'POST', '/api/posts', { caption: 'баъди restart', mediaIds: [up.id] });
   await stuck.close({ keep: true });
   const friend = await makeAccount(s.db, 'media_friend');
@@ -144,7 +143,7 @@ test('[001-AC1] [001-AC6] data survives a restart and unfinished processing resu
 });
 
 test('[001-AC10] a missing file gives a general retry answer without its path', async () => {
-  const up = await s.upload(ali.id, 'post-image', 'image/jpeg', await noise(200, 200).jpeg({ quality: 100 }).toBuffer());
+  const up = await s.upload(ali.id, 'post-image', 'image/jpeg', await makeImage(200, 200, { quality: 2 }));
   await s.pipeline.idle();
   const row = await s.db.media.findUnique({ where: { id: up.id } });
   await s.storage.remove(row.displayKey ?? row.objectKey);
@@ -170,7 +169,7 @@ test('[001-AC8] a carousel leaves FAILED only when its last failed file is retri
   const f = await startStack({ db: s.db, root: s.root, optimize: async (...a) => { await gate; if (broken) throw new Error('codec'); return optimizeMedia(...a); } });
   t.after(() => f.close({ keep: true }));
   const ids = [];
-  for (let i = 0; i < 2; i += 1) ids.push((await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(300, 300).jpeg().toBuffer())).id);
+  for (let i = 0; i < 2; i += 1) ids.push((await f.upload(ali.id, 'post-image', 'image/jpeg', await makeImage(300, 300))).id);
   const post = await f.call(ali.id, 'POST', '/api/posts', { mediaIds: ids });
   open(); await f.pipeline.idle();
   broken = false;
@@ -187,7 +186,7 @@ test('[001-AC8] a failed story is marked FAILED', async (t) => {
   let open; const gate = new Promise((r) => { open = r; });
   const f = await startStack({ db: s.db, root: s.root, optimize: async () => { await gate; throw new Error('codec'); } });
   t.after(() => f.close({ keep: true }));
-  const up = await f.upload(ali.id, 'story', 'image/jpeg', await noise(100, 100).jpeg().toBuffer());
+  const up = await f.upload(ali.id, 'story', 'image/jpeg', await makeImage(100, 100));
   const story = await f.call(ali.id, 'POST', '/api/stories', { mediaId: up.id });
   assert.equal(story.body.state, 'PROCESSING');
   open(); await f.pipeline.idle();
@@ -202,7 +201,7 @@ test('[001-AC6] a database outage during processing is retried without a restart
   } });
   const f = await startStack({ db, root: s.root, retryMs: 20, optimize: async (...a) => { calls += 1; if (calls === 1) { down = true; throw new Error('lost'); } return optimizeMedia(...a); } });
   t.after(() => f.close({ keep: true }));
-  const up = await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(100, 100).jpeg().toBuffer());
+  const up = await f.upload(ali.id, 'post-image', 'image/jpeg', await makeImage(100, 100));
   const state = async () => (await s.db.media.findUnique({ where: { id: up.id } })).state;
   for (let i = 0; i < 100 && await state() !== 'PUBLISHED'; i += 1) await new Promise((r) => setTimeout(r, 50));
   assert.deepEqual([await state(), calls], ['PUBLISHED', 2]);
@@ -214,7 +213,7 @@ test('[001-AC8] retrying both failed carousel files at once publishes the post',
     const f = await startStack({ db: s.db, root: s.root, optimize: async (...a) => { await gate; if (broken) throw new Error('codec'); return optimizeMedia(...a); } });
     t.after(() => f.close({ keep: true }));
     const ids = [];
-    for (let i = 0; i < 2; i += 1) ids.push((await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(60, 60).jpeg().toBuffer())).id);
+    for (let i = 0; i < 2; i += 1) ids.push((await f.upload(ali.id, 'post-image', 'image/jpeg', await makeImage(60, 60))).id);
     const post = await f.call(ali.id, 'POST', '/api/posts', { mediaIds: ids });
     open(); await f.pipeline.idle();
     broken = false;
@@ -226,7 +225,7 @@ test('[001-AC8] retrying both failed carousel files at once publishes the post',
 
 test('[001-AC6] work queued before a start without a database is picked up later', async (t) => {
   const media = await s.db.media.create({ data: { ownerId: ali.id, kind: 'post-image', mimeType: 'image/jpeg', byteSize: 1, state: 'PROCESSING', queuedAt: new Date() } });
-  const { objectKey } = await s.storage.put({ bytes: await noise(60, 60).jpeg().toBuffer(), extension: 'jpg' });
+  const { objectKey } = await s.storage.put({ bytes: await makeImage(60, 60), extension: 'jpg' });
   await s.db.media.update({ where: { id: media.id }, data: { objectKey } });
   let down = true;
   const db = new Proxy(s.db, { get: (target, name) => (name === 'media' && down ? { findMany: async () => { down = false; throw Object.assign(new Error('down'), { code: 'P1001' }); } } : target[name]) });
@@ -241,11 +240,21 @@ test('[001-AC6] work queued before a start without a database is picked up later
 test('[001-AC6] repeating complete after a lost answer queues the file again', async (t) => {
   const f = await startStack({ db: s.db, root: s.root });
   t.after(() => f.close({ keep: true }));
-  const bytes = await noise(60, 60).jpeg().toBuffer();
+  const bytes = await makeImage(60, 60);
   const init = await f.call(ali.id, 'POST', '/api/uploads/init', { kind: 'post-image', mimeType: 'image/jpeg', byteSize: bytes.length });
   await fetch(`${f.base}/api/uploads/${init.body.id}/content`, { method: 'PUT', headers: { 'x-test-user': ali.id }, body: bytes });
   await s.db.media.update({ where: { id: init.body.id }, data: { queuedAt: new Date() } });
   assert.equal((await f.call(ali.id, 'POST', `/api/uploads/${init.body.id}/complete`)).status, 202);
   await f.pipeline.idle();
   assert.equal((await f.call(ali.id, 'GET', `/api/uploads/${init.body.id}`)).body.state, 'PUBLISHED');
+});
+
+test('[001-AC5] photo is upright for every phone direction and never wider than 2160', async () => {
+  const jpeg = await makeImage(2400, 1200);
+  const input = path.join(dir, 'turn.jpg'); const output = path.join(dir, 'turn.webp');
+  for (let orientation = 1; orientation <= 8; orientation += 1) {
+    await writeFile(input, withOrientation(jpeg, orientation));
+    const { width, height } = await optimizeMedia({ input, output, mimeType: 'image/jpeg' });
+    assert.deepEqual([width, height], orientation < 5 ? [2160, 1080] : [1080, 2160], String(orientation));
+  }
 });
