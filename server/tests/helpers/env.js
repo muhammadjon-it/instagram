@@ -34,7 +34,9 @@ export async function openTestDb({ clean = true } = {}) {
   );
   const db = new PrismaClient({ datasources: { db: { url } } });
   if (clean)
-    await db.$executeRawUnsafe('TRUNCATE "Account", "Conversation", "EmailChallenge", "LoginThrottle" CASCADE');
+    await db.$executeRawUnsafe(
+      'TRUNCATE "Account", "Conversation", "EmailChallenge", "LoginThrottle" CASCADE',
+    );
   return db;
 }
 
