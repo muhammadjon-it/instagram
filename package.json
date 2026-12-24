@@ -9,7 +9,7 @@
     "test:e2e": "playwright test",
     "prisma:validate": "prisma validate",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
+    "prisma:migrate": "node --env-file-if-exists=.env prisma/migrate-local.mjs",
     "dev:client": "npm --prefix client run dev",
     "typecheck:client": "npm --prefix client run typecheck",
     "start:client": "npm --prefix client run start",
