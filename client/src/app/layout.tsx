@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { LocaleProvider } from "@/shared/i18n/LocaleProvider";
+import { QueryProvider } from "@/shared/api/QueryProvider";
+import { Toaster } from "@/shared/ui/toast";
 import { LOCALE_COOKIE, pickLocale } from "@/shared/i18n/locale";
 import "./globals.css";
 
@@ -19,7 +21,10 @@ export default async function RootLayout({
   return (
     <html lang={locale}>
       <body>
-        <LocaleProvider initial={locale}>{children}</LocaleProvider>
+        <LocaleProvider initial={locale}>
+          <QueryProvider>{children}</QueryProvider>
+          <Toaster />
+        </LocaleProvider>
       </body>
     </html>
   );

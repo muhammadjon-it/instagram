@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/shared/ui/select";
 import { useLocale, useT } from "./LocaleProvider";
 import type { Locale } from "./locale";
 
@@ -14,16 +15,17 @@ export function LanguageSelect() {
   const { locale, setLocale } = useLocale();
   const t = useT();
   return (
-    <select
+    <Select
       aria-label={t.common.language}
       value={locale}
       onChange={(event) => setLocale(event.target.value as Locale)}
+      className="border-transparent text-sm text-muted"
     >
       {Object.entries(names).map(([value, name]) => (
         <option key={value} value={value} lang={value}>
           {name}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
