@@ -1,0 +1,34 @@
+-- Маълумоти санҷишӣ, дар ҳар компютер якхела. Иҷро: npm run db:local
+-- Паролҳо: sanjish-2026. Танҳо барои базаи локалӣ, ба базаи интернетӣ намеравад.
+-- Агар сатр аллакай бошад, он иваз намешавад.
+
+INSERT INTO "Account" ("id", "username", "email", "passwordHash", "visibility", "birthDate", "createdAt")
+SELECT v.id, v.username, v.username || '@example.test',
+  '$argon2id$v=19$m=19456,t=2,p=1$1fjyED9kjoyLKf6RLjbqJA$jMd56qdETUqUB8rK/QwRRhwTW2UCqXrRsSMRRsENY9g',
+  v.visibility::"Visibility", DATE '2000-01-01', TIMESTAMP '2026-12-24 08:00:00'
+FROM (VALUES
+  ('demo_ali', 'ali', 'PUBLIC'),
+  ('demo_vali', 'vali', 'PUBLIC'),
+  ('demo_madina', 'madina', 'PRIVATE')
+) AS v (id, username, visibility)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "Profile" ("id", "accountId", "displayName", "bio", "language")
+SELECT v.* FROM (VALUES
+  ('demo_profile_ali', 'demo_ali', 'Алӣ', 'Профили кушода', 'tg'),
+  ('demo_profile_vali', 'demo_vali', 'Валӣ', 'Профили кушода', 'ru'),
+  ('demo_profile_madina', 'demo_madina', 'Мадина', 'Профили пӯшида', 'en')
+) AS v (id, account, name, bio, language)
+JOIN "Account" a ON a."id" = v.account
+ON CONFLICT DO NOTHING;
+
+-- Алӣ ва Валӣ якдигарро обунаанд, Валӣ ба Мадина дархост фиристодааст.
+INSERT INTO "Follow" ("id", "followerId", "followingId", "status")
+SELECT v.* FROM (VALUES
+  ('demo_follow_1', 'demo_ali', 'demo_vali', 'ACCEPTED'),
+  ('demo_follow_2', 'demo_vali', 'demo_ali', 'ACCEPTED'),
+  ('demo_follow_3', 'demo_vali', 'demo_madina', 'PENDING')
+) AS v (id, follower, following, status)
+JOIN "Account" a ON a."id" = v.follower
+JOIN "Account" b ON b."id" = v.following
+ON CONFLICT DO NOTHING;
