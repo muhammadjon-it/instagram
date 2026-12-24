@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { LogOut, Menu as MenuIcon } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useLogout, useMe } from "@/features/auth/session";
 import { api } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
@@ -20,6 +20,7 @@ import {
   MenuTrigger,
 } from "@/shared/ui/menu";
 import { showToast } from "@/shared/ui/toast";
+import { MoreIcon } from "./NavIcons";
 import { NavItemContent, navItemClass } from "./NavItem";
 
 function MoreContent() {
@@ -79,7 +80,7 @@ export function MoreMenu() {
   return (
     <Menu modal={false}>
       <MenuTrigger className={navItemClass(false)}>
-        <NavItemContent icon={MenuIcon} label={t.shell.more} />
+        <NavItemContent icon={MoreIcon} label={t.shell.more} />
       </MenuTrigger>
       <MoreContent />
     </Menu>
@@ -96,7 +97,7 @@ export function PhoneMore() {
           aria-label={t.shell.more}
           className={buttonVariants({ variant: "ghost", size: "icon" })}
         >
-          <MenuIcon aria-hidden="true" />
+          <MoreIcon />
         </MenuTrigger>
         <MoreContent />
       </Menu>

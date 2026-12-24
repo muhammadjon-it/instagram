@@ -4,7 +4,6 @@ import {
   CircleFadingPlus,
   Clapperboard,
   Grid3x3,
-  Plus,
   Radio,
   type LucideIcon,
 } from "lucide-react";
@@ -12,6 +11,7 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { createKinds, type CreateKind } from "./createKinds";
+import { CreateIcon } from "./NavIcons";
 import { NavItemContent, navItemClass } from "./NavItem";
 
 const icons: Record<CreateKind, LucideIcon> = {
@@ -26,7 +26,11 @@ export function CreateMenu({ compact }: { compact?: boolean }) {
   return (
     <Menu modal={false}>
       <MenuTrigger className={navItemClass(false, compact)}>
-        <NavItemContent icon={Plus} label={t.shell.create} compact={compact} />
+        <NavItemContent
+          icon={CreateIcon}
+          label={t.shell.create}
+          compact={compact}
+        />
       </MenuTrigger>
       <MenuContent
         side="top"

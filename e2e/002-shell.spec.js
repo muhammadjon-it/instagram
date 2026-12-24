@@ -290,6 +290,47 @@ test("[002-AC42] active icon is filled, secondary button has its colour", async 
   );
 });
 
+test("[002-AC42] menu icons, spacing and active icons follow Instagram", async ({
+  page,
+}) => {
+  await open(page, 1300);
+  const item = (name) =>
+    visibleNav(page).getByRole("link", { name, exact: true });
+  const look = (name) =>
+    item(name)
+      .locator("svg")
+      .evaluate((el) => {
+        const { fill, strokeWidth } = getComputedStyle(el);
+        return [fill, strokeWidth];
+      });
+  const ink = "rgb(12, 16, 20)";
+  // Қадами бандҳо 56px аст, лого як ранг дорад.
+  const tops = [];
+  for (const name of ["Instagram", "Home", "Reels", "Messages", "Search"])
+    tops.push((await item(name).boundingBox()).y);
+  expect(tops.slice(1).map((y, i) => y - tops[i])).toEqual([56, 56, 56, 56]);
+  await expect(item("Instagram").locator("svg")).toHaveCSS("stroke", ink);
+  for (const name of ["Reels", "Messages", "Search"])
+    expect(await look(name)).toEqual(["none", "2px"]);
+  // Фаъол: шакл пур мешавад, ҷустуҷӯ танҳо ғафс мешавад.
+  for (const [name, path, active] of [
+    ["Home", "/", [ink, "2px"]],
+    ["Reels", "/reels", [ink, "2px"]],
+    ["Messages", "/direct", [ink, "2px"]],
+    ["Search", "/explore", ["none", "3px"]],
+  ]) {
+    await page.goto(path);
+    await expect(item(name)).toHaveAttribute("aria-current", "page");
+    expect(await look(name)).toEqual(active);
+  }
+  // Тафсили дохили шакли пур бо ранги замина намоён мемонад.
+  await page.goto("/reels");
+  await expect(item("Reels").locator("svg path")).toHaveCSS(
+    "stroke",
+    "rgb(255, 255, 255)",
+  );
+});
+
 test("[002-AC21] open profile is visibly marked in every menu", async ({
   page,
 }) => {

@@ -19,7 +19,7 @@
 - Radius: card ва input `16px`, button дар вуруд ва сабти ном `22px` (баландӣ `44px`), дар дохили барнома `8px` (баландӣ `32px`), дар Profile `12px` (баландӣ `44px`), avatar `999px`.
 - Соя: хеле нарм, бе card-ҳои вазнини 3D.
 - Font: Inter ё системаи `ui-sans-serif`.
-- Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px, бо tooltip дар веб.
+- Иконкаҳо: шаклҳои монанди Instagram, stroke 1.8px (дар меню 2px), бо tooltip дар веб.
 - Dark mode: background `#0C1014`, surface `#25292E`, равзана `#212328`, border `#2B3036`, text `#F8F9F9`, матни дуюм `#A2AAB4`.
 - Нишони нохонда: `#FF3040`.
 
