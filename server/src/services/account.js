@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
+import { notifyAccepted } from "./notify.js";
 import { blocksBetween } from "./restriction.js";
 
 // passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email ва language-ро танҳо соҳиб мебинад.
@@ -91,11 +92,20 @@ export function createAccountService(db) {
         if (visibility === "PRIVATE" && row.accountType === "BUSINESS")
           throw invalid("visibility", "BUSINESS_PUBLIC_ONLY");
         // R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
-        if (visibility === "PUBLIC")
-          await tx.follow.updateMany({
-            where: { followingId: id, status: "PENDING" },
-            data: { status: "ACCEPTED" },
+        if (visibility === "PUBLIC") {
+          const where = { followingId: id, status: "PENDING" };
+          const waiting = await tx.follow.findMany({
+            where,
+            select: { followerId: true },
           });
+          await tx.follow.updateMany({ where, data: { status: "ACCEPTED" } });
+          if (waiting.length)
+            await notifyAccepted(
+              tx,
+              waiting.map((row) => row.followerId),
+              id,
+            );
+        }
         return toAccount(row, viewerId);
       });
     },

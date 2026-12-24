@@ -129,6 +129,40 @@ const setPersonStatus = (
       items.map((item) => (item.id === id ? { ...item, followStatus } : item)),
     ),
   );
+// Ҳамон шахс дар огоҳиномаҳо (actor) ва натиҷаҳои ҷустуҷӯ (accounts) низ меояд.
+type Lists = {
+  notifications?: { actor: { id: string; followStatus: FollowStatus } }[];
+  accounts?: { id: string; followStatus: FollowStatus }[];
+};
+function setStatusElsewhere(
+  client: QueryClient,
+  id: string,
+  followStatus: FollowStatus,
+) {
+  for (const key of ["notifications", "search"])
+    client.setQueriesData<InfiniteData<Lists>>(
+      { queryKey: [key] },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            ...(page.notifications && {
+              notifications: page.notifications.map((row) =>
+                row.actor.id === id
+                  ? { ...row, actor: { ...row.actor, followStatus } }
+                  : row,
+              ),
+            }),
+            ...(page.accounts && {
+              accounts: page.accounts.map((row) =>
+                row.id === id ? { ...row, followStatus } : row,
+              ),
+            }),
+          })),
+        },
+    );
+}
 const dropPerson = (client: QueryClient, kind: PeopleKind, id: string) =>
   client.setQueriesData<Pages<Person>>(
     { queryKey: ["people", kind] },
@@ -164,6 +198,7 @@ export const useFollow = () =>
         : api<{ status: FollowStatus }>(`/follows/${id}`, { method: "DELETE" }),
     (client, { id }, { status }) => {
       setPersonStatus(client, id, status);
+      setStatusElsewhere(client, id, status);
       // Дастрасӣ ба маводи пӯшида метавонад иваз шуда бошад.
       client.removeQueries({
         queryKey: ["profile-content", id],
@@ -179,7 +214,12 @@ export const useDecideRequest = () =>
         method: "PATCH",
         body: { followerId: id, accepted },
       }),
-    (client, { id }) => dropPerson(client, "requests", id),
+    (client, { id }) => {
+      dropPerson(client, "requests", id);
+      // Дархост аз огоҳиномаҳо ва шумораи нохонда низ меравад.
+      client.invalidateQueries({ queryKey: ["notifications"] });
+      refreshSession(client);
+    },
   );
 
 export const useRemoveFollower = () =>

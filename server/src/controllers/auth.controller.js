@@ -1,6 +1,7 @@
 import { createAccountService } from "../services/account.js";
 import { createAccountList } from "../services/accountList.js";
 import { createLoginService } from "../services/login.js";
+import { countUnread } from "../services/notification.js";
 import { createSignupService } from "../services/signup.js";
 import {
   accountsCookie,
@@ -135,8 +136,9 @@ export async function me(ctx) {
     ctx.actorId,
     ctx.actorId,
   );
+  const unread = { notifications: await countUnread(ctx.db, ctx.actorId) };
   return withCookies(
-    ok({ account }),
+    ok({ account, unread }),
     sessionCookie(sessionToken(ctx.headers), ctx),
     accountsCookie(readAccounts(ctx.headers), ctx),
     themeCookie(account.theme, ctx),

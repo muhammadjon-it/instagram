@@ -1,4 +1,5 @@
 // Файлҳо ва постҳои тайёр барои санҷишҳои 004.
+import { expect } from "@playwright/test";
 import { mkdtemp, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -45,3 +46,13 @@ export async function fill(author, sample, count) {
     await db.media.create({ data: { ...copy, postId: post.id } });
   }
 }
+
+// Ҳама аксҳои саҳифа кушода шуданд: пеш аз скриншот.
+export const loaded = (page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.images].every((image) => image.naturalWidth > 0),
+      ),
+    )
+    .toBe(true);

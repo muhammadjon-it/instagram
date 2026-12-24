@@ -1,4 +1,5 @@
 import {
+  Bell,
   Database,
   Globe,
   KeyRound,
@@ -16,6 +17,7 @@ export const sections = [
   { id: "two-factor", icon: ShieldCheck },
   { id: "sessions", icon: MonitorSmartphone },
   { id: "privacy", icon: Lock },
+  { id: "notifications", icon: Bell },
   { id: "language", icon: Globe },
   { id: "appearance", icon: SunMoon },
   { id: "data", icon: Database },

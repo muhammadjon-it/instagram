@@ -1,4 +1,5 @@
 import { invalid } from "../utils/errors.js";
+import { NOTIFICATION_KINDS } from "./notify.js";
 import { LANGUAGES } from "./authRules.js";
 
 const THEMES = ["LIGHT", "DARK", "SYSTEM"];
@@ -20,12 +21,18 @@ const RULES = {
   language: (value) => LANGUAGES.includes(value),
   // null: минтақаи браузер
   timeZone: (value) => value === null || isTimeZone(value),
+  // Рӯйхати пурраи навъҳои хомӯш (005-AC32)
+  mutedNotifications: (value) =>
+    Array.isArray(value) &&
+    new Set(value).size === value.length &&
+    value.every((kind) => NOTIFICATION_KINDS.includes(kind)),
 };
 
-const toSettings = ({ theme, language, timeZone }) => ({
+const toSettings = ({ theme, language, timeZone, mutedNotifications }) => ({
   theme,
   language,
   timeZone,
+  mutedNotifications,
 });
 
 export function createSettingsService(db) {

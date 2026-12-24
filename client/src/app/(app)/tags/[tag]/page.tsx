@@ -1,6 +1,19 @@
-import { NotReady } from "@/shared/ui/NotReady";
+import type { Metadata } from "next";
+import { TagPage } from "@/features/search/TagPage";
 
-// Саҳифаи ҳештегро 007 (Ваҳоб) месозад.
-export default function TagPage() {
-  return <NotReady backTo="/" />;
+type Props = { params: Promise<{ tag: string }> };
+
+// Сафар ва сафар як ҳештеганд.
+const readTag = async ({ params }: Props) =>
+  decodeURIComponent((await params).tag)
+    .normalize("NFC")
+    .toLowerCase();
+
+export const generateMetadata = async (props: Props): Promise<Metadata> => ({
+  title: `#${await readTag(props)} • Instagram`,
+});
+
+export default async function Page(props: Props) {
+  const tag = await readTag(props);
+  return <TagPage key={tag} tag={tag} />;
 }

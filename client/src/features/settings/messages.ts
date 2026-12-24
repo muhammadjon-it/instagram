@@ -21,6 +21,10 @@ export default {
         title: "Махфият",
         hint: "Ҳисоби пӯшида ва ҳисобҳои басташуда",
       },
+      notifications: {
+        title: "Огоҳиномаҳо",
+        hint: "Кадом огоҳиномаҳо меоянд",
+      },
       language: {
         title: "Забон ва вақт",
         hint: "Забони сайт ва минтақаи вақт",
@@ -37,6 +41,19 @@ export default {
         title: "Хомӯшкунӣ ва ҳазф",
         hint: "Муваққатан пинҳон ё пурра нест кардан",
       },
+    },
+    notificationsHint:
+      "Навъи хомӯшкардашуда дигар намеояд. Огоҳиномаҳои пешина мемонанд.",
+    notificationKinds: {
+      LIKE: "Лайк",
+      COMMENT: "Шарҳ ба нашр",
+      REPLY: "Ҷавоб ба шарҳ",
+      COMMENT_LIKE: "Лайки шарҳ",
+      MENTION: "Қайди номи шумо",
+      REPOST: "Бознашр",
+      FOLLOW: "Обуначии нав",
+      FOLLOW_REQUEST: "Дархости обуна",
+      FOLLOW_ACCEPTED: "Қабули дархости шумо",
     },
     currentPassword: "Пароли ҷорӣ",
     logoutAll: "Баромадан аз ҳамаи дастгоҳҳо",
@@ -158,6 +175,10 @@ export default {
         title: "Конфиденциальность",
         hint: "Закрытый аккаунт и заблокированные",
       },
+      notifications: {
+        title: "Уведомления",
+        hint: "Какие уведомления приходят",
+      },
       language: {
         title: "Язык и время",
         hint: "Язык сайта и часовой пояс",
@@ -174,6 +195,19 @@ export default {
         title: "Отключение и удаление",
         hint: "Временно скрыть или удалить навсегда",
       },
+    },
+    notificationsHint:
+      "Выключенный вид больше не приходит. Прежние уведомления остаются.",
+    notificationKinds: {
+      LIKE: "Нравится",
+      COMMENT: "Комментарии к публикации",
+      REPLY: "Ответы на комментарий",
+      COMMENT_LIKE: "Нравится комментарий",
+      MENTION: "Упоминания вас",
+      REPOST: "Репосты",
+      FOLLOW: "Новые подписчики",
+      FOLLOW_REQUEST: "Запросы на подписку",
+      FOLLOW_ACCEPTED: "Принятые запросы",
     },
     currentPassword: "Текущий пароль",
     logoutAll: "Выйти на всех устройствах",
@@ -295,6 +329,10 @@ export default {
         title: "Privacy",
         hint: "Private account and blocked accounts",
       },
+      notifications: {
+        title: "Notifications",
+        hint: "Which notifications you get",
+      },
       language: {
         title: "Language and time",
         hint: "Site language and time zone",
@@ -311,6 +349,19 @@ export default {
         title: "Deactivation and deletion",
         hint: "Hide for a while or delete for good",
       },
+    },
+    notificationsHint:
+      "A type you turn off no longer arrives. Earlier notifications stay.",
+    notificationKinds: {
+      LIKE: "Likes",
+      COMMENT: "Comments on your posts",
+      REPLY: "Replies to your comments",
+      COMMENT_LIKE: "Likes on your comments",
+      MENTION: "Mentions",
+      REPOST: "Reposts",
+      FOLLOW: "New followers",
+      FOLLOW_REQUEST: "Follow requests",
+      FOLLOW_ACCEPTED: "Accepted requests",
     },
     currentPassword: "Current password",
     logoutAll: "Log out of all devices",

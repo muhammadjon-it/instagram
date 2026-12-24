@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
+import { useUnreadUpdates } from "@/features/notifications/useNotifications";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -32,6 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const params = useParams();
   const isWide = "username" in params || pathname.startsWith("/settings");
   const setNotifications = usePanel((state) => state.setNotifications);
+  useUnreadUpdates();
   useEffect(() => setNotifications(false), [pathname, setNotifications]);
   return (
     <>

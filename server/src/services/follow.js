@@ -2,6 +2,7 @@ import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { canViewAccount } from "./access.js";
 import { isVisible, visibleAccount } from "./accountState.js";
+import { notify, notifyAccepted, withdrawFollow } from "./notify.js";
 import { listPeople } from "./people.js";
 import { blocksBetween } from "./restriction.js";
 
@@ -24,16 +25,22 @@ export function createFollowService(db) {
         const block = await blocksBetween(tx, followerId, followingId);
         if (block.byOther) throw notFound();
         if (block.byViewer) throw forbidden();
-        await tx.follow.createMany({
+        const isPrivate = target.visibility === "PRIVATE";
+        const { count } = await tx.follow.createMany({
           data: [
             {
               followerId,
               followingId,
-              status: target.visibility === "PRIVATE" ? "PENDING" : "ACCEPTED",
+              status: isPrivate ? "PENDING" : "ACCEPTED",
             },
           ],
           skipDuplicates: true,
         });
+        if (count)
+          await notify(tx, followingId, {
+            kind: isPrivate ? "FOLLOW_REQUEST" : "FOLLOW",
+            actorId: followerId,
+          });
         return toDto(
           await tx.follow.findUniqueOrThrow({
             where: { followerId_followingId: { followerId, followingId } },
@@ -43,7 +50,10 @@ export function createFollowService(db) {
     },
     // Бекор кардани обуна ё дархост. Барои хориҷи обуначӣ тарафҳо баръакс дода мешаванд.
     async remove(followerId, followingId) {
-      await db.follow.deleteMany({ where: { followerId, followingId } });
+      await withTransaction(db, async (tx) => {
+        await tx.follow.deleteMany({ where: { followerId, followingId } });
+        await withdrawFollow(tx, followerId, followingId);
+      });
       return { followerId, followingId, status: null };
     },
     // Рад дархостро нест мекунад, то шахс баъдтар аз нав пурсида тавонад (ТЗ боби 4).
@@ -58,10 +68,14 @@ export function createFollowService(db) {
         status: "PENDING",
         follower: visibleAccount,
       };
-      const { count } = accepted
-        ? await db.follow.updateMany({ where, data: { status: "ACCEPTED" } })
-        : await db.follow.deleteMany({ where });
-      if (!count) throw notFound();
+      await withTransaction(db, async (tx) => {
+        const { count } = accepted
+          ? await tx.follow.updateMany({ where, data: { status: "ACCEPTED" } })
+          : await tx.follow.deleteMany({ where });
+        if (!count) throw notFound();
+        if (accepted) await notifyAccepted(tx, [followerId], followingId);
+        else await withdrawFollow(tx, followerId, followingId);
+      });
       return { followerId, followingId, status: accepted ? "ACCEPTED" : null };
     },
     requests: (viewerId, query) =>

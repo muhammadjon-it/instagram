@@ -13,8 +13,8 @@ import { ConfirmDialog, SMALL_DIALOG } from "./ConfirmDialog";
 import { FollowButton } from "./FollowButton";
 import { LoadError } from "./LoadError";
 import { LoadMore } from "./LoadMore";
+import { RequestButtons } from "./RequestButtons";
 import {
-  useDecideRequest,
   usePeople,
   useRemoveFollower,
   useRestrict,
@@ -137,32 +137,12 @@ function PersonAction({
 }) {
   const t = useT();
   const { id } = person;
-  const decide = useDecideRequest();
   const remove = useRemoveFollower();
   const restrict = useRestrict();
   const [asking, setAsking] = useState(false);
   if (person.isMe)
     return <span className="text-sm text-muted">{t.profile.you}</span>;
-  if (kind === "requests")
-    return (
-      <div className="flex gap-2">
-        <Button
-          pending={decide.isPending && decide.variables.accepted}
-          disabled={decide.isPending}
-          onClick={() => decide.mutate({ id, accepted: true })}
-        >
-          {t.profile.confirm}
-        </Button>
-        <Button
-          variant="secondary"
-          pending={decide.isPending && !decide.variables.accepted}
-          disabled={decide.isPending}
-          onClick={() => decide.mutate({ id, accepted: false })}
-        >
-          {t.profile.reject}
-        </Button>
-      </div>
-    );
+  if (kind === "requests") return <RequestButtons id={id} />;
   if (kind === "blocked")
     return (
       <Button

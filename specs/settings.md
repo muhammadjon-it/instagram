@@ -3,7 +3,7 @@
 Манбаъ: 005. Рафтори ҷории система. Код: `client/src/features/settings/`, `server/src/services/{settings,accountList,dataExport}.js`.
 
 ## Саҳифаҳо
-- `/settings` рӯйхати бахшҳо бо ҷустуҷӯ аст, ҳар бахш суроғаи худро дорад: `password`, `two-factor`, `sessions`, `privacy`, `language`, `appearance`, `data`, `account`. Бахши нав: `sections.ts`, `SettingsSection.tsx` ва `messages.ts`.
+- `/settings` рӯйхати бахшҳо бо ҷустуҷӯ аст, ҳар бахш суроғаи худро дорад: `password`, `two-factor`, `sessions`, `privacy`, `notifications`, `language`, `appearance`, `data`, `account`. Бахши нав: `sections.ts`, `SettingsSection.tsx` ва `messages.ts`.
 - Аз 768px рӯйхат дар чап ва мундариҷа (610px) дар рост. Дар телефон рӯйхат, баъд саҳифаи бахш бо Бозгашт.
 - Амният: `specs/account-security.md`.
 
@@ -33,4 +33,4 @@
 - Ҳисоби хомӯш ё ҳазфшуда сессияҳояшро мебандад ва саҳифаи вурудро мекушояд. Ҳисобҳои дигари браузер он ҷо намоён нестанд, барои онҳо аз нав ворид шудан лозим аст.
 
 ## Ҳанӯз нест
-Your Activity (006), навъҳои огоҳинома (007), Active Status (009).
+Your Activity (006), Active Status (009).

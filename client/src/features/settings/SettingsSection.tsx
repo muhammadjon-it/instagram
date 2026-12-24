@@ -6,6 +6,7 @@ import { AppearanceSection } from "./AppearanceSection";
 import { DataSection } from "./DataSection";
 import { DevicesSection } from "./DevicesSection";
 import { LanguageSection } from "./LanguageSection";
+import { NotificationsSection } from "./NotificationsSection";
 import { PasswordSection } from "./PasswordSection";
 import { PrivacySection } from "./PrivacySection";
 import type { SectionId } from "./sections";
@@ -16,6 +17,7 @@ const screens: Record<SectionId, ComponentType> = {
   "two-factor": TwoFactorSection,
   sessions: DevicesSection,
   privacy: PrivacySection,
+  notifications: NotificationsSection,
   language: LanguageSection,
   appearance: AppearanceSection,
   data: DataSection,

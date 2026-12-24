@@ -2,11 +2,13 @@
 
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
+import { Notifications } from "@/features/notifications/Notifications";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
+import { returnFocus } from "@/shared/ui/returnFocus";
 import { usePanel } from "./panelStore";
 
-// Компютер ва планшет: панел дар паҳлуи меню, саҳифа дар ҷояш мемонад. Мундариҷаро 007 месозад.
+// Компютер ва планшет: панел дар паҳлуи меню, саҳифа дар ҷояш мемонад.
 export function NotificationsPanel() {
   const t = useT();
   const { notifications, setNotifications } = usePanel();
@@ -19,6 +21,7 @@ export function NotificationsPanel() {
       <Dialog.Portal>
         <Dialog.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={returnFocus}
           onInteractOutside={(event) => {
             // Худи тугмаи меню панелро мепӯшад, вагарна он дарҳол аз нав кушода мешавад.
             const target = event.target as Element;
@@ -36,7 +39,9 @@ export function NotificationsPanel() {
               </Button>
             </Dialog.Close>
           </div>
-          <p className="p-6 text-center text-muted">{t.common.notReady}</p>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-6">
+            <Notifications onNavigate={() => setNotifications(false)} />
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
