@@ -105,7 +105,7 @@ test('[001-AC7] concurrent requests with one key run once and answer the same', 
 test('[001-AC7] a failed request is not remembered under its key', async () => {
   const headers = { 'idempotency-key': 'retry-1' };
   const body = { postId: 'missing' };
-  assert.equal((await s.call(ali.id, 'POST', '/api/likes', body, headers)).status, 404);
+  assert.equal((await s.call(ali.id, 'POST', '/api/likes', body, headers)).status, 403);
   assert.equal(await s.db.idempotencyRecord.count({ where: { key: 'retry-1' } }), 0);
 });
 
@@ -146,4 +146,50 @@ test('[001-AC11] validation errors carry code, message key and field errors', as
   assert.equal((await bad.json()).code, 'INVALID_JSON');
   assert.equal((await s.call(ali.id, 'POST', '/api/posts', { mediaIds: 'x' })).status, 400);
   assert.equal((await s.call(ali.id, 'PATCH', `/api/profiles/${ali.id}`, { bio: 5 })).status, 400);
+});
+
+test('[001-AC3] [001-AC11] a follow decision without a proper followerId changes nothing', async () => {
+  const owner = await makeAccount(s.db, 'decider', 'PRIVATE');
+  for (const who of [ali, vali]) await s.call(who.id, 'POST', '/api/follows', { followingId: owner.id });
+  for (const body of [{ accepted: true }, {}, { followerId: { not: 'x' }, accepted: true }, { followerId: '', accepted: true }, { followerId: ali.id }, { followerId: ali.id, accepted: 'true' }]) {
+    const r = await s.call(owner.id, 'PATCH', '/api/follows/decision', body);
+    assert.deepEqual([r.status, r.body.code], [400, 'VALIDATION_FAILED'], JSON.stringify(body));
+    assert.ok(r.body.fieldErrors);
+  }
+  assert.equal(await s.db.follow.count({ where: { followingId: owner.id, status: 'PENDING' } }), 2);
+});
+
+test('[001-AC7] creating without a key is refused, and a double click creates one publication', async () => {
+  const { mediaId } = await publish(ali.id);
+  for (const [url, body] of [['/api/posts', { mediaIds: [mediaId] }], ['/api/stories', { mediaId }], ['/api/reels', { mediaId }], ['/api/uploads/init', { kind: 'avatar', mimeType: 'image/png', byteSize: 5 }]]) {
+    const res = await fetch(s.base + url, { method: 'POST', headers: { 'x-test-user': ali.id, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    assert.deepEqual([res.status, (await res.json()).code], [400, 'IDEMPOTENCY_KEY_REQUIRED'], url);
+  }
+  const init = () => s.call(ali.id, 'POST', '/api/uploads/init', { kind: 'avatar', mimeType: 'image/png', byteSize: 5 }, { 'idempotency-key': 'init-1' });
+  assert.equal(new Set((await Promise.all([init(), init()])).map((r) => r.body.id)).size, 1);
+});
+
+test('[001-AC3] a private object and a missing object give the same answer', async () => {
+  const { postId, mediaId } = await publish(closed.id);
+  const c = await s.services.conversations.create([ali.id, sami.id]);
+  const same = (r) => [r.status, r.body.code, r.body.messageKey, Object.keys(r.body).length];
+  for (const [kind, id] of [['posts', postId], ['media', mediaId], ['conversations', c.id], ['uploads', mediaId]]) {
+    const hidden = await s.call(vali.id, 'GET', `/api/${kind}/${id}`);
+    assert.equal(hidden.status, 403, kind);
+    assert.deepEqual(same(hidden), same(await s.call(vali.id, 'GET', `/api/${kind}/missing`)), kind);
+  }
+});
+
+test('[001-AC1] [001-AC3] a file sent in Direct opens for participants only', async () => {
+  const c = await s.services.conversations.create([ali.id, vali.id]);
+  const up = await s.upload(ali.id, 'message-image', 'image/jpeg', image);
+  await s.pipeline.idle();
+  const other = await s.call(vali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'steal', mediaId: up.id });
+  assert.equal(other.status, 403);
+  const sent = await s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'pic', mediaId: up.id });
+  assert.deepEqual([sent.status, sent.body.media.id], [201, up.id]);
+  assert.equal((await s.call(vali.id, 'GET', `/api/conversations/${c.id}`)).body.messages[0].media.id, up.id);
+  assert.equal((await fetch(`${s.base}/api/media/${up.id}`, { headers: { 'x-test-user': vali.id } })).status, 200);
+  assert.equal((await s.call(sami.id, 'GET', `/api/media/${up.id}`)).status, 403);
+  assert.equal((await s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'none' })).status, 400);
 });

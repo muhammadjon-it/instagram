@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -19,16 +20,18 @@ export function testDatabaseUrl() {
   return url.href;
 }
 
-export async function openTestDb() {
+export async function openTestDb({ clean = true } = {}) {
   const url = testDatabaseUrl();
   await run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { env: { ...process.env, DATABASE_URL: url } });
   const db = new PrismaClient({ datasources: { db: { url } } });
-  await db.$executeRawUnsafe('TRUNCATE "Account", "Conversation" CASCADE');
+  if (clean) await db.$executeRawUnsafe('TRUNCATE "Account", "Conversation" CASCADE');
   return db;
 }
 
 // Дар санҷишҳо сарлавҳаи x-test-user ҷойи сессияи 002-ро мегирад.
 export const testAuth = async (headers) => headers['x-test-user'] ?? null;
+
+const CREATES = new Set(['/api/uploads/init', '/api/posts', '/api/stories', '/api/reels']);
 
 export async function startStack(options = {}) {
   const db = options.db ?? await openTestDb();
@@ -41,9 +44,10 @@ export async function startStack(options = {}) {
   return {
     ...stack, db, root, logs, base, port,
     async call(user, method, url, body, headers = {}) {
+      const key = method === 'POST' && CREATES.has(url) ? { 'idempotency-key': crypto.randomUUID() } : {};
       const res = await fetch(base + url, {
         method,
-        headers: { ...(user ? { 'x-test-user': user } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers },
+        headers: { ...key, ...(user ? { 'x-test-user': user } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       return { status: res.status, body: await res.json() };

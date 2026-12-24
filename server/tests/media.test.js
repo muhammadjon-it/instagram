@@ -6,6 +6,7 @@ import { validateMedia, mediaRules } from '../src/media/validate.js';
 const table = [
   ['post-image', 'image/jpeg', 20_000_000], ['post-video', 'video/mp4', 500_000_000, 600_000], ['story', 'video/mp4', 100_000_000, 60_000],
   ['reel', 'video/quicktime', 300_000_000, 180_000], ['avatar', 'image/png', 5_000_000], ['audio', 'audio/mpeg', 20_000_000, 180_000], ['sticker', 'image/webp', 5_000_000],
+  ['message-image', 'image/jpeg', 20_000_000], ['message-video', 'video/mp4', 500_000_000, 600_000],
 ];
 
 test('[001-AC4] every kind accepts its limit and rejects one step more', () => {
@@ -13,7 +14,7 @@ test('[001-AC4] every kind accepts its limit and rejects one step more', () => {
   for (const [kind, mimeType, byteSize, durationMs] of table) {
     assert.equal(validateMedia({ kind, mimeType, byteSize, durationMs }).ok, true, kind);
     assert.equal(validateMedia({ kind, mimeType, byteSize: byteSize + 1, durationMs }).code, 'MEDIA_SIZE_LIMIT', kind);
-    if (durationMs) assert.equal(validateMedia({ kind, mimeType, byteSize, durationMs: durationMs + 1000 }).code, 'MEDIA_DURATION_LIMIT', kind);
+    if (durationMs) assert.equal(validateMedia({ kind, mimeType, byteSize, durationMs: durationMs + 1 }).code, 'MEDIA_DURATION_LIMIT', kind);
   }
 });
 

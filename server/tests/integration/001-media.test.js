@@ -4,7 +4,7 @@ import { readFile, readdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
-import { startStack, makeAccount, makeVideo } from '../helpers/env.js';
+import { startStack, makeAccount, makeVideo, openTestDb } from '../helpers/env.js';
 import { probeMedia } from '../../src/media/probe.js';
 import { optimizeMedia } from '../../src/media/optimize.js';
 
@@ -64,7 +64,8 @@ test('[001-AC5] audio is compressed and keeps its length', async () => {
   await s.pipeline.idle();
   const row = await s.db.media.findUnique({ where: { id: up.id } });
   assert.equal(row.displayMimeType, 'audio/mp4');
-  assert.ok(Math.abs(row.durationMs - 3000) < 300);
+  const copy = await probeMedia(s.storage.pathOf(row.displayKey));
+  assert.ok(Math.abs(copy.durationMs - 3000) < 300);
 });
 
 test('[001-AC4] the real content is checked, not the declared one', async () => {
@@ -96,7 +97,7 @@ test('[001-AC6] [001-AC8] failed processing publishes nothing and Retry finishes
   await f.pipeline.idle();
   assert.equal((await f.call(ali.id, 'GET', `/api/posts/${post.body.id}`)).body.state, 'FAILED');
   const viewer = await makeAccount(s.db, 'media_viewer');
-  assert.equal((await f.call(viewer.id, 'GET', `/api/posts/${post.body.id}`)).status, 404);
+  assert.equal((await f.call(viewer.id, 'GET', `/api/posts/${post.body.id}`)).status, 403);
   const status = await f.call(ali.id, 'GET', `/api/uploads/${up.id}`);
   assert.deepEqual([status.body.state, status.body.failureCode, status.body.canRetry], ['FAILED', 'MEDIA_PROCESSING_FAILED', true]);
   assert.ok(!f.logs.join('').includes('/secret/path'));
@@ -120,16 +121,24 @@ test('[001-AC8] story and reel move from processing to published', async () => {
   assert.equal((await s.call(ali.id, 'POST', '/api/reels', { mediaId: init.body.id })).status, 409);
 });
 
-test('[001-AC1] [001-AC6] data survives a restart and unfinished processing resumes', async () => {
+test('[001-AC1] [001-AC6] data survives a restart and unfinished processing resumes', async (t) => {
   const stuck = await startStack({ db: s.db, root: s.root, optimize: () => new Promise(() => {}) });
   const up = await stuck.upload(ali.id, 'post-image', 'image/jpeg', await noise(500, 300).jpeg({ quality: 100 }).toBuffer());
   const post = await stuck.call(ali.id, 'POST', '/api/posts', { caption: 'баъди restart', mediaIds: [up.id] });
   await stuck.close({ keep: true });
-  const again = await startStack({ db: s.db, root: s.root });
+  const friend = await makeAccount(s.db, 'media_friend');
+  await s.call(friend.id, 'POST', '/api/follows', { followingId: ali.id });
+  const chat = await s.services.conversations.create([ali.id, friend.id]);
+  await s.call(friend.id, 'POST', '/api/messages', { conversationId: chat.id, clientMessageId: 'r1', body: 'мемонад' });
+  const fresh = await openTestDb({ clean: false });
+  t.after(() => fresh.$disconnect());
+  const again = await startStack({ db: fresh, root: s.root });
   await again.pipeline.resume();
   await again.pipeline.idle();
   const got = await again.call(ali.id, 'GET', `/api/posts/${post.body.id}`);
   assert.deepEqual([got.body.caption, got.body.state], ['баъди restart', 'PUBLISHED']);
+  assert.equal((await again.call(ali.id, 'GET', `/api/conversations/${chat.id}`)).body.messages[0].body, 'мемонад');
+  assert.equal((await again.call(friend.id, 'POST', '/api/follows', { followingId: ali.id })).body.status, 'ACCEPTED');
   assert.equal((await fetch(`${again.base}/api/media/${up.id}`, { headers: { 'x-test-user': ali.id } })).status, 200);
   await again.close({ keep: true });
 });
@@ -143,4 +152,58 @@ test('[001-AC10] a missing file gives a general retry answer without its path', 
   assert.deepEqual([res.status, res.body.code], [503, 'STORAGE_UNAVAILABLE']);
   const said = JSON.stringify(res.body) + s.logs.join('');
   assert.ok(!said.includes(row.objectKey) && !said.includes('instagram-it-'));
+});
+
+test('[001-AC5] a phone video recorded sideways stays upright', async () => {
+  const flat = await makeVideo(dir, 'flat.mp4', ['-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=10', '-t', '1', '-c:v', 'libx264', '-qp', '0', '-pix_fmt', 'yuv420p']);
+  const file = await makeVideo(dir, 'turned.mp4', ['-i', flat, '-c', 'copy', '-metadata:s:v:0', 'rotate=90']);
+  assert.deepEqual((({ width, height }) => [width, height])(await probeMedia(file)), [360, 640]);
+  const up = await s.upload(ali.id, 'reel', 'video/mp4', await readFile(file), 1000);
+  await s.pipeline.idle();
+  const row = await s.db.media.findUnique({ where: { id: up.id } });
+  const out = await probeMedia(s.storage.pathOf(row.displayKey));
+  assert.deepEqual([out.width, out.height], [360, 640]);
+});
+
+test('[001-AC8] a carousel leaves FAILED only when its last failed file is retried', async (t) => {
+  let broken = true; let open; const gate = new Promise((r) => { open = r; });
+  const f = await startStack({ db: s.db, root: s.root, optimize: async (...a) => { await gate; if (broken) throw new Error('codec'); return optimizeMedia(...a); } });
+  t.after(() => f.close({ keep: true }));
+  const ids = [];
+  for (let i = 0; i < 2; i += 1) ids.push((await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(300, 300).jpeg().toBuffer())).id);
+  const post = await f.call(ali.id, 'POST', '/api/posts', { mediaIds: ids });
+  open(); await f.pipeline.idle();
+  broken = false;
+  const read = async () => (await f.call(ali.id, 'GET', `/api/posts/${post.body.id}`)).body;
+  await f.call(ali.id, 'POST', `/api/uploads/${ids[0]}/retry`); await f.pipeline.idle();
+  const half = await read();
+  assert.equal(half.state, 'FAILED');
+  assert.deepEqual(half.media.filter((m) => m.state === 'FAILED').map((m) => m.id), [ids[1]]);
+  await f.call(ali.id, 'POST', `/api/uploads/${ids[1]}/retry`); await f.pipeline.idle();
+  assert.equal((await read()).state, 'PUBLISHED');
+});
+
+test('[001-AC8] a failed story is marked FAILED', async (t) => {
+  let open; const gate = new Promise((r) => { open = r; });
+  const f = await startStack({ db: s.db, root: s.root, optimize: async () => { await gate; throw new Error('codec'); } });
+  t.after(() => f.close({ keep: true }));
+  const up = await f.upload(ali.id, 'story', 'image/jpeg', await noise(100, 100).jpeg().toBuffer());
+  const story = await f.call(ali.id, 'POST', '/api/stories', { mediaId: up.id });
+  assert.equal(story.body.state, 'PROCESSING');
+  open(); await f.pipeline.idle();
+  assert.equal((await f.call(ali.id, 'GET', `/api/stories/${story.body.id}`)).body.state, 'FAILED');
+});
+
+test('[001-AC6] a database outage during processing is retried without a restart', async (t) => {
+  let down = false; let calls = 0;
+  const db = new Proxy(s.db, { get(target, name) {
+    if (name === '$transaction' && down) { down = false; return async () => { throw Object.assign(new Error('down'), { code: 'P1001' }); }; }
+    return target[name];
+  } });
+  const f = await startStack({ db, root: s.root, retryMs: 20, optimize: async (...a) => { calls += 1; if (calls === 1) { down = true; throw new Error('lost'); } return optimizeMedia(...a); } });
+  t.after(() => f.close({ keep: true }));
+  const up = await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(100, 100).jpeg().toBuffer());
+  const state = async () => (await s.db.media.findUnique({ where: { id: up.id } })).state;
+  for (let i = 0; i < 100 && await state() !== 'PUBLISHED'; i += 1) await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual([await state(), calls], ['PUBLISHED', 2]);
 });
