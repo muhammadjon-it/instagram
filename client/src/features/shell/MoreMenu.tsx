@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { Archive, Bookmark, LogOut } from "lucide-react";
 import { useLogout, useMe } from "@/features/auth/session";
 import { api } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
@@ -19,6 +19,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/shared/ui/menu";
+import { SafeLink } from "@/shared/ui/SafeLink";
 import { showToast } from "@/shared/ui/toast";
 import { MoreIcon } from "./NavIcons";
 import { NavItemContent, navItemClass } from "./NavItem";
@@ -59,6 +60,19 @@ function MoreContent() {
           </MenuRadioItem>
         ))}
       </MenuRadioGroup>
+      <MenuSeparator />
+      <MenuItem asChild>
+        <SafeLink href="/saved">
+          <Bookmark className="size-5" aria-hidden="true" />
+          {t.interactions.savedTitle}
+        </SafeLink>
+      </MenuItem>
+      <MenuItem asChild>
+        <SafeLink href="/archive">
+          <Archive className="size-5" aria-hidden="true" />
+          {t.interactions.archiveTitle}
+        </SafeLink>
+      </MenuItem>
       <MenuSeparator />
       <MenuItem
         disabled={logout.isPending}

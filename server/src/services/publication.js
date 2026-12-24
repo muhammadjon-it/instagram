@@ -120,6 +120,7 @@ export const toPostDto = (row) => ({
   },
   state: row.state,
   caption: row.caption,
+  pinned: Boolean(row.pinnedAt),
   aspect: row.aspect,
   createdAt: row.createdAt,
   publishedAt: row.publishedAt,

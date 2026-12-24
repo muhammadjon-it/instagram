@@ -1,0 +1,135 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { Ellipsis } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { Post } from "@/features/posts/api";
+import {
+  useFollow,
+  useProfile,
+  useRestrict,
+} from "@/features/profile/useProfile";
+import { useT } from "@/shared/i18n/LocaleProvider";
+import { Button } from "@/shared/ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
+import { showToast } from "@/shared/ui/toast";
+import { AboutDialog } from "./AboutDialog";
+import { useHidePost } from "./api";
+import { useCopyLink } from "./copyLink";
+import { dropAuthor } from "./patchPost";
+import { ReportDialog } from "./ReportDialog";
+
+type Props = { post: Post; inFeed?: boolean };
+
+// Менюи пости дигарон. Амалҳо дар ин ҷо меистанд, зеро мӯҳтавои меню баъди интихоб аз саҳифа меравад.
+export function PostMenu({ post, inFeed = false }: Props) {
+  const t = useT();
+  const client = useQueryClient();
+  const [dialog, setDialog] = useState<"report" | "about" | null>(null);
+  const follow = useFollow();
+  const restrict = useRestrict();
+  const hide = useHidePost(post.id);
+  const link = useCopyLink(post.id);
+  const close = () => setDialog(null);
+  const { authorId } = post;
+  // Хаторо худи дархост нишон медиҳад, обуна ва постҳо мемонанд.
+  const unfollow = () =>
+    follow.mutateAsync({ id: authorId, follow: false }).then(
+      () => dropAuthor(client, authorId),
+      () => {},
+    );
+  const mute = (mutedPosts: boolean) =>
+    restrict.mutateAsync({ id: authorId, mutedPosts }).then(
+      () => {
+        if (!mutedPosts) return client.removeQueries({ queryKey: ["feed"] });
+        dropAuthor(client, authorId);
+        showToast(t.interactions.muted);
+      },
+      () => {},
+    );
+  return (
+    <>
+      <Menu>
+        <MenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label={t.posts.options}>
+            <Ellipsis aria-hidden="true" />
+          </Button>
+        </MenuTrigger>
+        <MenuContent align="end" className="w-72">
+          <MenuItem
+            className="text-danger-ink"
+            onSelect={() => setDialog("report")}
+          >
+            {t.interactions.report}
+          </MenuItem>
+          <AuthorItems
+            post={post}
+            inFeed={inFeed}
+            onUnfollow={unfollow}
+            onMute={mute}
+          />
+          <MenuItem
+            onSelect={() =>
+              hide.mutate(true, {
+                onSuccess: () => !inFeed && showToast(t.interactions.hidden),
+              })
+            }
+          >
+            {t.interactions.hide}
+          </MenuItem>
+          {inFeed && <GoToPost id={post.id} />}
+          <MenuItem onSelect={link.copy}>{t.interactions.copyLink}</MenuItem>
+          <MenuItem onSelect={() => setDialog("about")}>
+            {t.interactions.about}
+          </MenuItem>
+          <MenuItem>{t.interactions.cancel}</MenuItem>
+        </MenuContent>
+      </Menu>
+      {dialog === "report" && (
+        <ReportDialog kind="POST" targetId={post.id} onClose={close} />
+      )}
+      {dialog === "about" && (
+        <AboutDialog accountId={authorId} onClose={close} />
+      )}
+      {link.dialog}
+    </>
+  );
+}
+
+function GoToPost({ id }: { id: string }) {
+  const t = useT();
+  const router = useRouter();
+  return (
+    <MenuItem onSelect={() => navigator.onLine && router.push(`/p/${id}`)}>
+      {t.interactions.goToPost}
+    </MenuItem>
+  );
+}
+
+// Профил танҳо ҳангоми кушодани меню пурсида мешавад. Дар лента муаллиф ҳамеша обуна аст.
+function AuthorItems({
+  post,
+  inFeed,
+  onUnfollow,
+  onMute,
+}: Props & { onUnfollow: () => void; onMute: (muted: boolean) => void }) {
+  const t = useT();
+  const { data: profile } = useProfile(post.author.username);
+  const following = profile ? profile.followStatus === "ACCEPTED" : inFeed;
+  const muted = profile?.restriction?.mutedPosts ?? false;
+  return (
+    <>
+      {following && (
+        <MenuItem className="text-danger-ink" onSelect={onUnfollow}>
+          {t.interactions.unfollow}
+        </MenuItem>
+      )}
+      {(following || muted) && (
+        <MenuItem onSelect={() => onMute(!muted)}>
+          {muted ? t.interactions.unmute : t.interactions.mute}
+        </MenuItem>
+      )}
+    </>
+  );
+}

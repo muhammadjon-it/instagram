@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useMe } from "@/features/auth/session";
+import { Comments } from "@/features/interactions/Comments";
+import { PostMenu } from "@/features/interactions/PostMenu";
 import { FollowButton } from "@/features/profile/FollowButton";
 import { LoadError } from "@/features/profile/LoadError";
 import { useProfile } from "@/features/profile/useProfile";
@@ -13,24 +15,54 @@ import { OwnPostMenu } from "./OwnPostMenu";
 import { PostCard } from "./PostCard";
 import { PostSkeleton } from "./PostSkeleton";
 
+const DESKTOP = "(min-width: 48rem)";
+const useDesktop = () =>
+  useSyncExternalStore(
+    (onChange) => {
+      const media = matchMedia(DESKTOP);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    },
+    () => matchMedia(DESKTOP).matches,
+    () => false,
+  );
+
 export function PostPage({ id }: { id: string }) {
   const me = useMe();
+  const t = useT();
+  const desktop = useDesktop();
+  const section = useRef<HTMLElement>(null);
   const { data: post, error, isFetching, refetch } = usePost(id);
   // Пеш аз data: баъди қатъи обуна ё Block нусхаи дар хотира буда набояд монад.
   if (error?.status === 403 || error?.status === 404) return <Unavailable />;
   return (
     <div className="mx-auto w-full max-w-[470px] md:pt-6">
       {post ? (
-        <PostCard
-          post={post}
-          header={
-            post.authorId === me.id ? (
-              <OwnPostMenu post={post} />
-            ) : (
-              <AuthorFollow post={post} onChange={refetch} />
-            )
-          }
-        />
+        <>
+          <PostCard
+            post={post}
+            onComments={
+              desktop
+                ? () => section.current?.querySelector("textarea")?.focus()
+                : undefined
+            }
+            header={
+              post.authorId === me.id ? (
+                <OwnPostMenu post={post} />
+              ) : (
+                <>
+                  <AuthorFollow post={post} onChange={refetch} />
+                  <PostMenu post={post} />
+                </>
+              )
+            }
+          />
+          {desktop && post.state === "PUBLISHED" && (
+            <section ref={section} aria-label={t.interactions.comments}>
+              <Comments post={post} />
+            </section>
+          )}
+        </>
       ) : error ? (
         <LoadError
           error={error}

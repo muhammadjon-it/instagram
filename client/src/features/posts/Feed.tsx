@@ -4,6 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
+import { HiddenNote } from "@/features/interactions/HiddenNote";
+import { useHidden } from "@/features/interactions/hiddenStore";
+import { PostMenu } from "@/features/interactions/PostMenu";
 import { Home } from "@/features/shell/Home";
 import { endSession, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
@@ -25,6 +28,7 @@ export function Feed() {
   const hasNew = useHasNew(data?.pages[0].topCursor);
   const asked = useFeedStore((state) => state.asked);
   const seen = useRef(asked);
+  const hidden = useHidden();
 
   const reload = useCallback(async () => {
     // Ҳанӯз чизе нест: боркунии оддӣ, ки хато ва Retry-и худро дорад.
@@ -71,9 +75,18 @@ export function Feed() {
         posts.length ? (
           <>
             <h1 className="sr-only">{t.shell.home}</h1>
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} short />
-            ))}
+            {posts.map((post) =>
+              hidden[post.id] ? (
+                <HiddenNote key={post.id} id={post.id} />
+              ) : (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  short
+                  header={<PostMenu post={post} inFeed />}
+                />
+              ),
+            )}
             <LoadMore query={query} />
             {!hasNextPage && (
               <p className="py-10 text-center text-sm text-muted">

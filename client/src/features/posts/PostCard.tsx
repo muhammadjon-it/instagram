@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { DoubleTapLike } from "@/features/interactions/DoubleTapLike";
+import { PostActions } from "@/features/interactions/PostActions";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
@@ -9,17 +11,17 @@ import type { Post } from "./api";
 import { Caption } from "./Caption";
 import { Carousel } from "./Carousel";
 
-// header: Follow ё менюи се нуқта. actions: ҷойи лайк ва шарҳ барои 006.
+// header: Follow ё менюи се нуқта. onComments: саҳифа шарҳҳои худро дорад.
 export function PostCard({
   post,
   short = false,
   header,
-  actions,
+  onComments,
 }: {
   post: Post;
   short?: boolean;
   header?: ReactNode;
-  actions?: ReactNode;
+  onComments?: () => void;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -57,14 +59,25 @@ export function PostCard({
         </p>
         {header}
       </div>
+      {post.state === "ARCHIVED" && (
+        <p role="status" className="px-4 pb-2 text-sm text-muted md:px-1">
+          {t.interactions.archivedNote}
+        </p>
+      )}
       {post.state === "PUBLISHED" ? (
+        <>
+          <DoubleTapLike post={post}>
+            <Carousel post={post} />
+          </DoubleTapLike>
+          <PostActions post={post} onComments={onComments} />
+        </>
+      ) : post.state === "ARCHIVED" ? (
         <Carousel post={post} />
       ) : (
         <p role="status" className="bg-surface px-6 py-20 text-center">
           {post.state === "FAILED" ? t.posts.failed : t.posts.processing}
         </p>
       )}
-      {actions}
       {post.caption && (
         <Caption username={username} text={post.caption} short={short} />
       )}

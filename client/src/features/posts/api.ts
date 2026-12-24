@@ -32,7 +32,15 @@ export type Post = {
   createdAt: string;
   publishedAt: string | null;
   media: Media[];
-  likeCount: number;
+  // null: муаллиф шумораро пинҳон кардааст ё шарҳҳо хомӯшанд
+  likeCount: number | null;
+  commentCount: number | null;
+  repostCount: number;
+  likesHidden: boolean;
+  commentsOff: boolean;
+  canRepost: boolean;
+  pinned: boolean;
+  viewer: { liked: boolean; saved: boolean; reposted: boolean };
 };
 type FeedPage = {
   posts: Post[];
