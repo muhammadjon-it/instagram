@@ -37,9 +37,9 @@ Create `server/`, `server/src/db/`, `server/src/http/`, `server/src/auth/`, `ser
 - [x] T2 — Define Prisma schema, indexes, uniqueness constraints, publication states, and initial migration · AC: 001-AC1, 001-AC7, 001-AC8 · files: prisma/schema.prisma, prisma/migrations/, server/src/db/client.ts
 - [x] T3 — Implement account, profile, follow, post, story, reel, conversation, message, media and permission services · AC: 001-AC1, 001-AC2, 001-AC3, 001-AC8 · files: server/src/services/, server/src/auth/permissions.ts, server/tests/permissions.test.ts
 - [x] T4 — Implement media intake, validation, private storage adapter, signed reads, optimization queue, and failure cleanup · AC: 001-AC4, 001-AC5, 001-AC6, 001-AC10 · files: server/src/media/, server/tests/media.test.ts, .env.example
-- [ ] T5 — Implement idempotent mutation middleware and transaction boundaries for follows, likes, uploads, publications, and messages · AC: 001-AC7, 001-AC8, 001-AC9 · files: server/src/http/idempotency.ts, server/src/services/, server/tests/idempotency.test.ts
+- [x] T5 — Implement idempotent mutation middleware and transaction boundaries for follows, likes, uploads, publications, and messages · AC: 001-AC7, 001-AC8, 001-AC9 · files: server/src/http/idempotency.ts, server/src/services/, server/tests/idempotency.test.ts
 - [x] T6 — Implement authorized REST routes and the Direct WebSocket event with retry-safe message IDs · AC: 001-AC2, 001-AC3, 001-AC9, 001-AC11 · files: server/src/http/routes/, server/src/realtime/, server/tests/api-contract.test.ts
-- [ ] T7 — Add integration coverage for persistence, authorization, invalid media, failed processing, offline retry, and translated error keys · AC: 001-AC1, 001-AC2, 001-AC3, 001-AC4, 001-AC5, 001-AC6, 001-AC7, 001-AC8, 001-AC9, 001-AC10, 001-AC11 · files: server/tests/001-ac.test.ts, e2e/server-storage.spec.ts
+- [x] T7 — Add integration coverage for persistence, authorization, invalid media, failed processing, offline retry, and translated error keys · AC: 001-AC1, 001-AC2, 001-AC3, 001-AC4, 001-AC5, 001-AC6, 001-AC7, 001-AC8, 001-AC9, 001-AC10, 001-AC11 · files: server/tests/001-ac.test.ts, e2e/server-storage.spec.ts
 
 ## Coverage matrix
 
@@ -67,3 +67,4 @@ Create `server/`, `server/src/db/`, `server/src/http/`, `server/src/auth/`, `ser
 ## Log
 
 - 2026-12-23 — created.
+- 2026-12-24 — T5 and T7 done. They also cover gaps found in T3, T4 and T6 (open routes, leaked hash, missing Like table, real codec, real WebSocket). Details and deviations: report.md.

@@ -1,8 +1,4 @@
-const apiUrl = process.env.API_URL || 'http://localhost:4000';
-
+// Дархостҳои /api-ро client/server.mjs ба сервери API мефиристад.
 export default {
   turbopack: { root: import.meta.dirname },
-  async rewrites() {
-    return [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }];
-  },
 };

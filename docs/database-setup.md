@@ -1,9 +1,38 @@
-# Database setup
+# База
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
-2. Run `npm install`.
-3. Run `npm run prisma:validate`.
-4. Local development: `npm run prisma:migrate`.
-5. CI/production: `npm run prisma:deploy`, then `npm run prisma:generate`.
+Ҳоло ҳар кас дар компютери худ кор мекунад. Neon (базаи интернетӣ) муваққатан хомӯш аст ва дар охири лоиҳа пайваст мешавад.
 
-The committed migration is under `prisma/migrations/20261223113000_init/`.
+Ҷадвалҳо ва маълумоти аввал дар ҳарду компютер якхелаанд, чунки ҳарду аз ҳамон SQL сохта мешаванд:
+
+| Файл | Дар он чӣ ҳаст |
+|---|---|
+| `prisma/migrations/*/migration.sql` | сохтани ҷадвалҳо |
+| `prisma/seed.sql` | аккаунтҳои санҷишӣ ва обунаҳо |
+
+Он чи дар сайт месозед (аккаунт, паём), танҳо дар компютери худатон мемонад. Агар маълумоти нав ба ҳарду лозим бошад, онро ба `prisma/seed.sql` илова кунед.
+
+## Оғоз
+
+1. PostgreSQL бояд дар компютер насб ва фаъол бошад.
+2. `npm install`
+3. `.env.example`-ро ба `.env` нусха кунед. Дар `DATABASE_URL` ва `LOCAL_DATABASE_URL` ба ҷойи `postgres:postgres` ном ва пароли PostgreSQL-и худро нависед. Ҳарду сатр якхела мешаванд. Агар Email лозим набошад, `SMTP_URL` ва `MAIL_FROM`-ро нест кунед: рамз ба `var/outbox/` навишта мешавад.
+4. `npm run db:local`
+
+Фармони охирин базаи `instagram`-ро худаш месозад. Аккаунтҳо: `ali`, `vali`, `madina` (профили пӯшида), пароли ҳама `sanjish-2026`.
+
+Баъди `git pull` ё `git merge`: `npm install`, баъд `npm run db:local`. Он маълумоти мавҷударо нест намекунад.
+
+## Тағйири ҷадвалҳо
+
+1. Ба шарик хабар диҳед, баъд `prisma/schema.prisma`-ро иваз кунед.
+2. `npm run prisma:migrate -- --name номи_тағйир`: файли SQL месозад.
+3. Файлро commit кунед. Шарик баъди merge `npm run db:local` мекунад.
+
+- Migration-и commit-шударо иваз накунед, нав созед.
+- `migrate reset` ва `db push`-ро бе маслиҳат иҷро накунед: онҳо маълумотро нест карда метавонанд.
+
+## Neon, дар охири лоиҳа
+
+Дар `.env` суроғаи Neon (бе `-pooler`, дар охираш `&connect_timeout=30`) ба `DATABASE_URL` гузошта мешавад, баъд `npm run prisma:deploy`. `LOCAL_DATABASE_URL` иваз намешавад. `db:local`, санҷишҳо ва `prisma:migrate` ба Neon ҳеҷ гоҳ намераванд. Пеш аз он барои аксу видео анбори умумӣ лозим аст.
+
+Санҷишҳо: `npm test`. Онҳо базаҳои `<ном>_<файл>_test`-ро дар компютер месозанд.

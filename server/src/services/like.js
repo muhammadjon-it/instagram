@@ -1,10 +1,22 @@
+import { readPublication } from "./publication.js";
+
 export function createLikeService(db) {
   return {
     async like(postId, accountId) {
-      return db.$transaction((tx) => tx.like.upsert({ where: { postId_accountId: { postId, accountId } }, update: {}, create: { postId, accountId } }));
+      await readPublication(db, "post", postId, accountId);
+      await db.like.createMany({
+        data: [{ postId, accountId }],
+        skipDuplicates: true,
+      });
+      return {
+        postId,
+        liked: true,
+        likeCount: await db.like.count({ where: { postId } }),
+      };
     },
     async unlike(postId, accountId) {
-      return db.$transaction((tx) => tx.like.delete({ where: { postId_accountId: { postId, accountId } } }));
+      await db.like.deleteMany({ where: { postId, accountId } });
+      return { postId, liked: false };
     },
   };
 }
