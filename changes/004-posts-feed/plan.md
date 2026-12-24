@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "004"
 spec: changes/004-posts-feed/spec.md
 created: 2026-12-24
@@ -128,4 +128,4 @@ Create `server/src/{routes,controllers,services}/` files for `post` and `feed`, 
 ## Log
 
 - 2026-12-24 — created.
-- 2026-12-24 — aligned with the merged code of 003 (`0af87a0`): D18, D19, T1, T5, T7, T8, risks. Waits for approval again.
+- 2026-12-24 — aligned with the merged code of 003 (`0af87a0`): D18, D19, T1, T5, T7, T8, risks. Approved again on 2026-12-24.

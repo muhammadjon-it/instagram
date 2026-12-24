@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "006"
 spec: changes/006-likes-comments-saves/spec.md
 created: 2026-12-24
@@ -138,4 +138,4 @@ Create `server/src/{routes,controllers,services}/` files for `comment`, `save`, 
 ## Log
 
 - 2026-12-24 — created.
-- 2026-12-24 — aligned with the merged code of 003 (`0af87a0`): D15, D17, D18, contracts, T2–T4, T6, T8, T14–T16. Waits for approval again.
+- 2026-12-24 — aligned with the merged code of 003 (`0af87a0`): D15, D17, D18, contracts, T2–T4, T6, T8, T14–T16. Approved again on 2026-12-24.
