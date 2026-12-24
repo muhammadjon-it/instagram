@@ -5,7 +5,7 @@ import { AppError } from '../../src/http/errors.js';
 import { moduleRoutes } from '../../src/modules/index.js';
 
 const db = {};
-const app = (...routes) => createApp({ db, routes });
+const app = (...routes) => createApp({ db, routes, authenticate: async () => 'user-1', logger: { error() {} } });
 
 test('module route receives params, query and body', async () => {
   const handler = async ({ params, query, body }) => ({ statusCode: 201, body: { ...params, ...query, ...body } });

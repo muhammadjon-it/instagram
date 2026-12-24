@@ -14,3 +14,8 @@ test('[001-AC6] private storage writes, reads and removes objects', async () => 
   await storage.remove(saved.objectKey);
   await assert.rejects(() => storage.get(saved.objectKey));
 });
+
+test('[001-AC3] storage refuses keys that leave its folder', async () => {
+  const storage = createPrivateStorage({ root: os.tmpdir() });
+  for (const key of ['../.env', '..\\.env', 'C:/x', '/etc/passwd', '']) await assert.rejects(async () => storage.get(key), { code: 'NOT_FOUND' });
+});

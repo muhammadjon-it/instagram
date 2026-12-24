@@ -1,4 +1,4 @@
-const SECRET_KEYS = new Set(['password', 'passwordHash', 'token', 'accessToken', 'refreshToken', 'authorization']);
+const SECRET_KEYS = new Set(['password', 'passwordhash', 'token', 'accesstoken', 'refreshtoken', 'authorization', 'cookie', 'secret', 'code2fa', 'email', 'body', 'caption', 'text']);
 
 export function createSafeLogger(write = console.log) {
   return {
@@ -8,6 +8,7 @@ export function createSafeLogger(write = console.log) {
 }
 
 function redact(value) {
+  if (Array.isArray(value)) return value.map(redact);
   if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, SECRET_KEYS.has(key) ? '[REDACTED]' : item && typeof item === 'object' ? redact(item) : item]));
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, SECRET_KEYS.has(key.toLowerCase()) ? '[REDACTED]' : redact(item)]));
 }

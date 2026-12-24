@@ -66,6 +66,20 @@ test('[001-AC2] [001-AC3] private post and its file open only for the owner and 
   assert.ok((await file.arrayBuffer()).byteLength > 0);
 });
 
+test('[001-AC1] [001-AC2] owner updates the profile and others do not see the language', async () => {
+  const own = await s.call(ali.id, 'PATCH', `/api/profiles/${ali.id}`, { bio: 'салом', language: 'ru' });
+  assert.deepEqual([own.body.bio, own.body.language], ['салом', 'ru']);
+  const other = await s.call(vali.id, 'GET', `/api/profiles/${ali.id}`);
+  assert.deepEqual([other.body.bio, 'language' in other.body], ['салом', false]);
+  assert.equal((await s.call(ali.id, 'PATCH', `/api/profiles/${ali.id}`, { language: 'de' })).status, 400);
+});
+
+test('[001-AC8] a rejected follow request can be sent again', async () => {
+  await s.call(sami.id, 'POST', '/api/follows', { followingId: closed.id });
+  assert.equal((await s.call(closed.id, 'PATCH', '/api/follows/decision', { followerId: sami.id, accepted: false })).body.status, null);
+  assert.equal((await s.call(sami.id, 'POST', '/api/follows', { followingId: closed.id })).body.status, 'PENDING');
+});
+
 test('[001-AC3] a stranger cannot read a conversation or send to it', async () => {
   const c = await s.services.conversations.create([ali.id, vali.id]);
   await s.call(ali.id, 'POST', '/api/messages', { conversationId: c.id, clientMessageId: 'x1', body: 'пинҳон' });

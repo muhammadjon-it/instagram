@@ -83,11 +83,16 @@ test('[001-AC4] a body longer than declared is refused', async () => {
   assert.deepEqual([put.status, (await put.json()).code], [400, 'MEDIA_SIZE_MISMATCH']);
 });
 
-test('[001-AC6] [001-AC8] failed processing publishes nothing and Retry finishes the post', async () => {
+test('[001-AC6] [001-AC8] failed processing publishes nothing and Retry finishes the post', async (t) => {
   let broken = true;
-  const f = await startStack({ db: s.db, root: s.root, optimize: (...a) => { if (broken) throw new Error('codec /secret/path'); return optimizeMedia(...a); } });
+  let postCreated;
+  const gate = new Promise((resolve) => { postCreated = resolve; });
+  const f = await startStack({ db: s.db, root: s.root, optimize: async (...a) => { await gate; if (broken) throw new Error('codec /secret/path'); return optimizeMedia(...a); } });
+  t.after(() => f.close({ keep: true }));
   const up = await f.upload(ali.id, 'post-image', 'image/jpeg', await noise(400, 400).jpeg().toBuffer());
   const post = await f.call(ali.id, 'POST', '/api/posts', { caption: 'retry', mediaIds: [up.id] });
+  assert.deepEqual([post.status, post.body.state], [201, 'PROCESSING']);
+  postCreated();
   await f.pipeline.idle();
   assert.equal((await f.call(ali.id, 'GET', `/api/posts/${post.body.id}`)).body.state, 'FAILED');
   const viewer = await makeAccount(s.db, 'media_viewer');
@@ -100,7 +105,6 @@ test('[001-AC6] [001-AC8] failed processing publishes nothing and Retry finishes
   assert.equal((await f.call(ali.id, 'POST', `/api/uploads/${up.id}/retry`)).status, 202);
   await f.pipeline.idle();
   assert.equal((await f.call(viewer.id, 'GET', `/api/posts/${post.body.id}`)).body.state, 'PUBLISHED');
-  await f.close({ keep: true });
 });
 
 test('[001-AC8] story and reel move from processing to published', async () => {

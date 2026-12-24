@@ -13,7 +13,9 @@ const run = promisify(execFile);
 export function testDatabaseUrl() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL лозим аст: .env-ро мувофиқи docs/database-setup.md созед');
   const url = new URL(process.env.DATABASE_URL);
-  if (!url.pathname.endsWith('_test')) url.pathname += '_test';
+  // Ҳар файли санҷиш базаи худро дорад, то файлҳо ҳамзамон кор кунанд.
+  const file = path.basename(process.argv[1], '.test.js').replace(/[^a-z0-9]/gi, '_');
+  url.pathname += `_${file}_test`;
   return url.href;
 }
 

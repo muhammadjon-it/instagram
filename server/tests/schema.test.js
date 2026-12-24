@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 test('[001-AC1] schema defines durable domain models', () => {
   const schema = fs.readFileSync('prisma/schema.prisma', 'utf8');
-  for (const model of ['Account', 'Profile', 'Follow', 'Media', 'Post', 'Story', 'Reel', 'Conversation', 'Message']) {
+  for (const model of ['Account', 'Profile', 'Follow', 'Media', 'Post', 'Story', 'Reel', 'Conversation', 'Message', 'Like', 'ConversationParticipant', 'IdempotencyRecord']) {
     assert.match(schema, new RegExp(`model ${model}\\s`));
   }
 });

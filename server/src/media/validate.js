@@ -1,16 +1,29 @@
-const limits = {
-  'post-image': { maxBytes: 20_000_000, types: ['image/jpeg', 'image/png', 'image/webp'] },
-  'post-video': { maxBytes: 500_000_000, maxDurationMs: 600_000, types: ['video/mp4', 'video/webm'] },
-  story: { maxBytes: 100_000_000, maxDurationMs: 60_000, types: ['image/jpeg', 'image/png', 'video/mp4', 'video/webm'] },
-  reel: { maxBytes: 300_000_000, maxDurationMs: 180_000, types: ['video/mp4', 'video/webm'] },
-  avatar: { maxBytes: 5_000_000, types: ['image/jpeg', 'image/png', 'image/webp'] },
+const IMAGE = ['image/jpeg', 'image/png', 'image/webp'];
+const VIDEO = ['video/mp4', 'video/quicktime', 'video/webm'];
+const AUDIO = ['audio/mpeg', 'audio/mp4', 'audio/wav'];
+
+// ТЗ R-017. 1 МБ = 1 000 000 байт.
+export const mediaRules = {
+  'post-image': { maxBytes: 20_000_000, types: IMAGE },
+  'post-video': { maxBytes: 500_000_000, maxDurationMs: 600_000, types: VIDEO },
+  story: { maxBytes: 100_000_000, maxDurationMs: 60_000, types: [...IMAGE, ...VIDEO] },
+  reel: { maxBytes: 300_000_000, maxDurationMs: 180_000, types: VIDEO },
+  avatar: { maxBytes: 5_000_000, types: IMAGE },
+  audio: { maxBytes: 20_000_000, maxDurationMs: 180_000, types: AUDIO },
+  sticker: { maxBytes: 5_000_000, types: ['image/png', 'image/webp'] },
 };
 
+const fail = (code, field, error) => ({ ok: false, code, fieldErrors: { [field]: error } });
+
 export function validateMedia(input) {
-  const rule = limits[input.kind];
-  if (!rule) return { ok: false, code: 'MEDIA_KIND_UNSUPPORTED' };
-  if (!rule.types.includes(input.mimeType)) return { ok: false, code: 'MEDIA_TYPE_UNSUPPORTED' };
-  if (!Number.isInteger(input.byteSize) || input.byteSize > rule.maxBytes) return { ok: false, code: 'MEDIA_SIZE_LIMIT' };
-  if (rule.maxDurationMs && (!Number.isInteger(input.durationMs) || input.durationMs > rule.maxDurationMs)) return { ok: false, code: 'MEDIA_DURATION_LIMIT' };
+  const rule = Object.hasOwn(mediaRules, input?.kind) ? mediaRules[input.kind] : null;
+  if (!rule) return fail('MEDIA_KIND_UNSUPPORTED', 'kind', { code: 'INVALID' });
+  if (!rule.types.includes(input.mimeType)) return fail('MEDIA_TYPE_UNSUPPORTED', 'mimeType', { code: 'INVALID', allowed: rule.types });
+  if (!Number.isInteger(input.byteSize) || input.byteSize < 1) return fail('MEDIA_INVALID', 'byteSize', { code: 'INVALID' });
+  if (input.byteSize > rule.maxBytes) return fail('MEDIA_SIZE_LIMIT', 'byteSize', { code: 'MAX', limit: rule.maxBytes });
+  if (!input.mimeType.startsWith('image/')) {
+    if (!Number.isInteger(input.durationMs) || input.durationMs < 1) return fail('MEDIA_INVALID', 'durationMs', { code: 'INVALID' });
+    if (input.durationMs > rule.maxDurationMs) return fail('MEDIA_DURATION_LIMIT', 'durationMs', { code: 'MAX', limit: rule.maxDurationMs });
+  }
   return { ok: true };
 }
