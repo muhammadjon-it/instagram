@@ -6,6 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
 import ffmpeg from "@ffmpeg-installer/ffmpeg";
+import { localDatabaseUrl } from "../../../prisma/local.mjs";
 import { loadConfig } from "../../src/config.js";
 import { createStack } from "../../src/server.js";
 
@@ -13,11 +14,7 @@ const run = promisify(execFile);
 
 // Санҷишҳо ҳеҷ гоҳ ба базаи корӣ даст намерасонанд: номи база ҳамеша бо _test тамом мешавад.
 export function testDatabaseUrl() {
-  if (!process.env.DATABASE_URL)
-    throw new Error(
-      "DATABASE_URL лозим аст: .env-ро мувофиқи docs/database-setup.md созед",
-    );
-  const url = new URL(process.env.DATABASE_URL);
+  const url = new URL(localDatabaseUrl());
   // Ҳар файли санҷиш базаи худро дорад, то файлҳо ҳамзамон кор кунанд.
   const file = path
     .basename(process.argv[1], ".test.js")

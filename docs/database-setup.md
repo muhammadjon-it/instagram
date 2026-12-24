@@ -1,13 +1,33 @@
-# Database setup
+# База
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
-2. Run `npm install`.
-3. Run `npm run prisma:validate`.
-4. Local development: `npm run prisma:migrate`.
-5. CI/production: `npm run prisma:deploy`, then `npm run prisma:generate`.
+Ду база ҳаст:
+
+| Дар `.env` | Чист | Барои чӣ |
+|---|---|---|
+| `DATABASE_URL` | базаи умумии Neon | барнома; ҳарду як маълумотро мебинем |
+| `LOCAL_DATABASE_URL` | PostgreSQL-и ҳамин компютер | санҷишҳо ва сохтани migration-и нав |
+
+Агар `DATABASE_URL` ҳам базаи компютер бошад, барнома бе интернет кор мекунад, вале маълумот умумӣ нест.
+
+## Оғоз
+
+1. `npm install`
+2. `.env.example`-ро ба `.env` нусха кунед ва пур кунед. Суроғаи Neon-ро аз Neon Console гиред: **Connect**, *Connection pooling* хомӯш. Ба охираш `&connect_timeout=30` илова кунед. Онро ба Git ва чат нагузоред.
+3. `npm run prisma:deploy`
 
 Баъди `git pull`: `npm install`, баъд `npm run prisma:deploy`.
 
-Санҷишҳо: `npm test`. Онҳо базаҳои худро бо номи `<db>_001_*_test` месозанд, ба маълумоти шумо даст намерасонанд.
+## Тағйири ҷадвалҳо
 
-Migration-ҳо дар `prisma/migrations/` мебошанд.
+1. `prisma/schema.prisma`-ро иваз кунед ва ба шарик хабар диҳед.
+2. `npm run prisma:migrate -- --name номи_тағйир`. Ин фармон танҳо дар базаи компютер кор мекунад.
+3. Баъди merge `npm run prisma:deploy`: он тағйирро ба базаи умумӣ мебарад.
+
+- `npx prisma migrate dev`, `migrate reset` ва `db push`-ро мустақим иҷро накунед: онҳо метавонанд маълумоти умумиро нест кунанд.
+- Тағйире, ки сутун ё ҷадвалро нест мекунад, коди шарикро вайрон карда метавонад. Аввал мувофиқа кунед.
+
+## Маҳдудият: акс ва видео
+
+Файлҳо дар `MEDIA_ROOT`-и ҳар компютер мемонанд. Бо базаи умумӣ сервери шарик файли шуморо намеёбад ва онро `FAILED` мекунад. Пеш аз 004 анбори умумии файл лозим аст.
+
+Санҷишҳо: `npm test`. Онҳо базаҳои `<ном>_<файл>_test`-ро дар компютер месозанд.
