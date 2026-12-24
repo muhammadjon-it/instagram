@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 size: L
 branch: work/2026-12-23-002-app-shell-auth
 created: 2026-12-23
