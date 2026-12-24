@@ -11,12 +11,22 @@ import {
 } from "../../client/src/features/posts/create/crop.ts";
 import { formatAgo } from "../../client/src/shared/i18n/dates.ts";
 import { cropBox } from "../src/media/crop.js";
-import { countCharacters as serverCount } from "../src/services/caption.js";
+import {
+  countCharacters as serverCount,
+  readCaption,
+} from "../src/services/caption.js";
 
 test("[004-AC6] the browser and the server count characters alike", () => {
   for (const text of ["", "салом", "👨‍👩‍👧🇹🇯é", "як\nду"])
     assert.equal(countCharacters(text), serverCount(text));
   assert.equal(countCharacters("👨‍👩‍👧"), 1);
+});
+
+test("[004-AC6] 2200 of the longest emoji are accepted, one more is not", () => {
+  const kiss = "👩🏽‍❤️‍💋‍👨🏽";
+  assert.equal(countCharacters(kiss.repeat(2200)), 2200);
+  assert.equal(readCaption(kiss.repeat(2200)), kiss.repeat(2200));
+  assert.throws(() => readCaption(kiss.repeat(2201)));
 });
 
 test("[004-AC26] names and hashtags become links, the rest stays text", () => {

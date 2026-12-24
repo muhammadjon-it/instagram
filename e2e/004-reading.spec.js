@@ -123,6 +123,52 @@ test("[004-AC14] a refused deletion is not shown as done", async ({ page }) => {
   expect(await db.post.count({ where: { id } })).toBe(1);
 });
 
+test("[004-AC14] another account in the next tab does not turn a private post into a deleted one", async ({
+  page,
+}) => {
+  const { author, reader } = await pair();
+  const id = await publish(page, author, [await photo()], { caption: "x" });
+  await db.account.update({
+    where: { id: author.id },
+    data: { visibility: "PRIVATE" },
+  });
+  await page.goto(`/p/${id}`);
+  await button(page, "Post options").click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await signIn(page, reader.username);
+  await button(page, "Delete").click();
+  await expect(button(page, "Try again")).toBeVisible();
+  await expect(page.getByText("Post deleted")).toHaveCount(0);
+  expect(await db.post.count({ where: { id } })).toBe(1);
+});
+
+test("[004-AC30] a video paused from outside stays paused after a sound change and after scrolling back", async ({
+  page,
+}) => {
+  const { author } = await pair();
+  const id = await publish(page, author, [await video()], {});
+  await page.goto(`/p/${id}`);
+  await page.addStyleTag({ content: "body { padding-bottom: 2000px }" });
+  const player = page.locator("video");
+  const paused = () => player.evaluate((v) => v.paused);
+  await expect.poll(paused).toBe(false);
+  await player.evaluate((v) => v.pause());
+  await expect(button(page, "Play")).toBeVisible();
+  // Мемонад: интизор мешавем, ки видео дубора сар нашавад.
+  const stays = async () => {
+    await page.waitForTimeout(500);
+    expect(await paused()).toBe(true);
+  };
+  await button(page, "Turn sound on").click();
+  await stays();
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await stays();
+  await button(page, "Play").click();
+  await expect.poll(paused).toBe(false);
+});
+
 test("[004-AC25] a post with one file has no arrows, dots or counter", async ({
   page,
 }) => {
