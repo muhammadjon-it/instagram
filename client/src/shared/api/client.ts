@@ -4,14 +4,23 @@ type ApiOptions = {
   headers?: Record<string, string>;
 };
 
-// Хатои сервер ва рамзи HTTP. Агар ҷавоб JSON набошад, танҳо status ҳаст.
+// Хатои сервер ва рамзи HTTP. status 0: алоқа нест.
 export type ApiError = Error & {
   status: number;
   code?: string;
   messageKey?: string;
   fieldErrors?: Record<string, { code: string }>;
+  retryAfterSeconds?: number;
   requestId?: string;
 };
+
+const toError = (status: number, data?: object | null) =>
+  Object.assign(new Error("API"), {
+    status,
+    code: "NETWORK_ERROR",
+    messageKey: "errors.apiUnavailable",
+    ...data,
+  }) as ApiError;
 
 export async function api<T = unknown>(
   path: string,
@@ -24,12 +33,10 @@ export async function api<T = unknown>(
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => {
+    throw toError(0);
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok)
-    throw Object.assign(new Error(data?.code || "NETWORK_ERROR"), {
-      status: response.status,
-      ...data,
-    }) as ApiError;
+  if (!response.ok) throw toError(response.status, data);
   return data as T;
 }

@@ -8,6 +8,7 @@ import explore from "@/features/explore/messages";
 import groups from "@/features/groups/messages";
 import calls from "@/features/calls/messages";
 import profile from "@/features/profile/messages";
+import shell from "@/features/shell/messages";
 import settings from "@/features/settings/messages";
 import notifications from "@/features/notifications/messages";
 import search from "@/features/search/messages";
@@ -30,6 +31,7 @@ const parts = {
   calls,
   profile,
   settings,
+  shell,
   notifications,
   search,
   direct,

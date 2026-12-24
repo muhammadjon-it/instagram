@@ -18,7 +18,7 @@ Answer in Tajik (Cyrillic), in plain words: the users are learning and must be a
 ## Commands
 - First setup: `docs/database-setup.md`. Install: `npm install` and `npm install --prefix client`.
 - Run in two terminals: `npm run dev:server` (port 4000) and `npm run dev:client` (http://localhost:3000).
-- Check before a commit: `npm test`, `npm run typecheck:client`, `npm run build:client`. Format changed code with `npx prettier@3 --write <files>`.
+- Check before a commit: `npm test`, `npm run typecheck:client`, `npm run build:client`, then `npm run test:e2e` (real Chrome, own database). Format changed code with `npx prettier@3 --write <files>`.
 - Create or update the local database: `npm run db:local` (safe to repeat, after every merge). New migration: `npm run prisma:migrate -- --name <name>`.
 
 ## Two people, one project

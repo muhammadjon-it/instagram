@@ -2,36 +2,69 @@
 
 /* Рангҳо аз DESIGN-TZ.md, боби 2 */
 :root {
+  color-scheme: light;
   --bg: #ffffff;
-  --surface: #fafafa;
-  --line: #dbdbdb;
-  --ink: #111111;
-  --muted: #737373;
+  --surface: #f3f5f7;
+  --popover: #ffffff;
+  --line: #dbdfe4;
+  --ink: #0c1014;
+  --muted: #6a717a;
+  /* Матни хато аз тугмаи сурх торик аст, то ба осонӣ хонда шавад (WCAG AA). */
+  --danger-ink: #c7253a;
 }
 [data-theme="dark"] {
-  --bg: #0b0b0f;
-  --surface: #15151b;
-  --line: #2a2a33;
-  --ink: #f5f5f5;
+  color-scheme: dark;
+  --bg: #0c1014;
+  --surface: #25292e;
+  --popover: #212328;
+  --line: #2b3036;
+  --ink: #f8f9f9;
+  --muted: #a2aab4;
+  --danger-ink: #ff8a96;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-popover: var(--popover);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-danger-ink: var(--danger-ink);
 }
 
 @theme {
+  --color-primary: #4a5df9;
+  --color-primary-hover: #3c4ee0;
   --color-success: #16a34a;
-  --color-danger: #dc2626;
+  --color-danger: #ed4956;
   --color-warning: #d97706;
-  --radius-card: 16px;
-  --radius-button: 10px;
+  --color-badge: #ff3040;
+  --radius-field: 16px;
+  --breakpoint-desktop: 75rem;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
+}
+
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
