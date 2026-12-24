@@ -10,6 +10,7 @@ import { createSafeLogger } from "./utils/logger.js";
 import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
 import { createUploadService } from "./media/uploads.js";
+import { createAccountRemoval } from "./services/accountRemoval.js";
 import { createConversationService } from "./services/conversation.js";
 import { createMessageService } from "./services/message.js";
 
@@ -40,6 +41,7 @@ export function createStack({
     ...(sweepMs ? { sweepMs } : {}),
   });
   const uploads = createUploadService({ db, storage });
+  const removal = createAccountRemoval({ db, storage, now, logger });
   const messages = createMessageService(db);
   const live = createLive({
     db,
@@ -61,6 +63,7 @@ export function createStack({
     live,
     origins: config.origins,
     secure: config.secure,
+    totpKey: config.totpKey,
   });
   const server = createServer({ requestTimeout: REQUEST_TIMEOUT }, app);
   live.attach(server);
@@ -70,10 +73,12 @@ export function createStack({
     storage,
     pipeline,
     live,
+    removal,
     logger,
     services: { conversations: createConversationService(db), messages },
     async close() {
       pipeline.close();
+      await removal.close();
       live.close();
       await new Promise((resolve) => {
         server.close(resolve);
@@ -88,9 +93,10 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const config = loadConfig();
-  const { server, pipeline } = createStack({ db: getDb(), config });
+  const { server, pipeline, removal } = createStack({ db: getDb(), config });
   server.listen(config.port, () => {
     console.log(`Instagram API listening on ${config.port}`);
     pipeline.start();
+    removal.start();
   });
 }

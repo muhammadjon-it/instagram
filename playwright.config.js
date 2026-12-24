@@ -1,11 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
-const WEB = "http://localhost:3100";
-const API = "http://localhost:4100";
+import { API, API_PORT, OUTPUT, WEB, WEB_PORT } from "./e2e/slot.js";
 
 // Пеш аз ин: npm run build:client. Санҷиш база ва портҳои худро дорад ва ба кори шумо халал намерасонад.
 export default defineConfig({
   testDir: "e2e",
+  outputDir: OUTPUT,
   workers: 1,
   timeout: 20_000,
   use: { baseURL: WEB, channel: "chrome", locale: "en-US" },
@@ -13,12 +13,12 @@ export default defineConfig({
     {
       command: "node --env-file-if-exists=.env e2e/api.js",
       url: `${API}/health`,
-      env: { PORT: "4100", APP_ORIGIN: WEB },
+      env: { PORT: String(API_PORT), APP_ORIGIN: WEB },
     },
     {
       command: "node client/server.mjs",
       url: `${WEB}/login`,
-      env: { WEB_PORT: "3100", API_URL: API },
+      env: { WEB_PORT: String(WEB_PORT), API_URL: API },
     },
   ],
 });

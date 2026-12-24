@@ -4,7 +4,8 @@ import { LanguageSelect } from "@/shared/i18n/LanguageSelect";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Logo } from "@/shared/ui/Logo";
 import { LoginArt } from "./LoginArt";
-import { LoginForm } from "./LoginForm";
+import { LoginFlow } from "./LoginFlow";
+import { LoginNotice } from "./LoginNotice";
 
 export function LoginScreen() {
   const t = useT();
@@ -20,7 +21,8 @@ export function LoginScreen() {
       <section className="flex flex-col border-line px-6 py-6 desktop:border-l desktop:px-12">
         <div className="mx-auto flex w-full max-w-132 flex-1 flex-col justify-center">
           <Logo className="mx-auto mb-10 size-16 desktop:hidden" />
-          <LoginForm />
+          <LoginNotice />
+          <LoginFlow />
         </div>
         <footer className="mt-8 flex justify-center">
           <LanguageSelect />

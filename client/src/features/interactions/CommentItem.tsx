@@ -7,6 +7,7 @@ import { formatCount } from "@/features/profile/format";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
+import { useMe } from "@/features/auth/session";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
@@ -31,6 +32,7 @@ type Props = {
 export function CommentItem(props: Props) {
   const t = useT();
   const { locale } = useLocale();
+  const { timeZone } = useMe();
   const { comment, isPostAuthor, onReply, onNavigate } = props;
   const { author, likeCount, liked, pending, pinned } = comment;
   const like = useLikeComment(comment);
@@ -77,7 +79,7 @@ export function CommentItem(props: Props) {
                   key={i}
                   href={part.href}
                   onNavigate={onNavigate}
-                  className="text-primary"
+                  className="text-link"
                 >
                   {part.text}
                 </SafeLink>
@@ -89,10 +91,10 @@ export function CommentItem(props: Props) {
           <div className="flex flex-wrap items-center gap-x-4 text-xs">
             <time
               dateTime={comment.createdAt}
-              title={formatDate(date, locale)}
+              title={formatDate(date, locale, timeZone)}
               className="text-muted"
             >
-              {formatAgo(date, locale)}
+              {formatAgo(date, locale, undefined, timeZone)}
             </time>
             {likeCount > 0 && (
               <span className="text-muted">
@@ -110,7 +112,7 @@ export function CommentItem(props: Props) {
               <button
                 type="button"
                 disabled={manage.isPending}
-                className="min-h-8 font-semibold text-primary"
+                className="min-h-8 font-semibold text-link"
                 onClick={() => manage.mutate({ approved: true })}
               >
                 {t.interactions.approve}

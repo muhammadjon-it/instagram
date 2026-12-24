@@ -80,6 +80,7 @@ export async function startStack(options = {}) {
     root,
     logs,
     mails,
+    mailer,
     base,
     port,
     async call(user, method, url, body, headers = {}) {

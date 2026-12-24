@@ -6,9 +6,10 @@ import { z } from "zod";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/input";
+import type { ApiError } from "@/shared/api/client";
 import { FormError } from "./FormError";
 import { PasswordField } from "./PasswordField";
-import { useLogin } from "./session";
+import { useLogin, type NextStep } from "./session";
 import { formatTime, useCountdown } from "./useCountdown";
 
 const loginSchema = z.object({
@@ -16,11 +17,27 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export function LoginForm() {
+// error: сабабе, ки қадами дуюм ба ин ҷо баргашт.
+export function LoginForm({
+  add,
+  username,
+  error,
+  onNext,
+}: {
+  add: boolean;
+  username: string;
+  error: ApiError | null;
+  onNext: (step: NextStep, username: string) => void;
+}) {
   const t = useT();
   const login = useLogin();
-  const [form, setForm] = useState({ username: "", password: "" });
-  const [block, setBlock] = useState({ username: "", until: 0 });
+  const [form, setForm] = useState({ username, password: "" });
+  const [block, setBlock] = useState(() => ({
+    username: username.trim().toLowerCase(),
+    until: error?.retryAfterSeconds
+      ? Date.now() + error.retryAfterSeconds * 1000
+      : 0,
+  }));
   const secondsLeft = useCountdown(block.until);
 
   const parsed = loginSchema.safeParse(form);
@@ -33,20 +50,28 @@ export function LoginForm() {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (!parsed.success || blocked || busy) return;
-    login.mutate(parsed.data, {
-      onError(failure) {
-        if (failure.retryAfterSeconds)
-          setBlock({
-            username: name,
-            until: Date.now() + failure.retryAfterSeconds * 1000,
-          });
+    login.mutate(
+      { ...parsed.data, ...(add && { add }) },
+      {
+        onSuccess: (result) => {
+          if ("next" in result) onNext(result, form.username);
+        },
+        onError(failure) {
+          if (failure.retryAfterSeconds)
+            setBlock({
+              username: name,
+              until: Date.now() + failure.retryAfterSeconds * 1000,
+            });
+        },
       },
-    });
+    );
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <h1 className="mb-3 text-xl font-semibold">{t.auth.login.title}</h1>
+      <h1 className="mb-3 text-xl font-semibold">
+        {add ? t.auth.login.addTitle : t.auth.login.title}
+      </h1>
       <Field
         label={t.auth.username}
         name="username"
@@ -62,7 +87,11 @@ export function LoginForm() {
         value={form.password}
         onChange={(event) => setForm({ ...form, password: event.target.value })}
       />
-      <FormError error={login.error} pending={busy} onRetry={() => submit()} />
+      <FormError
+        error={login.error ?? (busy ? null : error)}
+        pending={busy}
+        onRetry={() => submit()}
+      />
       {blocked && (
         <p className="px-1 text-sm text-muted tabular-nums">
           {t.auth.wait(formatTime(secondsLeft))}
@@ -77,17 +106,21 @@ export function LoginForm() {
       >
         {t.auth.login.submit}
       </Button>
-      <Button asChild variant="ghost" size="auth">
-        <SafeLink href="/password/reset">{t.auth.login.forgot}</SafeLink>
-      </Button>
-      <Button
-        asChild
-        variant="outline"
-        size="auth"
-        className="mt-8 border-primary text-primary"
-      >
-        <SafeLink href="/signup">{t.auth.login.toSignup}</SafeLink>
-      </Button>
+      {!add && (
+        <>
+          <Button asChild variant="ghost" size="auth">
+            <SafeLink href="/password/reset">{t.auth.login.forgot}</SafeLink>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="auth"
+            className="mt-8 border-link text-link"
+          >
+            <SafeLink href="/signup">{t.auth.login.toSignup}</SafeLink>
+          </Button>
+        </>
+      )}
     </form>
   );
 }

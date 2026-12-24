@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
 import { alert, codeFor, signIn, unique } from "./helpers.js";
+import { WEB } from "./slot.js";
 
 const { EVIDENCE } = process.env;
 test.skip(!EVIDENCE, "танҳо барои evidence");
@@ -156,7 +157,7 @@ test("sign-up states", async ({ page }) => {
 
 test("session states", async ({ page, context }) => {
   await context.addCookies([
-    { name: "ig_lang", value: "ru", url: "http://localhost:3100" },
+    { name: "ig_lang", value: "ru", url: WEB },
   ]);
   await page.goto("/reels");
   await expect(page).toHaveURL("/login");

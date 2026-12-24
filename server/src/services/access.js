@@ -1,3 +1,4 @@
+import { isVisible } from "./accountState.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { notBlocked } from "./relations.js";
 
@@ -29,6 +30,7 @@ export async function canViewAccount(db, ownerId, viewerId) {
   const owner = await db.account.findUnique({
     where: { id: ownerId },
     select: {
+      state: true,
       visibility: true,
       followers: {
         where: { followerId: viewerId, status: "ACCEPTED" },
@@ -40,7 +42,7 @@ export async function canViewAccount(db, ownerId, viewerId) {
     },
   });
   return (
-    Boolean(owner) &&
+    isVisible(owner) &&
     !owner.restrictions.length &&
     !owner.restrictedBy.length &&
     canReadPrivateMedia({

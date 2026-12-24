@@ -1,3 +1,4 @@
+import { visibleAccount } from "./accountState.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
 import { withExtras } from "./postExtras.js";
 import { postInclude, toPostDto } from "./publication.js";
@@ -13,6 +14,7 @@ const visibleTo = (accountId) => ({
   authorId: { not: accountId },
   hiddenFor: { none: { accountId } },
   author: {
+    ...visibleAccount,
     followers: { some: { followerId: accountId, status: "ACCEPTED" } },
     restrictedBy: { none: { ownerId: accountId, mutedPosts: true } },
   },

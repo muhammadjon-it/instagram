@@ -60,10 +60,12 @@ export function createLive({
     io,
     attach: (server) => io.attach(server),
     closeSession(token) {
-      if (!token) return;
-      const id = sessionId(token);
+      if (token) this.closeSessions([sessionId(token)]);
+    },
+    closeSessions(ids) {
+      const closed = new Set(ids);
       for (const socket of io.sockets.sockets.values())
-        if (socket.data.sessionId === id) socket.disconnect(true);
+        if (closed.has(socket.data.sessionId)) socket.disconnect(true);
     },
     close() {
       clearInterval(timer);

@@ -1,8 +1,9 @@
 import { readdir, readFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
 
-const OUTBOX = "var/e2e-outbox";
-const PASSWORD = "sanjish-2026";
+import { OUTBOX } from "./slot.js";
+
+export const PASSWORD = "sanjish-2026";
 let count = 0;
 
 export const unique = (prefix = "user") =>

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers.js";
 import { addAccount, addFollow, db, publish } from "./people.js";
 import { button, cards, fill, photo } from "./posts.js";
+import { WEB } from "./slot.js";
 
 const { EVIDENCE } = process.env;
 const shot = (page, name) =>
@@ -183,7 +184,7 @@ test("[006-AC41] copy link, and a field when the browser refuses", async ({
   const { author, postId } = await setup(page);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await reader(page, author);
-  const url = `http://localhost:3100/p/${postId}`;
+  const url = `${WEB}/p/${postId}`;
   await choose(page, "Copy link");
   await expect(toast(page, "Link copied")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);

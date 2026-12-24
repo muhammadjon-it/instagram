@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers.js";
 import { addAccount, addFollow, db, publish } from "./people.js";
 import { button, cards, photo } from "./posts.js";
+import { WEB } from "./slot.js";
 
 test.use({ viewport: { width: 1280, height: 900 } });
 test.afterAll(() => db.$disconnect());
@@ -10,7 +11,7 @@ let author;
 let postId;
 test.beforeAll(async ({ browser }) => {
   author = await addAccount("liked");
-  const page = await browser.newPage({ baseURL: "http://localhost:3100" });
+  const page = await browser.newPage({ baseURL: WEB });
   postId = await publish(page, author, [await photo()], { caption: "салом" });
   await page.close();
 });

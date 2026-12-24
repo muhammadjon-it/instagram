@@ -1,4 +1,5 @@
 import { canViewAccount } from "./access.js";
+import { isVisible } from "./accountState.js";
 import { appError, forbidden } from "../utils/errors.js";
 
 // Файл танҳо тавассути маводе кушода мешавад, ки бинанда ҳуқуқи дидани онро дорад.
@@ -23,6 +24,7 @@ export async function readableMedia(db, id, viewerId) {
       },
       owner: {
         select: {
+          state: true,
           profile: { select: { avatarMediaId: true } },
           restrictions: {
             where: { targetId: viewerId, blocked: true },
@@ -36,6 +38,7 @@ export async function readableMedia(db, id, viewerId) {
   if (media.ownerId !== viewerId) {
     // Касе, ки бинандаро бастааст, аксашро низ нишон намедиҳад (R-123).
     const isAvatar =
+      isVisible(media.owner) &&
       media.owner.profile?.avatarMediaId === id &&
       !media.owner.restrictions.length;
     if (!isAvatar && !media.messages.length) {

@@ -43,6 +43,14 @@ enum PublicationState {
   ARCHIVED
 }
 
+// Танҳо ACTIVE ба дигарон намоён аст (ADR-0035). DELETING то deleteAt барқарор мешавад
+enum AccountState {
+  ACTIVE
+  DEACTIVATED
+  DELETING
+  DELETED
+}
+
 // username ва email дар база ҳамеша бо ҳарфи хурданд (CHECK дар migration-и signup_sessions)
 model Account {
   id                 String                    @id @default(cuid())
@@ -75,17 +83,32 @@ model Account {
   reposts            Repost[]
   hiddenPosts        HiddenPost[]
   reports            Report[]
+  state              AccountState              @default(ACTIVE)
+  deleteAt           DateTime?
+  twoFactor          TwoFactor?
+  backupCodes        BackupCode[]
+  tickets            AuthTicket[]
+  problemReports     ProblemReport[]
+
+  @@index([state, deleteAt])
 }
 
 model Profile {
-  id            String   @id @default(cuid())
-  accountId     String   @unique
-  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  displayName   String?
-  bio           String?
-  avatarMediaId String?
-  language      String   @default("tg")
-  links         String[] @default([])
+  id                 String   @id @default(cuid())
+  accountId          String   @unique
+  account            Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  displayName        String?
+  bio                String?
+  avatarMediaId      String?
+  language           String   @default("tg")
+  links              String[] @default([])
+  // LIGHT, DARK ё SYSTEM
+  theme              String   @default("LIGHT")
+  // Номи IANA, масалан Asia/Dushanbe. Холӣ: минтақаи браузер
+  timeZone           String?
+  // Ин ду дар экран бо 009 ва 007 мебароянд
+  activeStatus       Boolean  @default(true)
+  mutedNotifications String[] @default([])
 }
 
 model Follow {
@@ -415,4 +438,49 @@ model LoginThrottle {
   blockedUntil DateTime?
 
   @@id([usernameKey, addressKey])
+}
+
+// Қадами дуюми вуруд (R-020). secret бо TOTP_KEY рамзгузорӣ шудааст, барои EMAIL холист
+model TwoFactor {
+  accountId String  @id
+  method    String
+  secret    String?
+  // Қадами охирини қабулшудаи Authenticator: рамз такрор намешавад
+  lastStep  Int     @default(0)
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+// Рамзи эҳтиётӣ, танҳо ҳеши он (R-029)
+model BackupCode {
+  id        String    @id @default(cuid())
+  accountId String
+  codeHash  String
+  usedAt    DateTime?
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+}
+
+// Иҷозати кӯтоҳмуддат барои як амал, на сессия (ADR-0034). Токен танҳо дар cookie аст
+model AuthTicket {
+  tokenHash String   @id
+  accountId String
+  purpose   String
+  payload   Json
+  expiresAt DateTime
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+// Паёми Report a Problem (R-032)
+model ProblemReport {
+  id        String   @id @default(cuid())
+  accountId String
+  text      String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
 }

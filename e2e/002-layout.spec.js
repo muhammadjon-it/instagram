@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { codeFor, signIn, unique } from "./helpers.js";
+import { WEB } from "./slot.js";
 
 // Скриншотҳо барои evidence танҳо бо EVIDENCE=папка нав мешаванд.
 const { EVIDENCE } = process.env;
@@ -39,7 +40,7 @@ const datesFit = async (page, name) => {
 };
 const setLocale = (context, value) =>
   context.addCookies([
-    { name: "ig_lang", value, url: "http://localhost:3100" },
+    { name: "ig_lang", value, url: WEB },
   ]);
 
 for (const width of [360, 1440])

@@ -1,4 +1,5 @@
 import { invalid } from "../utils/errors.js";
+import { visibleAccount } from "./accountState.js";
 import { afterCursor, toCursor } from "./cursor.js";
 
 const PAGE = 30;
@@ -18,6 +19,7 @@ export async function listPeople(
   const text = readSearch(query.q);
   const personId = `${person}Id`;
   const account = {
+    ...visibleAccount,
     ...(hideBlocked
       ? {
           restrictions: { none: { targetId: viewerId, blocked: true } },

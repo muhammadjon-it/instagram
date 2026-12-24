@@ -1,5 +1,6 @@
 import { withTransaction } from "../db/transaction.js";
 import { invalid, notFound } from "../utils/errors.js";
+import { isVisible } from "./accountState.js";
 import { listPeople } from "./people.js";
 
 const FLAGS = ["blocked", "restricted", "mutedPosts", "mutedStories"];
@@ -40,8 +41,8 @@ export function createRestrictionService(db) {
       return withTransaction(db, async (tx) => {
         // Обунаи ҳамзамон ҳамин сатрро қулф мекунад (follow.js), пас баъди Block обуна намемонад.
         const found =
-          await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" IN (${ownerId}, ${targetId}) ORDER BY "id" FOR NO KEY UPDATE`;
-        if (found.length !== 2) throw notFound();
+          await tx.$queryRaw`SELECT "id", "state"::text AS "state" FROM "Account" WHERE "id" IN (${ownerId}, ${targetId}) ORDER BY "id" FOR NO KEY UPDATE`;
+        if (found.length !== 2 || !found.every(isVisible)) throw notFound();
         const { byOther } = await blocksBetween(tx, ownerId, targetId);
         // Касе, ки маро бастааст, барои ман вуҷуд надорад.
         if (byOther && !data.blocked) throw notFound();

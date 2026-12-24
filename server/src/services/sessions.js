@@ -47,6 +47,17 @@ export async function endSession(db, token) {
     await db.session.deleteMany({ where: { tokenHash: sessionId(token) } });
 }
 
+// Ҳамаи сессияҳои ҳисобро мебандад ва ID-ҳои онҳоро медиҳад, то пайвасти зинда низ қатъ шавад.
+export async function endSessions(db, accountId) {
+  const where = { accountId };
+  const rows = await db.session.findMany({
+    where,
+    select: { tokenHash: true },
+  });
+  await db.session.deleteMany({ where });
+  return rows.map((row) => row.tokenHash);
+}
+
 // Кадоме аз ин сессияҳо ҳоло эътибор дорад. Фаъолиятро нав намекунад:
 // саҳифаи кушодаи бекор набояд муҳлати 1 солро дароз кунад.
 export async function liveSessions(db, ids, now = new Date()) {

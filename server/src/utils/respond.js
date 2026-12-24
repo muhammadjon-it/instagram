@@ -18,3 +18,7 @@ export async function respond(
 }
 
 export const ok = (body, statusCode = 200) => ({ statusCode, body });
+export const withCookies = (result, ...cookies) => ({
+  ...result,
+  headers: { "set-cookie": cookies },
+});

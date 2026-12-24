@@ -1,5 +1,8 @@
-// Block аз ҳар ду тараф одамонро аз ҳамдигар пинҳон мекунад (R-123): филтри ҳисоб барои рӯйхат ва шумора.
+import { visibleAccount } from "./accountState.js";
+
+// Филтри ҳисоб барои рӯйхат ва шумора: ҳисоби хомӯш ё ҳазфшуда (ADR-0035) ва Block аз ҳар ду тараф (R-123) пинҳон аст.
 export const notBlocked = (viewerId) => ({
+  ...visibleAccount,
   restrictions: { none: { targetId: viewerId, blocked: true } },
   restrictedBy: { none: { ownerId: viewerId, blocked: true } },
 });

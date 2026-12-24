@@ -1,8 +1,14 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Archive, Bookmark, LogOut } from "lucide-react";
-import { useLogout, useMe } from "@/features/auth/session";
+import { Archive, Bookmark } from "lucide-react";
+import { useState } from "react";
+import {
+  MoreDialogs,
+  MoreItems,
+  type MoreDialog,
+} from "@/features/settings/MoreItems";
+import { useMe } from "@/features/auth/session";
 import { api } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { localeNames } from "@/shared/i18n/LanguageSelect";
@@ -24,11 +30,10 @@ import { showToast } from "@/shared/ui/toast";
 import { MoreIcon } from "./NavIcons";
 import { NavItemContent, navItemClass } from "./NavItem";
 
-function MoreContent() {
+function MoreContent({ onOpen }: { onOpen: (dialog: MoreDialog) => void }) {
   const t = useT();
   const { id } = useMe();
   const { locale, setLocale } = useLocale();
-  const logout = useLogout();
   // Забон фавран иваз мешавад. Агар сабт нашавад, забони пештара бармегардад.
   const save = useMutation({
     mutationFn: (language: Locale) =>
@@ -73,37 +78,31 @@ function MoreContent() {
           {t.interactions.archiveTitle}
         </SafeLink>
       </MenuItem>
-      <MenuSeparator />
-      <MenuItem
-        disabled={logout.isPending}
-        onSelect={() =>
-          logout.mutate(undefined, {
-            onError: (error) => showToast(errorText(t, error), "error"),
-          })
-        }
-      >
-        <LogOut className="size-5" aria-hidden="true" />
-        {t.auth.logout}
-      </MenuItem>
+      <MoreItems onOpen={onOpen} />
     </MenuContent>
   );
 }
 
 export function MoreMenu() {
   const t = useT();
+  const [open, setOpen] = useState<MoreDialog>(null);
   return (
-    <Menu modal={false}>
-      <MenuTrigger className={navItemClass(false)}>
-        <NavItemContent icon={MoreIcon} label={t.shell.more} />
-      </MenuTrigger>
-      <MoreContent />
-    </Menu>
+    <>
+      <Menu modal={false}>
+        <MenuTrigger className={navItemClass(false)}>
+          <NavItemContent icon={MoreIcon} label={t.shell.more} />
+        </MenuTrigger>
+        <MoreContent onOpen={setOpen} />
+      </Menu>
+      <MoreDialogs open={open} onClose={() => setOpen(null)} />
+    </>
   );
 }
 
 // Дар телефон менюи чап нест, пас More дар саҳифаи профил меистад.
 export function PhoneMore() {
   const t = useT();
+  const [open, setOpen] = useState<MoreDialog>(null);
   return (
     <div className="flex justify-end px-2 pt-2 md:hidden">
       <Menu modal={false}>
@@ -113,8 +112,9 @@ export function PhoneMore() {
         >
           <MoreIcon />
         </MenuTrigger>
-        <MoreContent />
+        <MoreContent onOpen={setOpen} />
       </Menu>
+      <MoreDialogs open={open} onClose={() => setOpen(null)} />
     </div>
   );
 }

@@ -121,6 +121,7 @@ export function PostDialog({
 function Content({ post, onClose }: { post: Post; onClose: () => void }) {
   const t = useT();
   const me = useMe();
+  const { timeZone } = me;
   const { locale } = useLocale();
   const panel = useRef<HTMLDivElement>(null);
   const { username, avatarMediaId } = post.author;
@@ -131,10 +132,10 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
   const time = (
     <time
       dateTime={date.toISOString()}
-      title={formatDate(date, locale)}
+      title={formatDate(date, locale, timeZone)}
       className="text-xs text-muted"
     >
-      {formatAgo(date, locale)}
+      {formatAgo(date, locale, undefined, timeZone)}
     </time>
   );
   const media = <Carousel post={post} />;

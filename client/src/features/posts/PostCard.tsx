@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useMe } from "@/features/auth/session";
 import { DoubleTapLike } from "@/features/interactions/DoubleTapLike";
 import { PostActions } from "@/features/interactions/PostActions";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
@@ -25,6 +26,7 @@ export function PostCard({
 }) {
   const t = useT();
   const { locale } = useLocale();
+  const { timeZone } = useMe();
   const { username, avatarMediaId } = post.author;
   const date = new Date(post.publishedAt ?? post.createdAt);
   return (
@@ -51,9 +53,9 @@ export function PostCard({
           <SafeLink href={`/p/${post.id}`} className="shrink-0 text-muted">
             <time
               dateTime={date.toISOString()}
-              title={formatDate(date, locale)}
+              title={formatDate(date, locale, timeZone)}
             >
-              {formatAgo(date, locale)}
+              {formatAgo(date, locale, undefined, timeZone)}
             </time>
           </SafeLink>
         </p>

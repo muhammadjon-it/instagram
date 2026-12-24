@@ -20,8 +20,10 @@ test("[002-AC1] guest sees the login page with all its parts", async ({
   await expect(submit(page)).toBeDisabled();
   await expect(page.getByRole("combobox", { name: "Language" })).toBeVisible();
   await page.getByRole("link", { name: "Forgot password?" }).click();
-  await expect(page.getByText("Not ready yet")).toBeVisible();
-  await page.getByRole("link", { name: "Back" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Reset your password" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to login" }).click();
   await page.getByRole("link", { name: "Create new account" }).click();
   await expect(page).toHaveURL("/signup");
   await page.getByRole("link", { name: "I already have an account" }).click();

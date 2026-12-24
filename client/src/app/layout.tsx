@@ -5,10 +5,23 @@ import { LocaleProvider } from "@/shared/i18n/LocaleProvider";
 import { QueryProvider } from "@/shared/api/QueryProvider";
 import { OfflineBar } from "@/features/shell/OfflineBar";
 import { Toaster } from "@/shared/ui/toast";
+import { readSession } from "@/features/auth/readSession";
+import { pickTheme, THEME_COOKIE } from "@/shared/theme";
 import { LOCALE_COOKIE, pickLocale } from "@/shared/i18n/locale";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Instagram" };
+
+// Интихоби ҳисоб аз cookie навтар аст: он метавонад дар дастгоҳи дигар иваз шуда бошад.
+// Барои он сервери API-и сустро зиёда аз 1 сония интизор намешавем.
+async function readTheme() {
+  const saved = (await cookies()).get(THEME_COOKIE)?.value;
+  const session = await Promise.race([
+    readSession().catch(() => null),
+    new Promise<null>((resolve) => setTimeout(resolve, 1000, null)),
+  ]);
+  return pickTheme(session?.account.theme ?? saved);
+}
 
 export default async function RootLayout({
   children,
@@ -20,7 +33,7 @@ export default async function RootLayout({
     (await headers()).get("accept-language"),
   );
   return (
-    <html lang={locale}>
+    <html lang={locale} data-theme={(await readTheme()).toLowerCase()}>
       <body>
         <LocaleProvider initial={locale}>
           <QueryProvider>{children}</QueryProvider>

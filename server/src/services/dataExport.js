@@ -1,0 +1,172 @@
+import { notFound } from "../utils/errors.js";
+import { bytesEntry, createZip, fileEntry } from "../utils/zip.js";
+import { visibleAccount } from "./accountState.js";
+import { createTickets } from "./tickets.js";
+
+const PURPOSE = "EXPORT";
+const PART_BYTES = 2_000_000_000;
+const EXTENSIONS = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+  "video/webm": "webm",
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+};
+const fileName = ({ id, mimeType }) =>
+  `media/${id}.${EXTENSIONS[mimeType] ?? "bin"}`;
+
+// Танҳо маълумоти худи соҳиб (R-124). Аз дигарон танҳо номи ҳисобҳои намоён, на матни онҳо.
+async function readData(db, accountId) {
+  const own = { authorId: accountId };
+  const name = { select: { username: true } };
+  const files = { select: { id: true, mimeType: true } };
+  const order = { orderBy: { createdAt: "asc" } };
+  const account = await db.account.findUniqueOrThrow({
+    where: { id: accountId },
+    include: { profile: true },
+  });
+  const [followers, following, posts, stories, reels, likes, messages] =
+    await Promise.all([
+      db.follow.findMany({
+        where: { followingId: accountId, follower: visibleAccount },
+        select: { status: true, createdAt: true, follower: name },
+        ...order,
+      }),
+      db.follow.findMany({
+        where: { followerId: accountId, following: visibleAccount },
+        select: { status: true, createdAt: true, following: name },
+        ...order,
+      }),
+      db.post.findMany({ where: own, include: { media: files }, ...order }),
+      db.story.findMany({ where: own, include: { media: files }, ...order }),
+      db.reel.findMany({ where: own, include: { media: files }, ...order }),
+      db.like.findMany({
+        where: { accountId },
+        select: { postId: true, createdAt: true },
+        ...order,
+      }),
+      db.message.findMany({
+        where: { senderId: accountId },
+        include: { media: files },
+        ...order,
+      }),
+    ]);
+  const person = (key) => (row) => ({
+    username: row[key].username,
+    status: row.status,
+    createdAt: row.createdAt,
+  });
+  const item = (row) => ({
+    id: row.id,
+    state: row.state,
+    createdAt: row.createdAt,
+    ...(row.caption !== undefined && { caption: row.caption }),
+    ...(row.expiresAt && { expiresAt: row.expiresAt }),
+    files: [row.media].flat().map(fileName),
+  });
+  return {
+    account: {
+      username: account.username,
+      email: account.email,
+      birthDate: account.birthDate?.toISOString().slice(0, 10) ?? null,
+      accountType: account.accountType,
+      visibility: account.visibility,
+      createdAt: account.createdAt,
+    },
+    profile: {
+      displayName: account.profile?.displayName ?? null,
+      bio: account.profile?.bio ?? null,
+      links: account.profile?.links ?? [],
+      language: account.profile?.language,
+      theme: account.profile?.theme,
+      timeZone: account.profile?.timeZone ?? null,
+      avatar: account.profile?.avatarMediaId ?? null,
+    },
+    followers: followers.map(person("follower")),
+    following: following.map(person("following")),
+    posts: posts.map(item),
+    stories: stories.map(item),
+    reels: reels.map(item),
+    likes,
+    messages: messages.map((row) => ({
+      conversationId: row.conversationId,
+      createdAt: row.createdAt,
+      text: row.body,
+      file: row.media && fileName(row.media),
+    })),
+  };
+}
+
+export function createExportService({
+  db,
+  storage,
+  now,
+  partBytes = PART_BYTES,
+}) {
+  const tickets = createTickets({ now });
+  return {
+    async start(accountId) {
+      const files = await db.media.findMany({
+        where: { ownerId: accountId, objectKey: { not: null } },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { id: true, byteSize: true },
+      });
+      const parts = [[]];
+      let size = 0;
+      for (const file of files) {
+        if (size && size + Number(file.byteSize) > partBytes) {
+          parts.push([]);
+          size = 0;
+        }
+        parts.at(-1).push(file.id);
+        size += Number(file.byteSize);
+      }
+      const ticket = await tickets.open(db, {
+        purpose: PURPOSE,
+        accountId,
+        payload: { parts },
+      });
+      return { ticket, parts: parts.length };
+    },
+
+    // Архив дар диск нигоҳ дошта намешавад. data.json дар қисми аввал аст.
+    async part(accountId, token, number) {
+      const ticket = await tickets.require(db, PURPOSE, token, accountId);
+      const { parts } = ticket.payload;
+      const ids = /^[1-9]\d{0,5}$/.test(number) && parts[number - 1];
+      if (!ids) throw notFound();
+      const rows = await db.media.findMany({
+        where: { id: { in: ids }, ownerId: accountId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      });
+      const entries = [];
+      if (Number(number) === 1)
+        entries.push(
+          bytesEntry(
+            "data.json",
+            JSON.stringify(await readData(db, accountId), null, 2),
+          ),
+        );
+      for (const row of rows) {
+        const open = async () => (await storage.read(row.objectKey)).stream;
+        try {
+          entries.push(await fileEntry(fileName(row), open));
+        } catch (error) {
+          // Файли дар диск гумшуда набояд ҳамаи архивро боздорад.
+          if (error.code !== "ENOENT") throw error;
+        }
+      }
+      const { username } = await db.account.findUniqueOrThrow({
+        where: { id: accountId },
+      });
+      const suffix = parts.length > 1 ? `-${number}` : "";
+      return {
+        ...createZip(entries, now()),
+        name: `instagram-${username}${suffix}.zip`,
+      };
+    },
+  };
+}

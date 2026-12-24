@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers.js";
 import { addAccount, addFollow, db, publish } from "./people.js";
 import { button, cards, photo } from "./posts.js";
+import { WEB } from "./slot.js";
 
 test.use({ viewport: { width: 1280, height: 900 } });
 test.afterAll(() => db.$disconnect());
@@ -18,7 +19,7 @@ test("[006-AC1] [006-AC7] two accounts: like, comment, answer, save, repost, arc
     caption: "роҳи пурра",
   });
   const context = await browser.newContext({
-    baseURL: "http://localhost:3100",
+    baseURL: WEB,
     viewport: { width: 1280, height: 900 },
   });
   const reader = await context.newPage();
