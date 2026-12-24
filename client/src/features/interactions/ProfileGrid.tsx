@@ -158,7 +158,10 @@ export function Tile({
   );
 }
 
-type RepostPage = { reposts: { post: Post }[]; nextCursor: string | null };
+type RepostPage = {
+  reposts: { post: Post; note: string | null }[];
+  nextCursor: string | null;
+};
 const useReposts = (accountId: string) =>
   useInfiniteQuery({
     queryKey: ["reposts", accountId],
@@ -190,9 +193,15 @@ export function RepostGrid({ accountId }: { accountId: string }) {
   return (
     <>
       <ul className={PROFILE_GRID}>
-        {reposts.map(({ post }) => (
-          <li key={post.id}>
+        {reposts.map(({ post, note }) => (
+          <li key={post.id} className="relative">
             <PostTile post={post} />
+            <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/60 p-2 text-xs text-white">
+              <span className="block truncate font-semibold">
+                @{post.author.username}
+              </span>
+              {note && <span className="line-clamp-2 break-words">{note}</span>}
+            </p>
           </li>
         ))}
       </ul>

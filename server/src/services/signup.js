@@ -57,7 +57,8 @@ export function createSignupService({ db, mailer, now, logger }) {
       return send({ token, email, payload, renew: true });
     },
 
-    async verify({ token, code, language, userAgent }) {
+    // checkRoom: пеш аз сохтани аккаунт, дохили транзаксия. Хатои он рамзро намесӯзонад.
+    async verify({ token, code, language, userAgent, checkRoom }) {
       let form;
       try {
         return await challenges.confirm({
@@ -69,6 +70,7 @@ export function createSignupService({ db, mailer, now, logger }) {
               ...withLanguage(row.payload, language),
               email: row.email,
             };
+            await checkRoom?.();
             await requireFree(tx, form);
             const account = await createAccountService(tx).create(form);
             const session = await createSession(tx, {

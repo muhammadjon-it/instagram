@@ -1,6 +1,11 @@
 import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { enableTotp, phoneCode, startSite } from "../helpers/browser.js";
+import {
+  enableTotp,
+  PASSWORD,
+  phoneCode,
+  startSite,
+} from "../helpers/browser.js";
 
 const NAMES = ["ali", "vali", "sami", "zarina", "karim", "layli"];
 let s;
@@ -53,6 +58,44 @@ test("[005-AC37] second step of the added account is required", async () => {
     ["vali", true, true],
     ["ali", false, true],
   ]);
+});
+
+const FORM = {
+  email: "nav@example.test",
+  password: PASSWORD,
+  username: "nav",
+  birthDate: "2000-01-31",
+  displayName: "Нав",
+  language: "tg",
+};
+const create = async (extra) => {
+  assert.equal((await me.post("/auth/signup", FORM)).status, 202);
+  const code = s.codeFor(FORM.email);
+  return me.post("/auth/signup/verify", { code, ...extra });
+};
+
+test("[005-AC37] a newly created account opens and the old one stays in the list", async () => {
+  assert.equal((await create({ add: true })).status, 201);
+  assert.deepEqual(await list(), [
+    ["nav", true, true],
+    ["ali", false, true],
+  ]);
+  assert.equal((await goTo("ali")).status, 200);
+  assert.equal(await current(), "ali");
+});
+
+test("[005-AC37] a sixth account is not created, the code stays usable", async () => {
+  for (const name of NAMES.slice(1, 5)) await add(name);
+  const sixth = await create({ add: true });
+  assert.deepEqual([sixth.status, sixth.body.code], [409, "ACCOUNT_LIMIT"]);
+  assert.equal(await s.db.account.count({ where: { username: "nav" } }), 0);
+  assert.equal(await current(), "karim");
+  await me.post("/auth/logout");
+  const code = s.codeFor(FORM.email);
+  assert.equal(
+    (await me.post("/auth/signup/verify", { code, add: true })).status,
+    201,
+  );
 });
 
 test("[005-AC37] five accounts fit, the sixth is refused, a repeated one is not counted twice", async () => {

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { LocaleProvider } from "@/shared/i18n/LocaleProvider";
 import { QueryProvider } from "@/shared/api/QueryProvider";
 import { OfflineBar } from "@/features/shell/OfflineBar";
+import { NavProgress } from "@/shared/ui/NavProgress";
 import { Toaster } from "@/shared/ui/toast";
 import { readSession } from "@/features/auth/readSession";
 import { pickTheme, THEME_COOKIE } from "@/shared/theme";
@@ -37,6 +38,7 @@ export default async function RootLayout({
       <body>
         <LocaleProvider initial={locale}>
           <QueryProvider>{children}</QueryProvider>
+          <NavProgress />
           <OfflineBar />
           <Toaster />
         </LocaleProvider>

@@ -76,14 +76,17 @@ test("[006-AC3] five quick clicks end in the last chosen state", async ({
   page,
 }) => {
   const { card } = await open(page);
+  let last = 0;
   await page.route("**/api/likes", async (route) => {
+    last = Infinity;
     await new Promise((resolve) => setTimeout(resolve, 200));
-    await route.continue();
+    await route.fulfill({ response: await route.fetch() });
+    last = Date.now();
   });
   for (let i = 0; i < 5; i += 1) await heart(card).click();
   await expect(button(card, "1 like")).toBeVisible();
-  await expect.poll(likes).toBe(1);
-  await page.waitForTimeout(700);
+  // Ҳамаи дархостҳо тамом шуданд: 700 мс дархости нав нест.
+  await expect.poll(() => last && Date.now() - last > 700).toBe(true);
   expect(await likes()).toBe(1);
   await expect(button(card, "1 like")).toBeVisible();
 });

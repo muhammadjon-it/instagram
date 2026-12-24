@@ -55,7 +55,7 @@ export type ContentItem = {
   createdAt: string;
   pinned: boolean;
   caption?: string | null;
-  likeCount?: number;
+  likeCount?: number | null;
   liked?: boolean;
   media: { id: string; url: string; mimeType: string }[];
 };

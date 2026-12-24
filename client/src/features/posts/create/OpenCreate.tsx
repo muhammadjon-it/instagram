@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useMe } from "@/features/auth/session";
+import { FeedSkeleton } from "../PostSkeleton";
 import { openCreate } from "./createStore";
 
 // Суроғаи /create/post ҳамон равзанаро болои Home мекушояд.
@@ -13,5 +14,5 @@ export function OpenCreate() {
     openCreate(id);
     router.replace("/");
   }, [id, router]);
-  return null;
+  return <FeedSkeleton />;
 }

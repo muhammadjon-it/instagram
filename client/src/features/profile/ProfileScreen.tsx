@@ -62,7 +62,7 @@ function ProfileNotFound() {
   );
 }
 
-function ProfileSkeleton() {
+export function ProfileSkeleton() {
   const t = useT();
   return (
     <div role="status" aria-label={t.profile.loading}>

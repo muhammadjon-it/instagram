@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { LoginFlow } from "@/features/auth/LoginFlow";
+import { SignupForm } from "@/features/auth/SignupForm";
 import { useSwitchAccount } from "@/features/auth/session";
 import { SMALL_DIALOG } from "@/features/profile/ConfirmDialog";
 import { LoadError } from "@/features/profile/LoadError";
@@ -26,6 +27,7 @@ export function SwitchDialog({ onClose }: { onClose: () => void }) {
   const change = useSwitchAccount();
   // null: рӯйхат. Матн: формаи вуруд, метавонад бо номи тайёр.
   const [login, setLogin] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const busy = change.isPending || change.isSuccess;
   function choose({ id, username, active }: SavedAccount) {
     if (!active) return setLogin(username);
@@ -39,9 +41,17 @@ export function SwitchDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent title={text.switch} className={SMALL_DIALOG}>
-        {login !== null ? (
+        {creating ? (
           <div className="p-5">
-            <LoginFlow add username={login} />
+            <SignupForm onLogin={() => setCreating(false)} />
+          </div>
+        ) : login !== null ? (
+          <div className="p-5">
+            <LoginFlow
+              add
+              username={login}
+              onSignup={() => setCreating(true)}
+            />
           </div>
         ) : !data ? (
           error ? (

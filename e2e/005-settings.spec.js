@@ -167,6 +167,27 @@ test("[005-AC27] the theme fades softly, and changes at once with reduced motion
   expect(await page.evaluate(() => window.fades)).toBe(1);
 });
 
+test("[005-AC27] a late answer about the account does not undo the choice", async ({
+  page,
+}) => {
+  await signIn(page, (await addAccount("late")).username);
+  let answer;
+  await page.route("**/api/auth/me", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => (answer = resolve));
+    await route.fulfill({ response }).catch(() => {});
+  });
+  await page.goto("/settings/appearance");
+  await expect.poll(() => typeof answer).toBe("function");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect.poll(() => background(page)).toBe(DARK);
+  answer();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await page.getByRole("radio", { name: "Light" }).click();
+  await expect.poll(() => background(page)).toBe(LIGHT);
+});
+
 test("[005-AC27] More switches light and dark", async ({ page }) => {
   const me = await addAccount("moon");
   await signIn(page, me.username);

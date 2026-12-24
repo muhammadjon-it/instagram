@@ -22,11 +22,13 @@ export function LoginForm({
   add,
   username,
   error,
+  onSignup,
   onNext,
 }: {
   add: boolean;
   username: string;
   error: ApiError | null;
+  onSignup?: () => void;
   onNext: (step: NextStep, username: string) => void;
 }) {
   const t = useT();
@@ -106,6 +108,16 @@ export function LoginForm({
       >
         {t.auth.login.submit}
       </Button>
+      {onSignup && (
+        <Button
+          variant="outline"
+          size="auth"
+          className="border-link text-link"
+          onClick={onSignup}
+        >
+          {t.auth.login.toSignup}
+        </Button>
+      )}
       {!add && (
         <>
           <Button asChild variant="ghost" size="auth">

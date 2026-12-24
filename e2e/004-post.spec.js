@@ -161,8 +161,11 @@ test("[004-AC18] [004-AC21] [004-AC22] pages, new posts and return to the readin
     where: { id },
     data: { publishedAt: new Date(Date.now() + 1000), caption: "fresh" },
   });
-  await page.clock.fastForward(31_000);
-  await expect(button(page, "New posts")).toBeVisible();
+  // Агар пурсиши пешина ҳанӯз тамом нашуда бошад, соат аз нав ҳисоб мешавад.
+  await expect(async () => {
+    await page.clock.fastForward(31_000);
+    await expect(button(page, "New posts")).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 10_000 });
   expect(Math.abs((await top()) - before)).toBeLessThan(5);
   await button(page, "New posts").click();
   await expect(cards(page)).toHaveCount(10);

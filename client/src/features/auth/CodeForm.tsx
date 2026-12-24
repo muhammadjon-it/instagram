@@ -14,13 +14,15 @@ const inSeconds = (seconds: number) => Date.now() + seconds * 1000;
 
 export function CodeForm({
   sent,
+  add,
   onBack,
 }: {
   sent: CodeSent;
+  add: boolean;
   onBack: (errors?: ApiError["fieldErrors"]) => void;
 }) {
   const t = useT();
-  const verify = useVerifyCode();
+  const verify = useVerifyCode(add);
   const resend = useResendCode();
   const [code, setCode] = useState("");
   const [resendAt, setResendAt] = useState(() =>

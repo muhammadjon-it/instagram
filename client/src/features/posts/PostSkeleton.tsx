@@ -15,3 +15,10 @@ export function PostSkeleton() {
     </div>
   );
 }
+
+// Ҳамон ҷой ва бари лента ва саҳифаи пост: баъди боркунӣ чизе намеҷаҳад.
+export const FeedSkeleton = () => (
+  <div className="mx-auto w-full max-w-[470px] md:pt-6">
+    <PostSkeleton />
+  </div>
+);

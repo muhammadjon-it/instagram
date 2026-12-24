@@ -2,7 +2,8 @@ import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { canViewAccount } from "./access.js";
 import { afterCursor, toCursor } from "./cursor.js";
-import { likeCount, toMedia } from "./publication.js";
+import { toMedia } from "./publication.js";
+import { notBlocked } from "./relations.js";
 
 const PAGE = 24;
 const MAX_PINS = 3;
@@ -18,11 +19,14 @@ const include = (model, viewerId) =>
   model === "post"
     ? {
         media: { orderBy: { position: "asc" } },
-        _count: likeCount,
+        _count: {
+          select: { likes: { where: { account: notBlocked(viewerId) } } },
+        },
         likes: { where: { accountId: viewerId }, select: { id: true } },
       }
     : { media: true };
-const toItem = (kind, row) => ({
+// likeCount null: муаллиф шумораро пинҳон кардааст (006-AC39).
+const toItem = (kind, row, viewerId) => ({
   id: row.id,
   kind,
   createdAt: row.createdAt,
@@ -31,7 +35,10 @@ const toItem = (kind, row) => ({
   ...(kind === "posts"
     ? {
         caption: row.caption,
-        likeCount: row._count.likes,
+        likeCount:
+          row.likesHidden && row.authorId !== viewerId
+            ? null
+            : row._count.likes,
         liked: row.likes.length > 0,
       }
     : {}),
@@ -63,7 +70,7 @@ export function createProfileContentService(db) {
       });
       const page = rows.slice(0, PAGE);
       return {
-        items: [...pinned, ...page].map((row) => toItem(kind, row)),
+        items: [...pinned, ...page].map((row) => toItem(kind, row, viewerId)),
         nextCursor:
           rows.length > PAGE ? toCursor(page.at(-1), page.at(-1).id) : null,
       };

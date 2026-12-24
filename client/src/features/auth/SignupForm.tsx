@@ -18,7 +18,8 @@ const toCodes = (errors: Record<string, { code: string }> = {}): FieldCodes =>
     Object.entries(errors).map(([field, { code }]) => [field, code]),
   );
 
-export function SignupForm() {
+// onLogin: форма дар равзанаи «Иваз кардани ҳисоб» аст, аккаунти нав ба рӯйхат илова мешавад.
+export function SignupForm({ onLogin }: { onLogin?: () => void }) {
   const t = useT();
   const signup = useSignup();
   const formRef = useRef<HTMLFormElement>(null);
@@ -80,6 +81,7 @@ export function SignupForm() {
       {sent && (
         <CodeForm
           sent={sent}
+          add={Boolean(onLogin)}
           onBack={(errors) => {
             setSent(null);
             setCodes(toCodes(errors));
@@ -137,9 +139,15 @@ export function SignupForm() {
         >
           {t.auth.signup.submit}
         </Button>
-        <Button asChild variant="outline" size="auth">
-          <SafeLink href="/login">{t.auth.signup.toLogin}</SafeLink>
-        </Button>
+        {onLogin ? (
+          <Button variant="outline" size="auth" onClick={onLogin}>
+            {t.auth.signup.toLogin}
+          </Button>
+        ) : (
+          <Button asChild variant="outline" size="auth">
+            <SafeLink href="/login">{t.auth.signup.toLogin}</SafeLink>
+          </Button>
+        )}
       </form>
     </>
   );

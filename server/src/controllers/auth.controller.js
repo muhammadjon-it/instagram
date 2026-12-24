@@ -34,17 +34,26 @@ export const resendCode = async (ctx) =>
     ctx,
   );
 
+// add: ҳисоби ҷорӣ дар рӯйхати ҳамин браузер мемонад (R-032).
 export async function verifyCode(ctx) {
+  const add = ctx.body.add === true;
+  let list;
   const { account, session } = await createSignupService(ctx).verify({
     token: signupToken(ctx.headers),
     code: ctx.body.code,
     language: ctx.body.language,
     userAgent: ctx.headers["user-agent"],
+    checkRoom: add
+      ? async () => {
+          list = await createAccountList(ctx).join(null, true);
+        }
+      : undefined,
   });
   return withCookies(
     ok({ account }, 201),
     sessionCookie(session, ctx),
     signupCookie(null, ctx),
+    ...(list ? [accountsCookie(list.others, ctx)] : []),
     themeCookie(account.theme, ctx),
   );
 }

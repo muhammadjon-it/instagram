@@ -37,7 +37,14 @@ export function patchLike(
         ...page,
         items: page.items.map((item) =>
           item.id === id && item.kind === "posts"
-            ? { ...item, liked, likeCount: (item.likeCount ?? 0) + step }
+            ? {
+                ...item,
+                liked,
+                likeCount:
+                  typeof item.likeCount === "number"
+                    ? item.likeCount + step
+                    : item.likeCount,
+              }
             : item,
         ),
       })),

@@ -11,9 +11,11 @@ import { TwoFactorForm } from "./TwoFactorForm";
 export function LoginFlow({
   add = false,
   username = "",
+  onSignup,
 }: {
   add?: boolean;
   username?: string;
+  onSignup?: () => void;
 }) {
   const [step, setStep] = useState<NextStep | null>(null);
   const [name, setName] = useState(username);
@@ -31,6 +33,7 @@ export function LoginFlow({
       add={add}
       username={name}
       error={error}
+      onSignup={onSignup}
       onNext={(next, typed) => {
         setName(typed);
         setStep(next);

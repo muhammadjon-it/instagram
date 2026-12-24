@@ -97,6 +97,22 @@ select {
   animation-timing-function: ease-in-out;
 }
 
+/* Хати гузариш: аввал тез, баъд оҳиста, то саҳифаи нав барояд. */
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
+  }
+  20% {
+    transform: scaleX(0.5);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+.nav-progress {
+  animation: nav-progress 8s 100ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

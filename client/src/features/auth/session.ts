@@ -151,13 +151,13 @@ export function useResendCode() {
   });
 }
 
-export function useVerifyCode() {
+export function useVerifyCode(add: boolean) {
   const { locale } = useLocale();
   return useMutation({
     mutationFn: (code: string) =>
       api<Session>("/auth/signup/verify", {
         method: "POST",
-        body: { code, language: locale },
+        body: { code, language: locale, ...(add && { add }) },
       }),
     onSuccess: useEnter(),
   });

@@ -1,5 +1,4 @@
 import { canViewAccount } from "./access.js";
-import { visibleAccount } from "./accountState.js";
 import { withExtra } from "./postExtras.js";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
@@ -86,10 +85,6 @@ export async function retryPublications(tx, mediaId) {
     );
 }
 
-// Лайки ҳисоби пинҳон ба шумора дохил намешавад.
-export const likeCount = {
-  select: { likes: { where: { account: visibleAccount } } },
-};
 export const postInclude = {
   media: { orderBy: { position: "asc" } },
   author: {

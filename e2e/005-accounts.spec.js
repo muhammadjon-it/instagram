@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { alert, codeFor, PASSWORD, signIn } from "./helpers.js";
+import { alert, codeFor, PASSWORD, signIn, unique } from "./helpers.js";
 import { addAccount, db } from "./people.js";
 import {
   button,
@@ -98,6 +98,44 @@ test("[005-AC37] [005-AC38] add an account with 2FA, switch back, other tabs fol
   await expect(tab).toHaveURL("/");
   await inside(tab, first);
   await expect(tab.getByText(second.username)).toHaveCount(0);
+});
+
+test("[005-AC37] add an account by creating a new one, the old one stays", async ({
+  page,
+}, info) => {
+  const first = await addAccount("before");
+  const username = unique("fresh");
+  const email = `${username}@example.test`;
+  await signIn(page, first.username);
+  await page.goto("/");
+  await more(page);
+  await item(page, "Switch accounts").click();
+  await button(switcher(page), "Add account").click();
+  await button(switcher(page), "Create new account").click();
+  const form = switcher(page);
+  await expect(form.getByRole("heading", { level: 1 })).toBeVisible();
+  await button(form, "I already have an account").click();
+  await expect(button(form, "Log in")).toBeVisible();
+  await button(form, "Create new account").click();
+  await field(form, "Email").fill(email);
+  await field(form, "Password").fill(PASSWORD);
+  await form.getByLabel("Day").selectOption("31");
+  await form.getByLabel("Month").selectOption("1");
+  await form.getByLabel("Year").selectOption("2000");
+  await field(form, "Full name (optional)").fill("Нав");
+  await field(form, "Username").fill(username);
+  await shot(page, info, "add-signup-1280");
+  await form.locator("form button[type=submit]").click();
+  await expect(field(form, "Code")).toBeVisible();
+  await field(form, "Code").fill(await codeFor(email));
+  await page.keyboard.press("Enter");
+  await inside(page, { username });
+  await more(page);
+  await item(page, "Switch accounts").click();
+  await switcher(page)
+    .getByRole("button", { name: new RegExp(first.username) })
+    .click();
+  await inside(page, first);
 });
 
 test("[005-AC37] a sixth account is not added", async ({ page }) => {

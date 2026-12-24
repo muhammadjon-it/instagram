@@ -162,3 +162,22 @@ test("[006-AC47] blocked people do not see each other's likes and comments under
   assert.equal((await like(vali, id)).status, 403);
   await block(ali, vali, false);
 });
+
+test("[006-AC39] [006-AC47] the profile grid hides the same counts as the post", async () => {
+  const id = await makePost({ likesHidden: true });
+  const open = await makePost();
+  for (const user of [vali, sami])
+    for (const postId of [id, open]) await like(user, postId);
+  const item = async (viewer, postId) =>
+    (await ok(viewer, "GET", `/api/profiles/${ali}/content/posts`)).items.find(
+      (one) => one.id === postId,
+    );
+  assert.equal((await item(vali, id)).likeCount, null);
+  assert.equal((await item(vali, id)).liked, true);
+  assert.equal((await item(ali, id)).likeCount, 2);
+  assert.equal((await item(vali, open)).likeCount, 2);
+  await block(vali, sami, true);
+  assert.equal((await item(vali, open)).likeCount, 1);
+  assert.equal((await item(ali, open)).likeCount, 2);
+  await block(vali, sami, false);
+});

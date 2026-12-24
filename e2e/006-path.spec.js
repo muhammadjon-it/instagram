@@ -28,6 +28,8 @@ test("[006-AC1] [006-AC7] two accounts: like, comment, answer, save, repost, arc
     const field = page.getByRole("textbox");
     await field.fill(text);
     await button(page, "Post").click();
+    // Майдон танҳо баъди ҷавоби сервер холӣ мешавад.
+    await expect(field).toHaveValue("");
     await expect(page.getByText(text)).toBeVisible();
   };
 
@@ -51,6 +53,7 @@ test("[006-AC1] [006-AC7] two accounts: like, comment, answer, save, repost, arc
   await field.press("End");
   await field.pressSequentially("ташаккур");
   await button(author, "Post").click();
+  await expect(field).toHaveValue("");
   await expect(author.getByText("ташаккур")).toBeVisible();
   await reader.reload();
   await expect(reader.getByText("Чӣ хел зебо!")).toBeVisible();

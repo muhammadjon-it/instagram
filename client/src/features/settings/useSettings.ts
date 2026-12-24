@@ -42,7 +42,9 @@ export function useSaveSettings() {
     mutationFn: (settings: Partial<Settings>) =>
       api<Settings>("/settings", { method: "PATCH", body: settings }),
     scope: { id: "settings" },
-    onMutate(settings) {
+    async onMutate(settings) {
+      // Ҷавоби пештар пурсидашудаи /auth/me интихоби навро ба кӯҳна барнагардонад.
+      await client.cancelQueries({ queryKey: SESSION_KEY });
       show(settings);
       const before: Settings = { theme, timeZone, language: locale };
       return Object.fromEntries(
