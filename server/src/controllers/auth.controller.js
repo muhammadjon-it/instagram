@@ -23,7 +23,10 @@ export const signup = async (ctx) =>
 
 export const resendCode = async (ctx) =>
   codeSent(
-    await createSignupService(ctx).resend(signupToken(ctx.headers)),
+    await createSignupService(ctx).resend(
+      signupToken(ctx.headers),
+      ctx.body.language,
+    ),
     ctx,
   );
 
@@ -31,6 +34,7 @@ export async function verifyCode(ctx) {
   const { account, session } = await createSignupService(ctx).verify({
     token: signupToken(ctx.headers),
     code: ctx.body.code,
+    language: ctx.body.language,
     userAgent: ctx.headers["user-agent"],
   });
   return withCookies(

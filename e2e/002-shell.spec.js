@@ -257,3 +257,35 @@ test("[002-AC41] offline bar, page stays, bar goes away", async ({
   await visibleNav(page).getByRole("link", { name: "Reels" }).click();
   await expect(page).toHaveURL("/reels");
 });
+
+test("[002-AC41] offline bar uses the language just chosen in More", async ({
+  page,
+  context,
+}) => {
+  await open(page, 1300);
+  await page.getByRole("button", { name: "More" }).click();
+  await page.route("**/api/profiles/*", (route) => route.fulfill({ json: {} }));
+  await page.getByRole("menuitemradio", { name: "Русский" }).click();
+  await expect(page.getByRole("menuitem", { name: "Выйти" })).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByText("Нет подключения к интернету")).toBeVisible();
+  await context.setOffline(false);
+});
+
+test("[002-AC42] active icon is filled, secondary button has its colour", async ({
+  page,
+}) => {
+  await open(page, 1300);
+  const fill = (name) =>
+    visibleNav(page)
+      .getByRole("link", { name, exact: true })
+      .locator("svg")
+      .evaluate((el) => getComputedStyle(el).fill);
+  expect(await fill("Home")).toBe("rgb(12, 16, 20)");
+  expect(await fill("Messages")).toBe("none");
+  await page.goto("/reels");
+  await expect(page.getByRole("link", { name: "Back" })).toHaveCSS(
+    "background-color",
+    "rgb(240, 242, 245)",
+  );
+});

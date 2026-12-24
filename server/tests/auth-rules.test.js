@@ -89,9 +89,6 @@ test("[002-AC30] username rules", () => {
   });
   // Аломати охирин Kelvin аст: toLowerCase онро ба k-и лотинӣ мегардонад.
   for (const username of [
-    ".ali",
-    "ali.",
-    "a..b",
     "алӣ",
     "a-b",
     "a b",
@@ -99,6 +96,8 @@ test("[002-AC30] username rules", () => {
     "\u212Aate",
   ])
     assert.deepEqual(codes({ username }), { username: "INVALID" }, username);
+  for (const username of [".ali", "ali.", "a..b"])
+    assert.deepEqual(codes({ username }), { username: "DOTS" }, username);
   for (const username of ["_ali_", "a.b.c", "7"])
     assert.deepEqual(codes({ username }), {}, username);
 });

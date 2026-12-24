@@ -100,7 +100,8 @@ test("[002-AC9] empty and invalid fields show their own errors", async ({
 
 test("[002-AC30] [002-AC31] broken rules are named", async ({ page }) => {
   const cases = [
-    [{ Username: ".dot" }, "Use only Latin letters"],
+    [{ Username: ".dot" }, "A dot cannot be first, last or doubled"],
+    [{ Username: "a b" }, "Use only Latin letters"],
     [{ Username: "a".repeat(31) }, "Use at most 30 characters"],
     [{ Password: "short" }, "Use at least 6 characters"],
     [{ Password: "123456" }, "This password is too common"],
@@ -194,4 +195,17 @@ test("[002-AC7] failed email keeps the form and allows a retry", async ({
   await expect(box(page, "Password")).toHaveValue("gulu-bulbul");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(box(page, "Code")).toBeVisible();
+});
+
+test("[002-AC36] language chosen on the code step goes to the account", async ({
+  page,
+}) => {
+  const { email } = await fill(page);
+  await submit(page).click();
+  await expect(box(page, "Code")).toBeVisible();
+  await page.getByRole("combobox", { name: "Language" }).selectOption("ru");
+  await box(page, "Код").fill(await codeFor(email));
+  await page.getByRole("button", { name: "Подтвердить" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 });

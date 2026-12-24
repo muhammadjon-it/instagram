@@ -50,12 +50,22 @@ export function useLocale() {
 }
 
 // Забони аккаунт аз забони пештараи браузер болотар аст.
-export function AccountLocaleProvider(props: {
+// Store-и берунӣ аз пайи он меравад: навори офлайн ва саҳифаи хато берун аз ин ҷо ҳастанд.
+export function AccountLocaleProvider({
+  initial,
+  children,
+}: {
   initial: Locale;
   children: ReactNode;
 }) {
-  useEffect(() => remember(props.initial), [props.initial]);
-  return <LocaleProvider {...props} />;
+  const root = useContext(LocaleContext);
+  const [store] = useState(() => createLocaleStore(initial));
+  useEffect(() => {
+    const follow = () => root?.getState().setLocale(store.getState().locale);
+    follow();
+    return store.subscribe(follow);
+  }, [root, store]);
+  return <LocaleContext value={store}>{children}</LocaleContext>;
 }
 
 // const t = useT();  t.auth.login.title

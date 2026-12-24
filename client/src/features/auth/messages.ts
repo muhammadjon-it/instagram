@@ -52,6 +52,7 @@ export default {
       username: {
         REQUIRED: "Номи корбарро нависед",
         INVALID: "Танҳо ҳарфҳои лотинӣ, рақам, нуқта ва _ мумкин аст",
+        DOTS: "Нуқта дар аввал, дар охир ё ду бор паси ҳам мумкин нест",
         TOO_LONG: "Ном набояд аз 30 аломат зиёд бошад",
         TAKEN: "Ин ном банд аст",
       },
@@ -119,6 +120,7 @@ export default {
       username: {
         REQUIRED: "Введите имя пользователя",
         INVALID: "Можно только латинские буквы, цифры, точку и _",
+        DOTS: "Точка не может быть в начале, в конце или две подряд",
         TOO_LONG: "Имя должно быть не длиннее 30 символов",
         TAKEN: "Это имя занято",
       },
@@ -186,6 +188,7 @@ export default {
       username: {
         REQUIRED: "Enter a username",
         INVALID: "Use only Latin letters, numbers, dots and _",
+        DOTS: "A dot cannot be first, last or doubled",
         TOO_LONG: "Use at most 30 characters",
         TAKEN: "This username is taken",
       },

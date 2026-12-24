@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { createServer, request } from "node:http";
 import { pathToFileURL } from "node:url";
@@ -72,6 +73,7 @@ function sendToApi(apiUrl, req, res) {
       JSON.stringify({
         code: "API_UNAVAILABLE",
         messageKey: "errors.apiUnavailable",
+        requestId: randomUUID(),
       }),
     );
   });

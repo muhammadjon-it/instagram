@@ -29,4 +29,4 @@
 Канал тайёр аст (`specs/auth.md`), вале паём ҳоло бо `POST /api/messages` меравад. Фиристодани зинда бо 009 меояд.
 
 ## Хато
-`{ code, messageKey, fieldErrors?, requestId }`. Хатои дохилӣ ба корбар нишон дода намешавад.
+`{ code, messageKey, fieldErrors?, retryAfterSeconds?, requestId }`. `retryAfterSeconds` бо `429` меояд. Хатои дохилӣ ба корбар нишон дода намешавад.

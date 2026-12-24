@@ -16,7 +16,7 @@ let web;
 let clock = new Date("2026-12-24T12:00:00Z");
 const open = new Set();
 before(async () => {
-  s = await startStack({ authenticate, now: () => clock, liveCheckMs: 50 });
+  s = await startStack({ authenticate, now: () => clock, liveCheckMs: 1000 });
   ali = await s.db.account.create({
     data: {
       username: "ali",
@@ -43,7 +43,7 @@ const signIn = async () =>
 // Мисли браузер: тавассути сервери веб, бо cookie ва Origin.
 function connect(cookie, origin = ORIGIN) {
   const socket = io(`http://127.0.0.1:${web.address().port}`, {
-    path: "/api/live",
+    path: "/api/socket",
     transports: ["websocket"],
     reconnection: false,
     forceNew: true,
@@ -81,6 +81,8 @@ test("[002-AC39] new login in the same browser closes the old socket", async () 
     password: "gulu-bulbul",
   });
   assert.equal(status, 200);
+  // Дарҳол, на бо санҷиши даврӣ.
+  assert.deepEqual(await owners(), []);
   await closed;
 });
 

@@ -94,6 +94,7 @@ test("[002-AC26] stopped API gives a clear 503 and the web server stays", async 
   const body = await res.json();
   assert.equal(body.code, "API_UNAVAILABLE");
   assert.equal(body.messageKey, "errors.apiUnavailable");
+  assert.match(body.requestId, /^[0-9a-f-]{36}$/);
   assert.equal((await fetch(`${url}/login`)).status, 200);
 });
 

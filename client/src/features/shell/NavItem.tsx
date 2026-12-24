@@ -37,7 +37,7 @@ export function NavItemContent({
         {image}
         {Icon && (
           <Icon
-            className="size-6"
+            className={cn("size-6", active && "fill-ink")}
             strokeWidth={active ? 2.8 : 1.8}
             aria-hidden="true"
           />

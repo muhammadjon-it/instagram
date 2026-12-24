@@ -5,6 +5,7 @@
   color-scheme: light;
   --bg: #ffffff;
   --surface: #f3f5f7;
+  --secondary: #f0f2f5;
   --popover: #ffffff;
   --line: #dbdfe4;
   --ink: #0c1014;
@@ -16,6 +17,7 @@
   color-scheme: dark;
   --bg: #0c1014;
   --surface: #25292e;
+  --secondary: #25292e;
   --popover: #212328;
   --line: #2b3036;
   --ink: #f8f9f9;
@@ -26,6 +28,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-secondary: var(--secondary);
   --color-popover: var(--popover);
   --color-line: var(--line);
   --color-ink: var(--ink);
