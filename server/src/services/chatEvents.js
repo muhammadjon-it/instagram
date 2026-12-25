@@ -1,0 +1,87 @@
+import { createConversationService } from "./conversation.js";
+import { createMessageService } from "./message.js";
+
+// Хабарҳои зинда. Ҳар иштирокчӣ паёмро бо ҳуқуқи худаш мегирад (009-AC35),
+// ва агар канал кор накунад, худи амал аллакай дар база аст.
+export function createChatEvents({ db, live, logger }) {
+  const online = (id) => live.isOnline(id);
+  const chats = createConversationService(db, { online });
+  const messages = createMessageService(db);
+  const quietly =
+    (work) =>
+    async (...args) => {
+      try {
+        await work(...args);
+      } catch (error) {
+        logger.error("live.event_failed", {
+          errorName: error.name,
+          errorCode: error.code,
+        });
+      }
+    };
+  const tellDelivered = (accountId, changed) => {
+    for (const { conversationId, otherId, seq } of changed)
+      live.emit(otherId, "delivered", { conversationId, accountId, seq });
+  };
+  const members = async (conversationId) =>
+    (
+      await db.conversationParticipant.findMany({
+        where: { conversationId },
+        select: { accountId: true },
+      })
+    ).map((row) => row.accountId);
+
+  return {
+    // event: message (нав) ё message:changed (таҳрир, emoji, Unsend)
+    message: quietly(async (id, event = "message") => {
+      const { conversationId, senderId } = await db.message.findUniqueOrThrow({
+        where: { id },
+        select: { conversationId: true, senderId: true },
+      });
+      for (const accountId of await members(conversationId)) {
+        if (!live.isOnline(accountId)) continue;
+        const message = await messages.read(id, accountId);
+        if (!message) continue;
+        const payload = {
+          message,
+          conversation: await chats.summary(conversationId, accountId),
+        };
+        const received = await live.emit(accountId, event, payload, {
+          ack: event === "message" && accountId !== senderId,
+        });
+        if (received)
+          tellDelivered(
+            accountId,
+            await chats.delivered(accountId, conversationId),
+          );
+      }
+    }),
+    // Ҳолати чат барои як шахс: қабул, ҳазф, хонда шуд.
+    chat: quietly(async (conversationId, accountId) => {
+      live.emit(accountId, "conversation", {
+        conversation: await chats.summary(conversationId, accountId),
+      });
+    }),
+    seen(conversationId, accountId, { seq, otherId }) {
+      live.emit(otherId, "seen", { conversationId, accountId, seq });
+    },
+    connected: quietly(async (accountId) =>
+      tellDelivered(accountId, await chats.delivered(accountId)),
+    ),
+    typing: quietly(async (conversationId, accountId) => {
+      const chat = await chats.requireChat(conversationId, accountId);
+      // Restrict ва дархости қабулнашуда Typing-ро низ пинҳон мекунанд.
+      if (chat.folder !== "CHATS" || chat.blocked || chat.blockedByOther)
+        return;
+      live.emit(chat.otherId, "typing", { conversationId, accountId });
+    }),
+    presence: quietly(async (conversationId, viewerId, socket) => {
+      const { presence, other } = await chats.summary(conversationId, viewerId);
+      socket.emit("presence", {
+        conversationId,
+        accountId: other.id,
+        presence,
+      });
+    }),
+  };
+}

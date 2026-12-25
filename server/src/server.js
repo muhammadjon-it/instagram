@@ -11,6 +11,7 @@ import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
 import { createUploadService } from "./media/uploads.js";
 import { createAccountRemoval } from "./services/accountRemoval.js";
+import { createChatEvents } from "./services/chatEvents.js";
 import { createConversationService } from "./services/conversation.js";
 import { createMessageService } from "./services/message.js";
 
@@ -28,6 +29,7 @@ export function createStack({
   write,
   now = () => new Date(),
   liveCheckMs,
+  liveGraceMs,
   mailer = createMailer(config),
 } = {}) {
   const logger = createSafeLogger(write);
@@ -42,7 +44,6 @@ export function createStack({
   });
   const uploads = createUploadService({ db, storage });
   const removal = createAccountRemoval({ db, storage, now, logger });
-  const messages = createMessageService(db);
   const live = createLive({
     db,
     authenticate,
@@ -50,7 +51,10 @@ export function createStack({
     now,
     logger,
     checkMs: liveCheckMs,
+    graceMs: liveGraceMs,
   });
+  const chatEvents = createChatEvents({ db, live, logger });
+  live.useEvents(chatEvents);
   const app = createApp({
     db,
     authenticate,
@@ -61,6 +65,7 @@ export function createStack({
     now,
     mailer,
     live,
+    chatEvents,
     origins: config.origins,
     secure: config.secure,
     totpKey: config.totpKey,
@@ -75,7 +80,10 @@ export function createStack({
     live,
     removal,
     logger,
-    services: { conversations: createConversationService(db), messages },
+    services: {
+      conversations: createConversationService(db),
+      messages: createMessageService(db),
+    },
     async close() {
       pipeline.close();
       await removal.close();

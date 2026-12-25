@@ -89,7 +89,7 @@ async function readData(db, accountId) {
       ...order,
     }),
     db.message.findMany({
-      where: { senderId: accountId },
+      where: { senderId: accountId, unsentAt: null },
       include: { media: files },
       ...order,
     }),

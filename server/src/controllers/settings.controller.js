@@ -12,6 +12,8 @@ export async function updateSettings(ctx) {
     ctx.actorId,
     ctx.body,
   );
+  if ("activeStatus" in ctx.body)
+    ctx.afterCommit(() => ctx.live.tellPresence(ctx.actorId));
   return withCookies(ok(settings), themeCookie(settings.theme, ctx));
 }
 

@@ -157,6 +157,7 @@ export const toPostDto = (row) => ({
   caption: row.caption,
   pinned: Boolean(row.pinnedAt),
   aspect: row.aspect,
+  shareCount: row.shareCount,
   createdAt: row.createdAt,
   publishedAt: row.publishedAt,
   media: row.media.map(toMedia),

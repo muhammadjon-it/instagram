@@ -10,7 +10,7 @@ export const SAFE_INPUT = [
   "-protocol_whitelist",
   "file,pipe",
   "-format_whitelist",
-  "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,wav",
+  "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,ogg,mp3,wav",
 ];
 
 // ffmpeg файли бегонаро мехонад, пас ба он пароли база ва дигар танзимот дода намешавад.
@@ -66,6 +66,8 @@ export async function probeMedia(file) {
     ["vp8", "vp9", "av1"].includes(video?.codec_name)
   )
     mimeType = "video/webm";
+  else if (names.includes("webm") && !video) mimeType = "audio/webm";
+  else if (names.includes("ogg") && !video) mimeType = "audio/ogg";
   else if (names.includes("mp3")) mimeType = "audio/mpeg";
   else if (names.includes("wav")) mimeType = "audio/wav";
   if (!mimeType || (!video && !audio)) return null;

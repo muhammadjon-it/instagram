@@ -11,6 +11,7 @@ import {
   getViewers,
   likeStory,
   removeStory,
+  replyStory,
   seeStory,
   unlikeStory,
 } from "../controllers/story.controller.js";
@@ -28,6 +29,7 @@ storyRoutes.delete("/:id", handle(removeStory));
 storyRoutes.put("/:id/view", handle(seeStory));
 storyRoutes.put("/:id/like", handle(likeStory));
 storyRoutes.delete("/:id/like", handle(unlikeStory));
+storyRoutes.post("/:id/reply", handle(replyStory, { idempotent: false }));
 storyRoutes.get("/:id/viewers", handle(getViewers));
 storyRoutes.get("/:id/elements/:elementId/answers", handle(getAnswers));
 storyRoutes.post(

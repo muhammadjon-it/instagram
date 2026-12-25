@@ -44,7 +44,8 @@ export function createMediaPipeline({
           : undefined,
       });
       // Файли буридашуда ҳамеша нусха медиҳад, вагарна қисми пинҳонкарда дастрас мемонад (ADR-0032).
-      const useCopy = copy.cropped || copy.byteSize < Number(media.byteSize);
+      const useCopy =
+        copy.cropped || copy.required || copy.byteSize < Number(media.byteSize);
       if (useCopy) displayKey = await storage.commit(output);
       await db.$transaction(async (tx) => {
         await lockPosts(tx, mediaId);

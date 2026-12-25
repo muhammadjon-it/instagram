@@ -1,4 +1,5 @@
 import test, { after, before, beforeEach } from "node:test";
+import { pairKey } from "../../src/services/pairKey.js";
 import assert from "node:assert/strict";
 import {
   enableTotp,
@@ -86,6 +87,7 @@ async function world() {
   });
   const chat = await s.db.conversation.create({
     data: {
+      pairKey: pairKey(ali.id, vali.id),
       participants: { create: [{ accountId: ali.id }, { accountId: vali.id }] },
     },
   });

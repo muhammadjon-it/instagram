@@ -152,6 +152,8 @@ export async function optimizeMedia({ input, output, mimeType, crop }) {
     throw new Error("OPTIMIZED_MEDIA_MISMATCH");
   return {
     cropped: Boolean(cut),
+    // Safari овози WebM ва OGG-ро намехонад, пас нусхаи M4A ҳамеша лозим аст.
+    required: ["audio/webm", "audio/ogg"].includes(mimeType),
     mimeType: isVideo ? "video/mp4" : "audio/mp4",
     byteSize: (await stat(output)).size,
     durationMs: after.durationMs,

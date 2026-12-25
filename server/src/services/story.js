@@ -166,6 +166,12 @@ export function createStoryService(db) {
           },
         });
         if (story.state === "PUBLISHED") await notifyStory(tx, story);
+        // Илова ба Story як мубодила аст (R-043).
+        if (from.postId)
+          await tx.post.update({
+            where: { id: from.postId },
+            data: { shareCount: { increment: 1 } },
+          });
         return one(tx, authorId, story.id);
       });
     },

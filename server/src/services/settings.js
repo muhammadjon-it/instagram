@@ -26,14 +26,16 @@ const RULES = {
     Array.isArray(value) &&
     new Set(value).size === value.length &&
     value.every((kind) => NOTIFICATION_KINDS.includes(kind)),
+  activeStatus: (value) => typeof value === "boolean",
 };
 
-const toSettings = ({ theme, language, timeZone, mutedNotifications }) => ({
+const toSettings = ({
   theme,
   language,
   timeZone,
   mutedNotifications,
-});
+  activeStatus,
+}) => ({ theme, language, timeZone, mutedNotifications, activeStatus });
 
 export function createSettingsService(db) {
   return {

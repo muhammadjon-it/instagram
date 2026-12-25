@@ -301,7 +301,7 @@ test("[001-AC1] [001-AC6] data survives a restart and unfinished processing resu
   await stuck.close({ keep: true });
   const friend = await makeAccount(s.db, "media_friend");
   await s.call(friend.id, "POST", "/api/follows", { followingId: ali.id });
-  const chat = await s.services.conversations.create([ali.id, friend.id]);
+  const chat = await s.services.conversations.open(ali.id, friend.id);
   await s.call(friend.id, "POST", "/api/messages", {
     conversationId: chat.id,
     clientMessageId: "r1",

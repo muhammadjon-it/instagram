@@ -13,6 +13,7 @@ const table = [
   ["sticker", "image/webp", 5_000_000],
   ["message-image", "image/jpeg", 20_000_000],
   ["message-video", "video/mp4", 500_000_000, 600_000],
+  ["message-voice", "audio/webm", 20_000_000, 60_000],
 ];
 
 test("[001-AC4] every kind accepts its limit and rejects one step more", () => {

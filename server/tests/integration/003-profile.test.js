@@ -327,7 +327,7 @@ test("[003-AC12] block ends both follows and hides both sides", async () => {
   await follow(vali, ali);
   await follow(vali, sami);
   await follow(sami, ali);
-  const chat = await s.services.conversations.create([ali.id, vali.id]);
+  const chat = await s.services.conversations.open(ali.id, vali.id);
   assert.equal((await restrict(ali, vali, { blocked: true })).status, 200);
   assert.equal(
     await s.db.follow.count({
