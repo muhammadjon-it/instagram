@@ -47,6 +47,7 @@
 - **Боркунии саҳифаҳо:** `loading.tsx` дар ҳар саҳифа ва хати боло (`e2e/loading.spec.js`, `specs/app-shell.md`). Ба Ваҳоб гуфтан: саҳифаҳои нави ӯ (Explore, огоҳиҳо, ҳештег) Skeleton-и худро ба `loading.tsx` гузоранд; Home акнун дар `app/(app)/(home)/` аст.
 - **Маълумоти санҷишӣ:** `npm run seed` 25 аккаунт бо пост, Reels, Stories, шарҳ, чат ва огоҳинома меорад, `npm run seed:clear` танҳо онро мебардорад (`README.md`, `prisma/mock/`). Нест: нишони тасдиқ, чати нахонда, матн ва муқоваи Reel, чунки дар база майдон надоранд. Ба Ваҳоб гуфтан: `package.json` ду фармони нав дорад.
 - **Профил мисли Instagram:** `/accounts/edit` ба ҷои равзана, менюи танзимот, `/archive/stories`, Highlight дар ду қадам, хати боркунӣ `#0095f6`, скролбари умумӣ. Тест: `e2e/profile-page.spec.js`. «Пол» нест, дар база майдон надорад. **Ба Ваҳоб гуфтан:** `features/profile/{ProfileHeader,EditProfile,AvatarMenu,ShareDialog}.tsx` (`EditProfileDialog` ва `PrivacyDialog` нест шуданд), `features/settings/{SettingsShell,MoreItems,sections}`, `shared/ui/{Avatar,dialog,menu,NavProgress}.tsx`, `globals.css`.
+- **ТЗ 1.5** (CR-002 – CR-005): 141 функсияи нав, R-142–R-282, нишонаи [v2], дар вазифаҳои 018–041, танҳо баъди MVP. Ҷуфт — Муҳаммадҷон, тоқ — Ваҳоб. Тақсимоти 018–031-ро ҳарду қабул карданд (аз гуфти Муҳаммадҷон), 032–041 тасдиқ мехоҳад. Саволҳои кушода дар `tz/changes/CR-002.md` – `CR-005.md`.
 - **Мавқуф:** Swagger.
 
 ## Ваҳоб · branch `vahob`
