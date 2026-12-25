@@ -89,6 +89,8 @@ test("[004-AC4] [004-AC5] [004-AC7] [004-AC12] finger order, mouse crop, double 
   expect(posts[0].media).toHaveLength(2);
   // Файли дуюм (a.jpg) интихоб буд: танҳо он ба канори чап кашида шуд.
   expect(posts[0].media.map((m) => m.cropX)).toEqual([0.5, 0]);
+  // Дархости дар роҳмонда набояд ба тести навбатӣ гузарад.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("[004-AC23] [004-AC25] swipe changes the slide, the language changes the time", async ({

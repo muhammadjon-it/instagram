@@ -152,7 +152,7 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
     name: "Notifications",
   });
   await button.click();
-  await expect(panel(page)).toContainText("Not ready yet");
+  await expect(panel(page).getByRole("group")).toContainText("Requests");
   await expect(page).toHaveURL("/reels");
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
@@ -170,7 +170,7 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
     .getByRole("link", { name: "Notifications" })
     .click();
   await expect(page).toHaveURL("/notifications");
-  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("banner").getByRole("link").first().click();
   await expect(page).toHaveURL("/");
 });
 
@@ -195,7 +195,7 @@ test("[002-AC34] unfinished sections say so and lead back", async ({
   page,
 }) => {
   await open(page, 1300);
-  for (const path of ["/explore", "/reels", "/direct"]) {
+  for (const path of ["/reels", "/direct"]) {
     await page.goto(path);
     await expect(page.getByText("Not ready yet")).toBeVisible();
     await page.getByRole("link", { name: "Back" }).click();

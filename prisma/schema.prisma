@@ -36,6 +36,24 @@ enum ReportReason {
   OTHER
 }
 
+enum NotificationKind {
+  LIKE
+  COMMENT
+  REPLY
+  COMMENT_LIKE
+  MENTION
+  REPOST
+  FOLLOW
+  FOLLOW_REQUEST
+  FOLLOW_ACCEPTED
+}
+
+enum SearchKind {
+  ACCOUNT
+  POST
+  TAG
+}
+
 enum PublicationState {
   PROCESSING
   PUBLISHED
@@ -89,6 +107,9 @@ model Account {
   backupCodes        BackupCode[]
   tickets            AuthTicket[]
   problemReports     ProblemReport[]
+  notifications      Notification[]            @relation("notificationRecipient")
+  causedBy           Notification[]            @relation("notificationActor")
+  searchHistory      SearchHistory[]
 
   @@index([state, deleteAt])
 }
@@ -106,8 +127,9 @@ model Profile {
   theme              String   @default("LIGHT")
   // Номи IANA, масалан Asia/Dushanbe. Холӣ: минтақаи браузер
   timeZone           String?
-  // Ин ду дар экран бо 009 ва 007 мебароянд
+  // Дар экран бо 009 мебарояд
   activeStatus       Boolean  @default(true)
+  // Навъҳои NotificationKind, ки корбар хомӯш кардааст (005-AC32)
   mutedNotifications String[] @default([])
 }
 
@@ -200,6 +222,9 @@ model Post {
   saves       Save[]
   reposts     Repost[]
   hiddenFor   HiddenPost[]
+  tags        PostTag[]
+
+  notifications Notification[]
 
   @@index([authorId, createdAt])
   @@index([authorId, publishedAt, id])
@@ -231,6 +256,8 @@ model Comment {
   parent    Comment?      @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[]     @relation("replies")
   likes     CommentLike[]
+
+  notifications Notification[]
 
   @@index([postId, createdAt, id])
   @@index([parentId, createdAt, id])
@@ -322,6 +349,54 @@ model Report {
   reporter   Account      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([reporterId, kind, targetId])
+}
+
+// targetKey: пост, шарҳ ё холӣ (обуна). Калиди ягона такрорро манъ мекунад.
+// active false: амал бекор шудааст, вале сатр мемонад, то такрори он огоҳиномаи нав нашавад (007, D2)
+model Notification {
+  id          String           @id @default(cuid())
+  recipientId String
+  actorId     String
+  kind        NotificationKind
+  targetKey   String           @default("")
+  postId      String?
+  commentId   String?
+  active      Boolean          @default(true)
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+  recipient   Account          @relation("notificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor       Account          @relation("notificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment     Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientId, actorId, kind, targetKey])
+  @@index([recipientId, createdAt, id])
+  @@index([actorId])
+  @@index([postId])
+  @@index([commentId])
+}
+
+// Ҳештегҳои тавсиф бо ҳарфи хурд, бе #
+model PostTag {
+  postId String
+  tag    String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tag])
+  @@index([tag])
+}
+
+// Натиҷаҳои кушодашуда, на матни ҷустуҷӯ. targetKey: ID ё ҳештег. createdAt: истифодаи охирин
+model SearchHistory {
+  id        String     @id @default(cuid())
+  accountId String
+  kind      SearchKind
+  targetKey String
+  createdAt DateTime   @default(now())
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, kind, targetKey])
+  @@index([accountId, createdAt])
 }
 
 model Story {

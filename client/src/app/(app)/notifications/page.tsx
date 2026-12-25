@@ -1,5 +1,5 @@
-import { NotReady } from "@/shared/ui/NotReady";
+import { NotificationsPage } from "@/features/notifications/NotificationsPage";
 
-export default function NotificationsPage() {
-  return <NotReady backTo="/" />;
+export default function Page() {
+  return <NotificationsPage />;
 }

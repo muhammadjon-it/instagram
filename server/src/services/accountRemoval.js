@@ -48,6 +48,12 @@ export function createAccountRemoval({
       await tx.restriction.deleteMany({
         where: { OR: [{ ownerId: id }, { targetId: id }] },
       });
+      await tx.notification.deleteMany({
+        where: { OR: [{ recipientId: id }, { actorId: id }] },
+      });
+      await tx.searchHistory.deleteMany({
+        where: { OR: [{ accountId }, { kind: "ACCOUNT", targetKey: id }] },
+      });
       for (const model of [
         "session",
         "authTicket",

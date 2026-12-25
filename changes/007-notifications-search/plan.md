@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "007"
 spec: changes/007-notifications-search/spec.md
 created: 2026-12-24
@@ -37,17 +37,17 @@ created: 2026-12-24
 
 ## Tasks
 
-- [ ] T1 — Ҷадвалҳо, `search_key` ва пур кардани `PostTag` · AC: 007-AC3, 007-AC23, 007-AC26 · files: prisma/, server/tests/integration/007-schema.test.js
-- [ ] T2 — Сохтани огоҳинома дар лайк, шарҳ, бознашр, обуна ва тавсиф · AC: 007-AC1–AC5, 007-AC14 · files: server/src/services/{notification,mentions,like,comment,repost,follow,post}.js, server/tests/integration/007-create.test.js
-- [ ] T3 — Рӯйхат, филтр, хондан, шумора, дастрасӣ · AC: 007-AC6–AC9, 007-AC11–AC13 · files: server/src/{routes,controllers}/notification.*, server/src/controllers/auth.controller.js, server/tests/integration/007-list.test.js
-- [ ] T4 — Навъҳои огоҳинома дар Settings (005-T19) · AC: 007-AC15, 005-AC32 · files: server/src/services/settings.js, client/src/features/settings/, server/tests/integration/005-notifications.test.js, e2e/005-settings.spec.js
-- [ ] T5 — Ҷустуҷӯи ҳисобҳо: мувофиқат, тартиб, дастрасӣ · AC: 007-AC21–AC23, 007-AC27 · files: server/src/services/search.js, server/src/{routes,controllers}/search.*, server/tests/integration/007-accounts.test.js
-- [ ] T6 — Постҳо, ҳештегҳо, Top ва саҳифаи ҳештег · AC: 007-AC19, 007-AC26, 007-AC27 · files: server/src/services/{search,tags,post}.js, server/tests/integration/007-posts-tags.test.js
-- [ ] T7 — Таърихи шахсӣ · AC: 007-AC24, 007-AC25, 007-AC28 · files: server/src/services/searchHistory.js, server/tests/integration/007-history.test.js
-- [ ] T8 — Экрани огоҳиномаҳо: панел, саҳифа, Requests, шумора · AC: 007-AC6–AC12, 007-AC16 · files: client/src/features/notifications/, client/src/features/shell/NotificationsPanel.tsx, client/src/app/(app)/notifications/, e2e/007-notifications.spec.js
-- [ ] T9 — Экрани ҷустуҷӯ ва таърих · AC: 007-AC17–AC25, 007-AC29 · files: client/src/features/search/, client/src/app/(app)/explore/, e2e/007-search.spec.js
-- [ ] T10 — Саҳифаи ҳештег · AC: 007-AC26 · files: client/src/app/(app)/tags/, e2e/007-tags.spec.js
-- [ ] T11 — Телефон, забонҳо, намуди торик, клавиатура, роҳи Мадина ва Алӣ, specs ва evidence · AC: 007-AC30 · files: e2e/007-layout.spec.js, e2e/007-path.spec.js, specs/, changes/007-notifications-search/evidence.md
+- [x] T1 — Ҷадвалҳо, `search_key` ва пур кардани `PostTag` · AC: 007-AC3, 007-AC23, 007-AC26 · files: prisma/, server/tests/integration/007-schema.test.js
+- [x] T2 — Сохтани огоҳинома дар лайк, шарҳ, бознашр, обуна ва тавсиф · AC: 007-AC1–AC5, 007-AC14 · files: server/src/services/{notification,mentions,like,comment,repost,follow,post}.js, server/tests/integration/007-create.test.js
+- [x] T3 — Рӯйхат, филтр, хондан, шумора, дастрасӣ · AC: 007-AC6–AC9, 007-AC11–AC13 · files: server/src/{routes,controllers}/notification.*, server/src/controllers/auth.controller.js, server/tests/integration/007-list.test.js
+- [x] T4 — Навъҳои огоҳинома дар Settings (005-T19) · AC: 007-AC15, 005-AC32 · files: server/src/services/settings.js, client/src/features/settings/, server/tests/integration/005-notifications.test.js, e2e/005-settings.spec.js
+- [x] T5 — Ҷустуҷӯи ҳисобҳо: мувофиқат, тартиб, дастрасӣ · AC: 007-AC21–AC23, 007-AC27 · files: server/src/services/search.js, server/src/{routes,controllers}/search.*, server/tests/integration/007-accounts.test.js
+- [x] T6 — Постҳо, ҳештегҳо, Top ва саҳифаи ҳештег · AC: 007-AC19, 007-AC26, 007-AC27 · files: server/src/services/{search,tags,post}.js, server/tests/integration/007-posts-tags.test.js
+- [x] T7 — Таърихи шахсӣ · AC: 007-AC24, 007-AC25, 007-AC28 · files: server/src/services/searchHistory.js, server/tests/integration/007-history.test.js
+- [x] T8 — Экрани огоҳиномаҳо: панел, саҳифа, Requests, шумора · AC: 007-AC6–AC12, 007-AC16 · files: client/src/features/notifications/, client/src/features/shell/NotificationsPanel.tsx, client/src/app/(app)/notifications/, e2e/007-notifications.spec.js
+- [x] T9 — Экрани ҷустуҷӯ ва таърих · AC: 007-AC17–AC25, 007-AC29 · files: client/src/features/search/, client/src/app/(app)/explore/, e2e/007-search.spec.js
+- [x] T10 — Саҳифаи ҳештег · AC: 007-AC26 · files: client/src/app/(app)/tags/, e2e/007-tags.spec.js
+- [x] T11 — Телефон, забонҳо, намуди торик, клавиатура, роҳи Мадина ва Алӣ, specs ва evidence · AC: 007-AC30 · files: e2e/007-layout.spec.js, e2e/007-path.spec.js, specs/, changes/007-notifications-search/evidence.md
 - [ ] T12 — Reels баъди 010, Places ва Audio баъди 017 · AC: 007-AC20
 
 ## Coverage
@@ -71,4 +71,5 @@ created: 2026-12-24
 
 ## Log
 
-- 2026-12-24 — навишта шуд, тасдиқи Ваҳобро интизор аст.
+- 2026-12-24 — навишта шуд. Ваҳоб онро тасдиқ кард, Муҳаммадҷон ба тағйири файлҳояш розӣ аст (аз суханони Ваҳоб).
+- 2026-12-24 — T1–T11 тайёр. Тестҳои сервер дар ду файл ҷамъ шуданд: `007-notifications.test.js` ва `007-search.test.js`, тести ҳештег дар `e2e/007-search.spec.js`. Барои интихоби «қабул» ва «рад» `RequestButtons.tsx` аз `PeopleDialog.tsx` ҷудо шуд. T12 баъди 010 ва 017.

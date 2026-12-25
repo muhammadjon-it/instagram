@@ -2,6 +2,7 @@ import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { readRequired } from "./caption.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
+import { notify, notifyComment, withdraw } from "./notify.js";
 import { lockOwn } from "./post.js";
 import { readPublication } from "./publication.js";
 import { isRestricted, notBlocked } from "./relations.js";
@@ -168,16 +169,21 @@ export function createCommentService(db) {
         // Ҷавоб ба ҷавоб низ зери шарҳи асосӣ меистад.
         parentId = comment.parentId ?? comment.id;
       }
-      const { id } = await db.comment.create({
-        data: {
-          postId: post.id,
-          authorId,
-          parentId,
-          body,
-          state: (await isRestricted(db, post.authorId, authorId))
-            ? "PENDING"
-            : "VISIBLE",
-        },
+      const { id } = await withTransaction(db, async (tx) => {
+        const comment = await tx.comment.create({
+          data: {
+            postId: post.id,
+            authorId,
+            parentId,
+            body,
+            state: (await isRestricted(tx, post.authorId, authorId))
+              ? "PENDING"
+              : "VISIBLE",
+          },
+        });
+        // Шарҳи дар интизорӣ то иҷозат ба ҳеҷ кас хабар намедиҳад (007-AC14).
+        if (comment.state === "VISIBLE") await notifyComment(tx, post, comment);
+        return comment;
       });
       return one(db, post, authorId, id);
     },
@@ -193,16 +199,34 @@ export function createCommentService(db) {
       return { id };
     },
     async like(id, accountId) {
-      const { post } = await openComment(db, id, accountId);
-      await db.commentLike.createMany({
-        data: [{ commentId: id, accountId }],
-        skipDuplicates: true,
+      const { post, comment } = await openComment(db, id, accountId);
+      await withTransaction(db, async (tx) => {
+        const { count } = await tx.commentLike.createMany({
+          data: [{ commentId: id, accountId }],
+          skipDuplicates: true,
+        });
+        if (count)
+          await notify(tx, comment.authorId, {
+            kind: "COMMENT_LIKE",
+            actorId: accountId,
+            postId: post.id,
+            commentId: id,
+          });
       });
       const { likeCount } = await one(db, post, accountId, id);
       return { id, liked: true, likeCount };
     },
     async unlike(id, accountId) {
-      await db.commentLike.deleteMany({ where: { commentId: id, accountId } });
+      await withTransaction(db, async (tx) => {
+        await tx.commentLike.deleteMany({
+          where: { commentId: id, accountId },
+        });
+        await withdraw(tx, {
+          kind: "COMMENT_LIKE",
+          actorId: accountId,
+          commentId: id,
+        });
+      });
       return { id, liked: false };
     },
     // { pinned } ё { approved: true }, танҳо муаллифи пост.
@@ -222,12 +246,14 @@ export function createCommentService(db) {
         await lockOwn(tx, viewerId, found.postId);
         if (!known) throw invalid("comment");
         const { post, comment } = await openComment(tx, id, viewerId);
-        if (field === "approved")
-          await tx.comment.update({
-            where: { id },
+        if (field === "approved") {
+          const { count } = await tx.comment.updateMany({
+            where: { id, state: "PENDING" },
             data: { state: "VISIBLE" },
           });
-        else if (value !== Boolean(comment.pinnedAt)) {
+          // Худи муаллиф иҷозат дод, пас ба ӯ хабар лозим нест.
+          if (count) await notifyComment(tx, post, comment, [viewerId]);
+        } else if (value !== Boolean(comment.pinnedAt)) {
           if (value) await checkPin(tx, comment, viewerId);
           await tx.comment.update({
             where: { id },

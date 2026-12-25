@@ -1,7 +1,9 @@
+import { withTransaction } from "../db/transaction.js";
 import { forbidden } from "../utils/errors.js";
 import { canViewAccount } from "./access.js";
 import { readText } from "./caption.js";
 import { afterCursor, toCursor } from "./cursor.js";
+import { notify, withdraw } from "./notify.js";
 import { withExtra, withExtras } from "./postExtras.js";
 import { postInclude, readPublication, toPostDto } from "./publication.js";
 import { notBlocked } from "./relations.js";
@@ -20,16 +22,26 @@ export function createRepostService(db) {
           : readText(input.note, "note", MAX_NOTE);
       const post = await readPublication(db, "post", postId, accountId);
       if (!post.canRepost) throw forbidden();
-      await db.repost.upsert({
-        where: { accountId_postId: { accountId, postId } },
-        create: { accountId, postId, note },
-        update: input.note === undefined ? {} : { note },
+      await withTransaction(db, async (tx) => {
+        await tx.repost.upsert({
+          where: { accountId_postId: { accountId, postId } },
+          create: { accountId, postId, note },
+          update: input.note === undefined ? {} : { note },
+        });
+        await notify(tx, post.authorId, {
+          kind: "REPOST",
+          actorId: accountId,
+          postId,
+        });
       });
       const { repostCount } = await withExtra(db, accountId, post);
       return { postId, reposted: true, repostCount };
     },
     async remove(postId, accountId) {
-      await db.repost.deleteMany({ where: { postId, accountId } });
+      await withTransaction(db, async (tx) => {
+        await tx.repost.deleteMany({ where: { postId, accountId } });
+        await withdraw(tx, { kind: "REPOST", actorId: accountId, postId });
+      });
       return { postId, reposted: false };
     },
     // Агар пост бойгонӣ ё муаллиф Private шавад, бознашр барои ҳама, ҳатто барои худи корбар, пинҳон мешавад.

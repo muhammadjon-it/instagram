@@ -1,4 +1,5 @@
 import { canViewAccount } from "./access.js";
+import { notifyCaption } from "./notify.js";
 import { withExtra } from "./postExtras.js";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
@@ -46,7 +47,7 @@ export async function lockPosts(tx, mediaId) {
 }
 
 export async function publishReady(tx, mediaId) {
-  await createPublicationService(tx, "post").transition(
+  const count = await createPublicationService(tx, "post").transition(
     {
       ...usesMedia("post", mediaId),
       AND: { media: { every: { state: "PUBLISHED" } } },
@@ -55,6 +56,11 @@ export async function publishReady(tx, mediaId) {
     "PUBLISHED",
     { publishedAt: new Date() },
   );
+  if (count)
+    await notifyCaption(
+      tx,
+      await tx.post.findFirstOrThrow({ where: usesMedia("post", mediaId) }),
+    );
   for (const model of ["story", "reel"])
     await createPublicationService(tx, model).transition(
       usesMedia(model, mediaId),

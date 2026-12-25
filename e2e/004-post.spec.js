@@ -52,7 +52,7 @@ test("[004-AC16] [004-AC23] [004-AC25] [004-AC26] [004-AC27] feed card, carousel
   await expect(button(page, "more")).toHaveCount(0);
   await shot(page, info, "004-post-1280");
   await page.getByRole("link", { name: "#душанбе" }).click();
-  await expect(page.getByText("Not ready yet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "#душанбе" })).toBeVisible();
   await page.goBack();
   await page.getByRole("link", { name: `@${author.username}` }).click();
   await expect(page).toHaveURL(`/${author.username}`);

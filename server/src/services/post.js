@@ -1,7 +1,9 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { readCaption } from "./caption.js";
+import { saveTags } from "./captionLinks.js";
 import { afterCursor, toCursor } from "./cursor.js";
+import { notifyCaption } from "./notify.js";
 import { withExtra, withExtras } from "./postExtras.js";
 import {
   createPublicationService,
@@ -87,6 +89,7 @@ export async function createPost(db, authorId, input) {
         aspect: chosen ?? ownAspect(media[0]),
       },
     });
+    await saveTags(tx, id, caption);
     // Файлҳо дар ҳамин транзаксия ба навбати коркард мегузаранд.
     for (const [position, { id: mediaId, ...crop }] of files.entries())
       await tx.media.update({
@@ -137,8 +140,14 @@ export async function editPost(db, authorId, id, input) {
   }
   if (!Object.keys(data).length) throw invalid("caption", "REQUIRED");
   return withTransaction(db, async (tx) => {
-    await lockOwn(tx, authorId, id);
-    await tx.post.update({ where: { id }, data });
+    const { state } = await lockOwn(tx, authorId, id);
+    const before = await tx.post.findUnique({ where: { id } });
+    const post = await tx.post.update({ where: { id }, data });
+    if ("caption" in data) {
+      await saveTags(tx, id, post.caption);
+      // Пости нотайёр баъди нашр хабар медиҳад (publication.js).
+      if (state === "PUBLISHED") await notifyCaption(tx, post, before.caption);
+    }
     return find(tx, id);
   });
 }

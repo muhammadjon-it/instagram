@@ -20,10 +20,17 @@ import { PostTile } from "./PostTile";
 export const PROFILE_GRID = "grid grid-cols-3 gap-0.5";
 
 // Постҳои профил. Дар компютер пост болои шабака кушода мешавад, дар телефон саҳифаи худро дорад.
-export function PostGrid({ items }: { items: ContentItem[] }) {
+export function PostGrid({
+  items,
+  onOpen,
+}: {
+  items: ContentItem[];
+  onOpen?: (id: string) => void;
+}) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = (id: string) => {
+    onOpen?.(id);
     if (matchMedia("(min-width: 48rem)").matches) return setOpenId(id);
     startProgress(`/p/${id}`);
     router.push(`/p/${id}`);

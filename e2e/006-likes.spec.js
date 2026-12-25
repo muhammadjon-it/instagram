@@ -115,6 +115,8 @@ test("[006-AC4] a failed like returns the old state and explains why", async ({
   await page.context().setOffline(false);
   await heart(card).click();
   await expect(button(card, "1 like")).toBeVisible();
+  // Лайки дар роҳмонда набояд ба тести навбатӣ гузарад.
+  await expect.poll(likes).toBe(1);
 });
 
 test("[006-AC5] [006-AC14] people who liked: Skeleton, Retry, link to the profile", async ({

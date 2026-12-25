@@ -15,6 +15,7 @@
 - Нашр ва лента (004): Create бо буриш ва тартиб, лентаи Following, саҳифаи пост, таҳрир, ҳазф, карусел, плеер. Тавсиф: `specs/posts.md`, `specs/feed.md`.
 - Амният ва танзимот (005): Settings, 2FA, барқарорсозии парол, More, чанд ҳисоб, намуди торик, архив, хомӯшкунӣ ва ҳазфи ҳисоб.
 - База локалӣ аст: `npm run db:local` дар ҳар компютер ҳамон ҷадвалҳо ва аккаунтҳои `ali`, `vali`, `madina`-ро месозад. Neon (Frankfurt) санҷида шуд ва то охири лоиҳа хомӯш аст.
+- Огоҳиномаҳо ва ҷустуҷӯ (007): панел ва саҳифаи Notifications, ҷустуҷӯ дар Explore бо се навишт, таърих, `/tags/[tag]`.
 
 Дар браузер: сабти ном ё вуруд бо `ali`, `vali`, `madina`, баъд Home бо меню. Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд. Бе `SMTP_URL` рамзи Email дар `var/outbox/` аст.
 
@@ -40,10 +41,14 @@
 ## Ваҳоб · branch `vahob`
 
 - **Вазифа:** 005 — T1–T17 тайёр: 2FA, барқарорсозии парол, Settings, More, чанд ҳисоб, архив, хомӯшкунӣ ва ҳазф. Тавсиф: `specs/settings.md`, `specs/account-security.md`, исбот: `changes/005-security-settings/evidence.md`.
-- **Мондааст дар 005:** T18 (006 тайёр шуд, ҳоло мумкин аст), T19 (бо 007), T20 (бо 009).
-- **007** (`changes/007-notifications-search/`): spec ва нақша навишта шуданд, `draft`, тасдиқи Ваҳобро интизоранд. Код сар нашудааст.
-- **006 аз `muhammadjon` ҳамроҳ шуд** (`1de5831`): 295 тести сервер гузашт. Дар Chrome як тест ду бор афтод: `e2e/006-likes.spec.js:120` `[006-AC5]`, сабабаш ҳанӯз ёфт нашудааст.
-- **Қадами баъдӣ:** `TOTP_KEY`-ро ба `.env` гузоштан (`docs/database-setup.md`), QR-ро бо телефон санҷидан, баъд баррасии 005 ва Pull Request ба `main`. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **Мондааст дар 005:** T18 (006 тайёр шуд, ҳоло мумкин аст) ва T20 (бо 009). T19 бо 007 тайёр шуд.
+- **007 тайёр** (T1–T11): огоҳиномаҳо, ҷустуҷӯ, таърих, саҳифаи ҳештег, навъҳо дар Settings. Тавсиф: `specs/notifications.md`, `specs/search.md`, исбот: `changes/007-notifications-search/evidence.md`. T12 (Reels, ҷой, аудио) баъди 010 ва 017.
+- **`[006-AC5]`** (`e2e/006-likes.spec.js:120`) як вақт ду бор афтод, баъд 9 бор гузашт. Сабабаш ёфт нашудааст.
+- **Қадами баъдӣ:** `TOTP_KEY`-ро ба `.env` гузоштан (`docs/database-setup.md`), QR-ро бо телефон санҷидан, баъд баррасии 005 ва 007 ва Pull Request ба `main`. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **Ба Муҳаммадҷон гуфтан (007):**
+  - migration-и нав `20261225010000_notifications_search`: баъди merge `npm run db:local`.
+  - Дар файлҳои ӯ иваз шуд: сервер `services/{like,repost,comment,post,publication}.js`, `auth.controller.js`; client `features/shell/{AppShell,NotificationsPanel}.tsx`, `interactions/ProfileGrid.tsx` (`onOpen`), `app/(app)/{explore,tags}/`; тестҳо `e2e/{posts,002-shell.spec,004-post.spec}.js`.
+  - Барои 008 ва 010: огоҳиномаи нав бо `services/notify.js` ва рӯйхати навъҳо, тартибаш дар `specs/notifications.md`. Барои 012: ҷойи шабакаи Explore дар `features/search/SearchPage.tsx`.
 - **Ба Муҳаммадҷон гуфтан (005):**
   - migration-и нав `20261224171321_security_settings`: баъди merge `npm run db:local`.
   - Ҳар рӯйхати нави одамон ё мавод `visibleAccount`-ро аз `server/src/services/accountState.js` истифода барад, вагарна ҳисоби хомӯш он ҷо мебарояд.
