@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import { DoubleTapLike } from "@/features/interactions/DoubleTapLike";
 import { PostActions } from "@/features/interactions/PostActions";
+import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
-import { Avatar } from "@/shared/ui/Avatar";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { Post } from "./api";
 import { Caption } from "./Caption";
@@ -27,7 +27,7 @@ export function PostCard({
   const t = useT();
   const { locale } = useLocale();
   const { timeZone } = useMe();
-  const { username, avatarMediaId } = post.author;
+  const { username } = post.author;
   const date = new Date(post.publishedAt ?? post.createdAt);
   return (
     <article
@@ -36,13 +36,7 @@ export function PostCard({
       className="border-b border-line pb-4"
     >
       <div className="flex items-center gap-3 px-4 py-2 md:px-1">
-        <SafeLink href={`/${username}`} tabIndex={-1} aria-hidden="true">
-          <Avatar
-            name={username}
-            mediaId={avatarMediaId}
-            className="size-8 text-sm"
-          />
-        </SafeLink>
+        <AuthorAvatar author={post.author} />
         <p className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-sm">
           <SafeLink href={`/${username}`} className="truncate font-semibold">
             {username}

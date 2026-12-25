@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { CloseFriends } from "@/features/stories/CloseFriends";
 import { AccountSection } from "./AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
 import { DataSection } from "./DataSection";
@@ -17,6 +18,7 @@ const screens: Record<SectionId, ComponentType> = {
   "two-factor": TwoFactorSection,
   sessions: DevicesSection,
   privacy: PrivacySection,
+  "close-friends": CloseFriends,
   notifications: NotificationsSection,
   language: LanguageSection,
   appearance: AppearanceSection,

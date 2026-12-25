@@ -6,6 +6,7 @@ import {
   Lock,
   MonitorSmartphone,
   ShieldCheck,
+  Star,
   SunMoon,
   UserRoundX,
 } from "lucide-react";
@@ -17,6 +18,7 @@ export const sections = [
   { id: "two-factor", icon: ShieldCheck },
   { id: "sessions", icon: MonitorSmartphone },
   { id: "privacy", icon: Lock },
+  { id: "close-friends", icon: Star },
   { id: "notifications", icon: Bell },
   { id: "language", icon: Globe },
   { id: "appearance", icon: SunMoon },

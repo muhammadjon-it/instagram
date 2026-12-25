@@ -2,6 +2,7 @@
 
 import { useMe } from "@/features/auth/session";
 import { openCreate } from "@/features/posts/create/createStore";
+import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { SafeLink } from "@/shared/ui/SafeLink";
@@ -42,9 +43,14 @@ export function CreateMenu({ compact }: { compact?: boolean }) {
       >
         {createKinds.map((kind) => {
           const Icon = icons[kind];
-          if (kind === "post")
+          if (kind === "post" || kind === "story")
             return (
-              <MenuItem key={kind} onSelect={() => openCreate(id)}>
+              <MenuItem
+                key={kind}
+                onSelect={() =>
+                  kind === "post" ? openCreate(id) : openComposer()
+                }
+              >
                 <Icon />
                 {t.shell[kind]}
               </MenuItem>

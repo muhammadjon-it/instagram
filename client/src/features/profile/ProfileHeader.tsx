@@ -10,8 +10,9 @@ import {
   Settings,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { RingAvatar, useRingLabel } from "@/features/stories/StoryRing";
+import { openViewer } from "@/features/stories/viewerStore";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
-import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
@@ -219,14 +220,30 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
 
 function ProfilePhoto({ profile }: { profile: Profile }) {
   const t = useT();
+  const label = useRingLabel();
+  const { id, username, isOwner, ring = null } = profile;
   const photo = (
-    <Avatar
-      name={profile.username}
+    <RingAvatar
+      name={username}
       mediaId={profile.avatarMediaId}
+      ring={ring}
       className="size-19.25 text-3xl md:size-37.5 md:text-6xl"
+      width="p-0.5 md:p-1"
     />
   );
-  if (!profile.isOwner) return photo;
+  // Бо ҳалқа акс Story-ро мекушояд. Худи акс дар «Таҳрири профил» низ иваз мешавад.
+  if (ring)
+    return (
+      <button
+        type="button"
+        aria-label={label(username, ring, isOwner)}
+        className="shrink-0 rounded-full"
+        onClick={() => openViewer({ kind: "account", id })}
+      >
+        {photo}
+      </button>
+    );
+  if (!isOwner) return photo;
   return (
     <AvatarMenu profile={profile}>
       {(pending) => (

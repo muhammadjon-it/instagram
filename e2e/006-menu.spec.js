@@ -48,6 +48,7 @@ test("[006-AC30] menu of another person's post in the feed and on its page", asy
     "Mute this account's posts",
     "Hide",
     "Go to post",
+    "Add to story",
     "Share",
     "Copy link",
     "About this account",
@@ -206,6 +207,7 @@ test("[006-AC36] [006-AC39] own menu: items, hide and show the like count", asyn
   await expect(page.getByRole("menuitem")).toHaveText([
     "Delete",
     "Edit",
+    "Add to story",
     "Share",
     "Copy link",
     "Pin to profile",

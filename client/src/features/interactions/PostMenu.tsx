@@ -10,6 +10,7 @@ import {
   useProfile,
   useRestrict,
 } from "@/features/profile/useProfile";
+import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import {
@@ -39,13 +40,16 @@ export function PostMenu({ post, inFeed = false }: Props) {
   const follow = useFollow();
   const restrict = useRestrict();
   const hide = useHidePost(post.id);
-  const link = useCopyLink(post.id);
+  const link = useCopyLink(`/p/${post.id}`);
   const close = () => setDialog(null);
   const { authorId } = post;
   // Хаторо худи дархост нишон медиҳад, обуна ва постҳо мемонанд.
   const unfollow = () =>
     follow.mutateAsync({ id: authorId, follow: false }).then(
-      () => dropAuthor(client, authorId),
+      () => {
+        dropAuthor(client, authorId);
+        client.invalidateQueries({ queryKey: ["stories", "bar"] });
+      },
       () => {},
     );
   const mute = (mutedPosts: boolean) =>
@@ -88,6 +92,9 @@ export function PostMenu({ post, inFeed = false }: Props) {
             {t.interactions.hide}
           </MenuItem>
           {inFeed && <GoToPost id={post.id} />}
+          <MenuItem onSelect={() => openComposer(post)}>
+            {t.stories.addToStory}
+          </MenuItem>
           <MenuItem onSelect={() => setDialog("share")}>
             {t.posts.share}
           </MenuItem>

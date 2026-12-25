@@ -68,7 +68,7 @@ export function resetCreate() {
 export async function addFiles(files: File[]) {
   if (!files.length) return;
   set({ reading: true, problems: [], tooMany: false });
-  const results = await Promise.all(files.map(readFile));
+  const results = await Promise.all(files.map((file) => readFile(file)));
   const problems = results.filter((r): r is FileProblem => "code" in r);
   const good = results.filter((r): r is FileInfo => !("code" in r));
   const { items, open } = get();

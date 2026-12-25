@@ -21,6 +21,10 @@ export default {
         title: "Махфият",
         hint: "Ҳисоби пӯшида ва ҳисобҳои басташуда",
       },
+      "close-friends": {
+        title: "Дӯстони наздик",
+        hint: "Кӣ Stories-и махсусро мебинад",
+      },
       notifications: {
         title: "Огоҳиномаҳо",
         hint: "Кадом огоҳиномаҳо меоянд",
@@ -54,6 +58,8 @@ export default {
       FOLLOW: "Обуначии нав",
       FOLLOW_REQUEST: "Дархости обуна",
       FOLLOW_ACCEPTED: "Қабули дархости шумо",
+      STORY_LIKE: "Лайки Story",
+      STORY_MENTION: "Қайди шумо дар Story",
     },
     currentPassword: "Пароли ҷорӣ",
     logoutAll: "Баромадан аз ҳамаи дастгоҳҳо",
@@ -175,6 +181,10 @@ export default {
         title: "Конфиденциальность",
         hint: "Закрытый аккаунт и заблокированные",
       },
+      "close-friends": {
+        title: "Близкие друзья",
+        hint: "Кто видит особые истории",
+      },
       notifications: {
         title: "Уведомления",
         hint: "Какие уведомления приходят",
@@ -208,6 +218,8 @@ export default {
       FOLLOW: "Новые подписчики",
       FOLLOW_REQUEST: "Запросы на подписку",
       FOLLOW_ACCEPTED: "Принятые запросы",
+      STORY_LIKE: "Отметки «Нравится» историй",
+      STORY_MENTION: "Отметки вас в историях",
     },
     currentPassword: "Текущий пароль",
     logoutAll: "Выйти на всех устройствах",
@@ -329,6 +341,10 @@ export default {
         title: "Privacy",
         hint: "Private account and blocked accounts",
       },
+      "close-friends": {
+        title: "Close Friends",
+        hint: "Who sees your special stories",
+      },
       notifications: {
         title: "Notifications",
         hint: "Which notifications you get",
@@ -362,6 +378,8 @@ export default {
       FOLLOW: "New followers",
       FOLLOW_REQUEST: "Follow requests",
       FOLLOW_ACCEPTED: "Accepted requests",
+      STORY_LIKE: "Story likes",
+      STORY_MENTION: "Mentions of you in stories",
     },
     currentPassword: "Current password",
     logoutAll: "Log out of all devices",

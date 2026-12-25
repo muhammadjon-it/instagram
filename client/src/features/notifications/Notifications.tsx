@@ -167,7 +167,8 @@ function Row({
   const { locale } = useLocale();
   const { timeZone } = useMe();
   const read = useRead();
-  const { id, kind, actor, post } = row;
+  const { id, kind, actor, post, story } = row;
+  const media = post?.media ?? story?.media;
   const date = new Date(row.createdAt);
   const open = () => {
     if (!row.read) read.mutate(id);
@@ -187,7 +188,7 @@ function Row({
           {formatAgo(date, locale, undefined, timeZone)}
         </time>
       </span>
-      {post?.media && <Preview media={post.media} />}
+      {media && <Preview media={media} />}
       {!row.read && (
         <span
           role="img"
@@ -213,9 +214,11 @@ function Row({
       {row.available ? (
         <SafeLink
           href={
-            PROFILE_KINDS.includes(kind) || !post
-              ? `/${actor.username}`
-              : `/p/${post.id}`
+            story
+              ? `/stories/${story.username}/${story.id}`
+              : PROFILE_KINDS.includes(kind) || !post
+                ? `/${actor.username}`
+                : `/p/${post.id}`
           }
           className={style}
           onClick={open}

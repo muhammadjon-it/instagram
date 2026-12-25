@@ -8,11 +8,11 @@ import { Input } from "@/shared/ui/input";
 import { showToast } from "@/shared/ui/toast";
 
 // Буфер танҳо дар localhost ва HTTPS ҳаст. Агар браузер иҷозат надиҳад, пайванд барои нусхаи дастӣ меояд.
-export function useCopyLink(postId: string) {
+export function useCopyLink(path: string) {
   const t = useT();
   const [link, setLink] = useState<string | null>(null);
   async function copy() {
-    const url = `${location.origin}/p/${postId}`;
+    const url = location.origin + path;
     try {
       await navigator.clipboard.writeText(url);
       showToast(t.interactions.copied);

@@ -7,6 +7,8 @@ import { useMe, useUnread } from "@/features/auth/session";
 import { useUnreadUpdates } from "@/features/notifications/useNotifications";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
+import { Composer } from "@/features/stories/Composer";
+import { StoryViewer } from "@/features/stories/StoryViewer";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Logo } from "@/shared/ui/Logo";
@@ -53,6 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <BottomMenu />
       <NotificationsPanel />
       <CreateDialog />
+      <Composer />
+      <StoryViewer />
     </>
   );
 }

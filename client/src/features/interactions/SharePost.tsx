@@ -16,7 +16,7 @@ export function ShareDialog({
   onClose: () => void;
 }) {
   const t = useT();
-  const link = useCopyLink(postId);
+  const link = useCopyLink(`/p/${postId}`);
   const url = `${location.origin}/p/${postId}`;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

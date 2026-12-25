@@ -28,7 +28,9 @@ export function Toaster() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-center gap-2"
+      // Бе ин Radix ҳангоми кушода будани равзана онро аз экранхон пинҳон мекунад.
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex flex-col items-center gap-2"
     >
       {toasts.map(({ id, text, kind }) => (
         <p

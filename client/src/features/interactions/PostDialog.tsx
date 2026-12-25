@@ -8,6 +8,7 @@ import { Caption } from "@/features/posts/Caption";
 import { Carousel } from "@/features/posts/Carousel";
 import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
 import { LoadError } from "@/features/profile/LoadError";
+import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
@@ -160,13 +161,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
       </div>
       <div ref={panel} className="flex w-(--panel) min-w-0 shrink-0 flex-col">
         <div className="flex h-15 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4">
-          <SafeLink href={`/${username}`} tabIndex={-1} aria-hidden="true">
-            <Avatar
-              name={username}
-              mediaId={avatarMediaId}
-              className="size-8 text-sm"
-            />
-          </SafeLink>
+          <AuthorAvatar author={post.author} />
           <SafeLink
             href={`/${username}`}
             onNavigate={onClose}

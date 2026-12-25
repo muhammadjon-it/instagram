@@ -27,6 +27,8 @@ export default {
       FOLLOW: "ба шумо обуна шуд",
       FOLLOW_REQUEST: "дархости обуна фиристод",
       FOLLOW_ACCEPTED: "дархости шуморо қабул кард",
+      STORY_LIKE: "Story-и шуморо писандид",
+      STORY_MENTION: "шуморо дар Story қайд кард",
     },
   },
   ru: {
@@ -57,6 +59,8 @@ export default {
       FOLLOW: "теперь подписан(а) на вас",
       FOLLOW_REQUEST: "хочет подписаться на вас",
       FOLLOW_ACCEPTED: "принимает ваш запрос",
+      STORY_LIKE: "нравится ваша история",
+      STORY_MENTION: "отмечает вас в истории",
     },
   },
   en: {
@@ -87,6 +91,8 @@ export default {
       FOLLOW: "started following you",
       FOLLOW_REQUEST: "requested to follow you",
       FOLLOW_ACCEPTED: "accepted your follow request",
+      STORY_LIKE: "liked your story",
+      STORY_MENTION: "mentioned you in a story",
     },
   },
 };

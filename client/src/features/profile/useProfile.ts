@@ -10,6 +10,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { SESSION_KEY } from "@/features/auth/session";
+import type { Ring } from "@/features/stories/api";
 import { api, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -30,6 +31,7 @@ export type Profile = {
   displayName: string | null;
   bio: string | null;
   avatarMediaId: string | null;
+  ring?: Ring; // ҳалқаи Story
   links: string[];
   isOwner: boolean;
   canView: boolean;

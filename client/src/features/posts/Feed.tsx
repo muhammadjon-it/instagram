@@ -8,6 +8,7 @@ import { HiddenNote } from "@/features/interactions/HiddenNote";
 import { useHidden } from "@/features/interactions/hiddenStore";
 import { PostMenu } from "@/features/interactions/PostMenu";
 import { Home } from "@/features/shell/Home";
+import { PendingStories, StoryBar } from "@/features/stories/StoryBar";
 import { endSession, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -34,6 +35,7 @@ export function Feed() {
     // Ҳанӯз чизе нест: боркунии оддӣ, ки хато ва Retry-и худро дорад.
     if (!data) return void refetch();
     try {
+      client.invalidateQueries({ queryKey: ["stories"] });
       await reloadFeed(client);
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch (failure) {
@@ -63,6 +65,8 @@ export function Feed() {
 
   return (
     <div className="mx-auto w-full max-w-[470px] md:pt-6">
+      <StoryBar />
+      <PendingStories />
       <PendingPosts />
       {hasNew && (
         <div className="sticky top-16 z-20 flex h-0 justify-center md:top-4">

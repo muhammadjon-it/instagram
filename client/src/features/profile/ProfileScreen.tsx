@@ -1,6 +1,7 @@
 "use client";
 
 import { Ban, LockKeyhole } from "lucide-react";
+import { Highlights } from "@/features/stories/Highlights";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
@@ -31,7 +32,10 @@ export function ProfileScreen({ username }: { username: string }) {
           </Empty>
         </Notice>
       ) : profile.canView ? (
-        <ProfileTabs profile={profile} />
+        <>
+          <Highlights accountId={profile.id} isOwner={profile.isOwner} />
+          <ProfileTabs profile={profile} />
+        </>
       ) : (
         <Notice>
           <Empty icon={LockKeyhole} title={t.profile.privateTitle}>

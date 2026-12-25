@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { SESSION_KEY, type Session } from "@/features/auth/session";
+import type { Ring } from "@/features/stories/api";
 import { api, toError, type ApiError } from "@/shared/api/client";
 
 export type Media = {
@@ -27,6 +28,7 @@ export type Post = {
     username: string;
     displayName: string | null;
     avatarMediaId: string | null;
+    ring?: Ring; // ҳалқаи Story
   };
   state: "PROCESSING" | "PUBLISHED" | "FAILED" | "ARCHIVED";
   caption: string | null;

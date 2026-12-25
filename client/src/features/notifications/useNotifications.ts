@@ -27,6 +27,8 @@ export const KINDS = [
   "FOLLOW",
   "FOLLOW_REQUEST",
   "FOLLOW_ACCEPTED",
+  "STORY_LIKE",
+  "STORY_MENTION",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -41,6 +43,7 @@ export type Notification = {
     followStatus: FollowStatus;
   };
   post: { id: string; media: Media | null } | null;
+  story: { id: string; username: string; media: Media | null } | null;
   available: boolean;
   text: string | null;
   createdAt: string;

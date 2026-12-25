@@ -8,6 +8,7 @@ import { useCopyLink } from "@/features/interactions/copyLink";
 import { ShareDialog } from "@/features/interactions/SharePost";
 import { patchPost } from "@/features/interactions/patchPost";
 import { usePin } from "@/features/profile/useProfile";
+import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import {
@@ -41,7 +42,7 @@ export function OwnPostMenu({
   const settings = usePostSettings(post.id);
   const archive = useArchivePost(post.id);
   const pin = usePin(post.authorId);
-  const link = useCopyLink(post.id);
+  const link = useCopyLink(`/p/${post.id}`);
   const close = () => setDialog(null);
   const { id, state, pinned, likesHidden, commentsOff } = post;
   const published = state === "PUBLISHED";
@@ -78,6 +79,9 @@ export function OwnPostMenu({
                   {t.interactions.goToPost}
                 </MenuItem>
               )}
+              <MenuItem onSelect={() => openComposer(post)}>
+                {t.stories.addToStory}
+              </MenuItem>
               <MenuItem onSelect={() => setDialog("share")}>
                 {t.posts.share}
               </MenuItem>

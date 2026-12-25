@@ -5,7 +5,7 @@ const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 const VIDEOS = ["video/mp4", "video/quicktime", "video/webm"];
 export const ACCEPT = [...IMAGES, ...VIDEOS, ".mov"].join(",");
 const MB = 1_000_000;
-const MAX_SECONDS = 600;
+const POST_LIMITS = { image: 20, video: 500, seconds: 600 }; // МБ ва сония
 
 export type FileInfo = {
   file: File;
@@ -56,11 +56,14 @@ const videoInfo = (url: string) =>
     video.src = url;
   });
 
-// Ҳадҳои R-017. Сервер ҳамаи инро бори дигар месанҷад.
-export async function readFile(file: File): Promise<FileInfo | FileProblem> {
+// Ҳадҳои R-017, барои Story дигаранд. Сервер ҳамаи инро бори дигар месанҷад.
+export async function readFile(
+  file: File,
+  limits = POST_LIMITS,
+): Promise<FileInfo | FileProblem> {
   const mimeType = typeOf(file);
   const isVideo = VIDEOS.includes(mimeType);
-  const limit = isVideo ? 500 : 20;
+  const limit = isVideo ? limits.video : limits.image;
   const problem = (code: FileProblem["code"]) => ({
     name: file.name,
     code,
@@ -80,7 +83,7 @@ export async function readFile(file: File): Promise<FileInfo | FileProblem> {
   // Баъзе MOV дар браузер кушода намешаванд: онҳо бе пешнамоиш қабул мешаванд.
   const info = await videoInfo(url);
   if (info && Number.isFinite(info.seconds)) {
-    if (info.seconds > MAX_SECONDS) {
+    if (info.seconds > limits.seconds) {
       URL.revokeObjectURL(url);
       return problem("duration");
     }
