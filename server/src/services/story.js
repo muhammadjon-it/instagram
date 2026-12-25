@@ -230,6 +230,8 @@ export function createStoryService(db) {
     async see(viewerId, id) {
       const story = await requireStory(db, id, viewerId);
       if (story.authorId === viewerId) return { id, seen: false };
+      // Рӯйхати тамошобинон ҳар касро як бор дорад, омор ҳар кушоданро (R-023).
+      await db.storyOpen.create({ data: { storyId: id, accountId: viewerId } });
       await db.storyView.createMany({
         data: [{ storyId: id, accountId: viewerId }],
         skipDuplicates: true,

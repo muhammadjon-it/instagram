@@ -6,7 +6,7 @@ const STEP = 1.5; // сония: ҷаҳиши калонтар гузарони�
 
 type View = { id: Promise<string | null>; ms: number; sent: number };
 
-// Як оғози навозиш = як тамошо, такрор низ (010-AC33). Вақти дидашуда гоҳ-гоҳ ба сервер меравад.
+// Барои Reel ва пости як видео (R-023). Як оғози навозиш = як тамошо, такрор низ (010-AC33). Вақти дидашуда гоҳ-гоҳ ба сервер меравад.
 export function useWatch(reelId: string, enabled: boolean) {
   const view = useRef<View | null>(null);
   const last = useRef(0);

@@ -3,6 +3,7 @@
 import {
   Bell,
   Camera,
+  ChartNoAxesColumn,
   ChevronRight,
   Ellipsis,
   Link2,
@@ -14,6 +15,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { ContactDialog, hasContact } from "@/features/business/ContactDialog";
 import { useOpenChat } from "@/features/direct/NewMessage";
 import { LogoutDialog } from "@/features/settings/LogoutDialog";
 import { useLeave } from "@/features/settings/MoreItems";
@@ -33,7 +35,8 @@ import { PeopleDialog } from "./PeopleDialog";
 import { ShareDialog } from "./ShareDialog";
 import { useRestrict, type PeopleKind, type Profile } from "./useProfile";
 
-type Open = PeopleKind | "qr" | "share" | "logout" | "block" | "links";
+type Open =
+  PeopleKind | "qr" | "share" | "logout" | "block" | "links" | "contact";
 
 const WIDE = "min-w-0 flex-1 px-2 hover:bg-line";
 // Менюи танзимот мисли Instagram: 266px, ҳар сатр 50px.
@@ -47,7 +50,14 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const { leave, pending: leaving } = useLeave(() => setOpen("logout"));
-  const { id, username, isOwner, restriction, requestCount = 0 } = profile;
+  const {
+    id,
+    username,
+    isOwner,
+    restriction,
+    business,
+    requestCount = 0,
+  } = profile;
   const { blocked } = restriction;
   return (
     <header className="mx-auto flex max-w-[680px] flex-col gap-4 px-4 pt-4 pb-6 md:pt-9">
@@ -149,6 +159,11 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           {profile.displayName && (
             <p className="text-sm break-words">{profile.displayName}</p>
           )}
+          {business && (
+            <p className="text-sm text-muted">
+              {t.business.categories[business.category]}
+            </p>
+          )}
           <Stats profile={profile} onOpen={setOpen} />
           <div className="max-md:hidden">
             <About profile={profile} onLinks={() => setOpen("links")} />
@@ -165,6 +180,24 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
             {t.profile.restrictHint}
           </span>
         </p>
+      )}
+      {isOwner && business && (
+        <SafeLink
+          href="/business"
+          className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 py-2 text-sm transition-colors duration-150 hover:bg-line"
+        >
+          <ChartNoAxesColumn className="size-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block font-semibold">{t.business.dashboard}</span>
+            <span className="block text-ink/75">
+              {t.business.dashboardHint}
+            </span>
+          </span>
+          <ChevronRight
+            className="ml-auto size-5 shrink-0"
+            aria-hidden="true"
+          />
+        </SafeLink>
       )}
       <div className="flex gap-2">
         {isOwner ? (
@@ -200,6 +233,16 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
             {t.direct.message}
           </Button>
         )}
+        {!isOwner && hasContact(business) && (
+          <Button
+            size="profile"
+            variant="secondary"
+            className={WIDE}
+            onClick={() => setOpen("contact")}
+          >
+            {t.business.contact}
+          </Button>
+        )}
       </div>
       {requestCount > 0 && (
         <button
@@ -222,6 +265,9 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           qrOnly={open === "qr"}
           onClose={close}
         />
+      )}
+      {open === "contact" && business && (
+        <ContactDialog business={business} onClose={close} />
       )}
       {open === "logout" && <LogoutDialog onClose={close} />}
       {(open === "followers" ||

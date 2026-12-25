@@ -1,6 +1,7 @@
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { remixOpen } from "./access.js";
 import { isVisible, visibleAccount } from "./accountState.js";
+import { publicBusiness } from "./business.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { toRestriction } from "./restriction.js";
 import { readRings } from "./storyAccess.js";
@@ -62,6 +63,7 @@ export function createProfileService(db) {
       where,
       include: {
         profile: true,
+        business: true,
         followers: {
           where: { followerId: viewerId },
           select: { status: true },
@@ -103,6 +105,7 @@ export function createProfileService(db) {
         ring: null,
         bio: null,
         links: [],
+        business: null,
         canView: false,
         counts: null,
       };
@@ -151,6 +154,7 @@ export function createProfileService(db) {
       bio: row.profile?.bio ?? null,
       // Дар профили пӯшида танҳо акс, ном, тавсиф ва шумораҳо намоёнанд (R-016).
       links: canView ? (row.profile?.links ?? []) : [],
+      business: publicBusiness(row),
       canView,
       counts: { posts, followers, following },
       ...(isOwner

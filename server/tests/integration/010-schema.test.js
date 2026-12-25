@@ -1,76 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { cp, mkdtemp, readdir, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
-import { PrismaClient } from "@prisma/client";
-import { openTestDb, testDatabaseUrl } from "../helpers/env.js";
+import { SLOW, withOldDatabase } from "../helpers/oldDatabase.js";
 
-const run = promisify(execFile);
 const MIGRATION = "20261225050000_reels";
-// Ҳар тест базаро ду бор аз сифр месозад: дар санҷиши пурра 60 сония намерасад.
-const SLOW = { timeout: 180_000 };
-
-// База дар ҳолати пеш аз 010 сохта мешавад, баъд migration-и нав меояд.
-async function withOldDatabase(work) {
-  const db = await openTestDb();
-  const url = new URL(testDatabaseUrl());
-  url.pathname = url.pathname.replace(/_test$/, "_old_test");
-  const folder = await mkdtemp(path.join(os.tmpdir(), "prisma-old-"));
-  const deploy = (schema) =>
-    run(
-      process.execPath,
-      [
-        "node_modules/prisma/build/index.js",
-        "migrate",
-        "deploy",
-        "--schema",
-        schema,
-      ],
-      { env: { ...process.env, DATABASE_URL: url.href } },
-    );
-  const old = new PrismaClient({ datasources: { db: { url: url.href } } });
-  const drop = () =>
-    db.$executeRawUnsafe(
-      `DROP DATABASE IF EXISTS "${url.pathname.slice(1)}" WITH (FORCE)`,
-    );
-  try {
-    await drop();
-    await cp("prisma/schema.prisma", path.join(folder, "schema.prisma"));
-    await cp("prisma/migrations", path.join(folder, "migrations"), {
-      recursive: true,
-    });
-    for (const name of await readdir("prisma/migrations"))
-      if (/^\d/.test(name) && name >= MIGRATION)
-        await rm(path.join(folder, "migrations", name), { recursive: true });
-    await deploy(path.join(folder, "schema.prisma"));
-    await old.$executeRawUnsafe(`INSERT INTO "Account"
-      ("id","username","email","passwordHash","visibility") VALUES
-      ('a','a','a@example.test','x','PUBLIC'), ('b','b','b@example.test','x','PRIVATE')`);
-    await old.$executeRawUnsafe(`INSERT INTO "Media"
-      ("id","ownerId","kind","mimeType","byteSize","state") VALUES
-      ('m1','a','reel','video/mp4',1,'PUBLISHED'),
-      ('m2','a','reel','video/mp4',1,'FAILED'),
-      ('m3','b','reel','video/mp4',1,'PUBLISHED')`);
-    await work({
-      old,
-      upgrade: () => deploy("prisma/schema.prisma"),
-    });
-  } finally {
-    await old.$disconnect();
-    await drop();
-    await db.$disconnect();
-    await rm(folder, { recursive: true, force: true });
-  }
-}
+const people = async (old) => {
+  await old.$executeRawUnsafe(`INSERT INTO "Account"
+    ("id","username","email","passwordHash","visibility") VALUES
+    ('a','a','a@example.test','x','PUBLIC'), ('b','b','b@example.test','x','PRIVATE')`);
+  await old.$executeRawUnsafe(`INSERT INTO "Media"
+    ("id","ownerId","kind","mimeType","byteSize","state") VALUES
+    ('m1','a','reel','video/mp4',1,'PUBLISHED'),
+    ('m2','a','reel','video/mp4',1,'FAILED'),
+    ('m3','b','reel','video/mp4',1,'PUBLISHED')`);
+};
 
 test(
   "[010-AC37] old Reels become posts with the same ID, time, state and pin",
   SLOW,
   () =>
-    withOldDatabase(async ({ old, upgrade }) => {
+    withOldDatabase(MIGRATION, async ({ old, upgrade }) => {
+      await people(old);
       await old.$executeRawUnsafe(`INSERT INTO "Reel"
       ("id","authorId","mediaId","state","createdAt","pinnedAt") VALUES
       ('r1','a','m1','PUBLISHED','2026-01-02','2026-02-01'),
@@ -144,7 +93,8 @@ test(
   "[010-AC37] if a Reel cannot be moved, the migration stops and nothing is lost",
   SLOW,
   () =>
-    withOldDatabase(async ({ old, upgrade }) => {
+    withOldDatabase(MIGRATION, async ({ old, upgrade }) => {
+      await people(old);
       // Ду Reel бо як файл: дар ҷадвали нав файл танҳо ба як пост тааллуқ дорад.
       await old.$executeRawUnsafe(`INSERT INTO "Reel" ("id","authorId","mediaId","state") VALUES
       ('r1','a','m1','PUBLISHED'), ('r2','a','m1','PUBLISHED')`);

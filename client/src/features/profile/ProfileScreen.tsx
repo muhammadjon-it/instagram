@@ -1,7 +1,9 @@
 "use client";
 
 import { Ban, LockKeyhole } from "lucide-react";
+import { useEffect } from "react";
 import { Highlights } from "@/features/stories/Highlights";
+import { api } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
@@ -14,6 +16,13 @@ import { useProfile } from "./useProfile";
 export function ProfileScreen({ username }: { username: string }) {
   const t = useT();
   const { data: profile, error, isFetching, refetch } = useProfile(username);
+  const { id, isOwner, business } = profile ?? {};
+  const visited = Boolean(business) && !isOwner;
+  // Ҳар кушодани профили Business як дидан аст (R-126). Хато саҳифаро халал намерасонад.
+  useEffect(() => {
+    if (visited)
+      api(`/profiles/${id}/views`, { method: "POST" }).catch(() => {});
+  }, [visited, id]);
   // Баъди Block аз тарафи соҳиб нусхаи пештара дар хотира набояд намоён монад.
   if (error?.status === 404) return <ProfileNotFound />;
   if (!profile)

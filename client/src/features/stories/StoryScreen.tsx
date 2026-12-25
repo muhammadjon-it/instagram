@@ -196,9 +196,11 @@ export function StoryScreen(props: Props) {
     latest.current = story;
   });
   const see = useEffectEvent(() => {
-    if (isOwn || !active || story.viewer.seen) return;
+    if (isOwn || !active) return;
+    // Кушодани такрорӣ низ як Views аст (011-AC12).
     api(`/stories/${story.id}/view`, { method: "PUT" }).then(
       () =>
+        latest.current.viewer.seen ||
         onChange({
           ...latest.current,
           viewer: { ...latest.current.viewer, seen: true },

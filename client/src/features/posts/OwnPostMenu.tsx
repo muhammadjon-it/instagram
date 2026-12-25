@@ -3,6 +3,7 @@
 import { Ellipsis } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMe } from "@/features/auth/session";
 import { useArchivePost, usePostSettings } from "@/features/interactions/api";
 import { useCopyLink } from "@/features/interactions/copyLink";
 import { ShareDialog } from "@/features/interactions/SharePost";
@@ -39,6 +40,7 @@ export function OwnPostMenu({
 }) {
   const path = postPath(post);
   const onPage = usePathname() === path;
+  const isBusiness = useMe().accountType === "BUSINESS";
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
@@ -52,6 +54,11 @@ export function OwnPostMenu({
   const close = () => setDialog(null);
   const { id, state, pinned, likesHidden, commentsOff } = post;
   const published = state === "PUBLISHED";
+  const go = (to: string) => {
+    if (!navigator.onLine) return;
+    startProgress(to);
+    router.push(to);
+  };
   return (
     <>
       <Menu>
@@ -77,6 +84,11 @@ export function OwnPostMenu({
               {t.posts.edit}
             </MenuItem>
           )}
+          {isBusiness && (published || state === "ARCHIVED") && (
+            <MenuItem onSelect={() => go(`/business/posts/${id}`)}>
+              {t.business.insights}
+            </MenuItem>
+          )}
           {published && post.reel && (
             <MenuItem onSelect={() => setDialog("cover")}>
               {t.reels.changeCover}
@@ -85,13 +97,7 @@ export function OwnPostMenu({
           {published && (
             <>
               {onPage || (
-                <MenuItem
-                  onSelect={() => {
-                    if (!navigator.onLine) return;
-                    startProgress(path);
-                    router.push(path);
-                  }}
-                >
+                <MenuItem onSelect={() => go(path)}>
                   {t.interactions.goToPost}
                 </MenuItem>
               )}

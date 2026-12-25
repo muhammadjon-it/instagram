@@ -12,6 +12,28 @@ enum AccountType {
   BUSINESS
 }
 
+// Рӯйхати тайёр (R-024). Номҳо: client/src/features/business/messages.ts
+enum BusinessCategory {
+  CREATOR
+  ARTIST
+  MUSICIAN
+  PHOTOGRAPHER
+  EDUCATION
+  SHOP
+  CLOTHING
+  BEAUTY
+  RESTAURANT
+  FOOD
+  HEALTH
+  SPORT
+  TRAVEL
+  TECHNOLOGY
+  SERVICES
+  NONPROFIT
+  MEDIA
+  OTHER
+}
+
 enum Visibility {
   PUBLIC
   PRIVATE
@@ -190,6 +212,13 @@ model Account {
   notSuggested       SuggestionBlock[]         @relation("suggestionOwner")
   notSuggestedBy     SuggestionBlock[]         @relation("suggestionTarget")
   shareMarks         ShareMark[]
+  business           Business?
+  storyOpens         StoryOpen[]
+  postShares         PostShare[]
+  followEvents       FollowEvent[]             @relation("followEventFollower")
+  followerEvents     FollowEvent[]             @relation("followEventTarget")
+  profileViews       ProfileView[]             @relation("profileViewTarget")
+  viewedProfiles     ProfileView[]             @relation("profileViewer")
 
   @@index([state, deleteAt])
 }
@@ -317,6 +346,8 @@ model Post {
   views         PostView[]
   preferences   PostPreference[]
   shareMarks    ShareMark[]
+  shares        PostShare[]
+  followEvents  FollowEvent[]
   author        Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   media         Media[]
   likes         Like[]
@@ -527,6 +558,7 @@ model Story {
   author         Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   elements       StoryElement[]
   views          StoryView[]
+  opens          StoryOpen[]
   highlightItems HighlightItem[]
   coverOf        Highlight[]
   notifications  Notification[]
@@ -581,6 +613,19 @@ model StoryView {
   account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@id([storyId, accountId])
+  @@index([accountId])
+}
+
+// Ҳар кушодани Story, такрор низ (R-023). StoryView барои рӯйхати тамошобинон мемонад
+model StoryOpen {
+  id        String   @id @default(cuid())
+  storyId   String
+  accountId String
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
   @@index([accountId])
 }
 
@@ -898,4 +943,62 @@ model ShareMark {
 
   @@id([accountId, postId])
   @@index([postId])
+}
+
+// Маълумоти касбӣ (R-024). Фаъол будани Business: Account.accountType. Баъди бозгашт сатр мемонад,
+// вале онро танҳо соҳиб мебинад (011-AC6)
+model Business {
+  accountId   String           @id
+  category    BusinessCategory
+  phone       String?
+  email       String?
+  address     String?
+  showPhone   Boolean          @default(false)
+  showEmail   Boolean          @default(false)
+  showAddress Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  account     Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+// Як сатр барои ҳар қабулкунанда ё Story: Post.shareCount вақт надорад (011)
+model PostShare {
+  id        String   @id @default(cuid())
+  accountId String
+  postId    String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([accountId])
+}
+
+// Оғоз ё қатъи обунаи қабулшуда. postId: Reel-е, ки обуна аз он омад (R-087)
+model FollowEvent {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  gained      Boolean
+  postId      String?
+  createdAt   DateTime @default(now())
+  follower    Account  @relation("followEventFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   Account  @relation("followEventTarget", fields: [followingId], references: [id], onDelete: Cascade)
+  post        Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([followingId, createdAt])
+  @@index([followerId])
+  @@index([postId])
+}
+
+// Танҳо барои профили Business сабт мешавад. Соҳиб номи бинандаро намебинад (011-AC19)
+model ProfileView {
+  id        String   @id @default(cuid())
+  profileId String
+  viewerId  String
+  createdAt DateTime @default(now())
+  profile   Account  @relation("profileViewTarget", fields: [profileId], references: [id], onDelete: Cascade)
+  viewer    Account  @relation("profileViewer", fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@index([viewerId])
 }

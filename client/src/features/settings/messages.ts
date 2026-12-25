@@ -45,6 +45,10 @@ export default {
         title: "Таърихи тамошо",
         hint: "Reels, ки шумо дидед",
       },
+      business: {
+        title: "Навъ ва абзорҳои аккаунт",
+        hint: "Business, категория, тамос ва омор",
+      },
       data: {
         title: "Маълумоти шумо",
         hint: "Боргирии архиви ZIP",
@@ -218,6 +222,10 @@ export default {
         title: "История просмотров",
         hint: "Видео Reels, которые вы смотрели",
       },
+      business: {
+        title: "Тип аккаунта и инструменты",
+        hint: "Business, категория, контакты и статистика",
+      },
       data: {
         title: "Ваши данные",
         hint: "Скачать архив ZIP",
@@ -390,6 +398,10 @@ export default {
       history: {
         title: "Watch history",
         hint: "Reels you have watched",
+      },
+      business: {
+        title: "Account type and tools",
+        hint: "Business, category, contact and insights",
       },
       data: {
         title: "Your data",

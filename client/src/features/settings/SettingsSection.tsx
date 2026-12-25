@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { BusinessSection } from "@/features/business/BusinessSection";
 import { EditProfile } from "@/features/profile/EditProfile";
 import { WatchHistory } from "@/features/reels/WatchHistory";
 import { CloseFriends } from "@/features/stories/CloseFriends";
@@ -26,6 +27,7 @@ const screens: Record<SectionId, ComponentType> = {
   history: WatchHistory,
   language: LanguageSection,
   appearance: AppearanceSection,
+  business: BusinessSection,
   data: DataSection,
   account: AccountSection,
 };

@@ -18,6 +18,7 @@
 - Огоҳиномаҳо ва ҷустуҷӯ (007): панел ва саҳифаи Notifications, ҷустуҷӯ дар Explore бо се навишт, таърих, `/tags/[tag]`.
 - Stories (008): навор дар Home, сохтан бо Poll, савол, лағжонак, пайванд ва қайд, Close Friends, бойгонӣ ва Highlights дар профил. Тавсиф: `specs/stories.md`.
 - Reels (010): плеер бо се бахш, Create Reel бо буриш, садо ва Remix, Watch History. Тавсиф: `specs/reels.md`.
+- Business (011): навъи ҳисоб дар Settings, категория ва Contact дар профил, панели омор `/business`. Тавсиф: `specs/business.md`.
 - Direct ва Share (009): чатҳои зинда, дархостҳо, акс, видео, овоз, Reply, emoji, Unsend, Chat Info, фиристодани пост, Story ва профил. Тавсиф: `specs/direct.md`, `specs/sharing.md`.
 
 Дар браузер: сабти ном ё вуруд бо `ali`, `vali`, `madina`, баъд Home бо меню. Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд. Бе `SMTP_URL` рамзи Email дар `var/outbox/` аст.
@@ -60,6 +61,11 @@
 - **009 тайёр** (T1–T17, `changes/009-direct-sharing/`): исбот `evidence.md`. Мондааст: Voice Message-ро бо микрофони воқеӣ санҷидан, баррасӣ, Pull Request.
 - **010 ва баъд:** Ваҳоб 2026-12-25 гуфт, ки аз 010 сар карда вазифаҳои Муҳаммадҷонро низ дар branch-и `vahob` мекунад. Spec ва нақшаи 010 (`changes/010-reels/`) тасдиқ шуданд. **Ба Муҳаммадҷон гуфтан:** 010-ро сар накунад.
 - **010 тайёр** (T1–T14): плеери Reels, Create Reel, садо, Remix, Watch History, For You. Тавсиф: `specs/reels.md`, исбот: `changes/010-reels/evidence.md`. Мондааст: `[ASSUMPTION]`-ҳои `specs/reels.md`-ро аз назар гузаронидан, баррасӣ, Pull Request.
+- **011 тайёр** (T1–T9, `changes/011-business-insights/`): гузариш ба Business ва бозгашт, категория, Contact, панели `/business`, омори ҳар мавод. Тавсиф: `specs/business.md`, исбот: `evidence.md`. Мондааст: баррасӣ, Pull Request.
+- **Ба Муҳаммадҷон гуфтан (011):** migration-и нав `20261225060000_business_insights`: баъди merge `npm run db:local` ва `npx prisma generate`.
+  - Обунаро танҳо бо `services/followLog.js` қабул ё нест кунед, вагарна афзоиши обуначиён нодуруст мешавад.
+  - `PostView` акнун тамошои постро ҳам дорад. Барои 012: `interest.js` ва таърих танҳо Reel-ро мегиранд, 012 ҳал мекунад, ки тамошои пост ба чӣ таъсир дорад.
+  - Дар файлҳои ӯ иваз шуд: client `posts/{Carousel,VideoPlayer,OwnPostMenu}.tsx`, `posts/useSeen.ts` (нав), `stories/StoryScreen.tsx`, `auth/signupSchema.ts`, `shared/i18n/errors.ts`; сервер `services/{story,authRules}.js`, `routes/post.routes.js`; `prisma/{seed.sql,mock/build.mjs}`.
 - **Ба Муҳаммадҷон гуфтан (010):** migration-и нав `20261225050000_reels`: баъди merge `npm run db:local` ва `npx prisma generate`. Ҷадвали `Reel` нест, Reel акнун `Post` бо `kind = REEL` аст.
   - Ҳар рӯйхати нави пост `inFeed` ё `kind`-ро месанҷад. Пайванд ба нашр танҳо бо `postPath(post)`.
   - Дар файлҳои ӯ иваз шуд: client `features/shell/{AppShell,CreateMenu}.tsx`, `interactions/{DoubleTapLike,PostMenu,PostTile,ProfileGrid,RepostButton,SavedPage,SharePost}.tsx`, `interactions/{api,patchPost}.ts`, `posts/{OwnPostMenu,PendingPosts,PostCard,PostPage}.tsx`, `posts/api.ts`, `shared/api/client.ts`, `shared/i18n/{errors,messages,topics}.ts`; сервер `media/`, `services/{access,feed,post,publication,media,save,repost,card}.js`, `server.js`; `prisma/mock/{build,apply}.mjs`; тестҳо `e2e/{people,002-shell.spec,002-evidence.spec}.js`.

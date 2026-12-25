@@ -6,7 +6,7 @@ const THEMES = ["LIGHT", "DARK", "SYSTEM"];
 export const MAX_REPORT = 1000;
 
 // Танҳо номи IANA (Asia/Dushanbe), на "+05:00".
-function isTimeZone(value) {
+export function isTimeZone(value) {
   if (typeof value !== "string" || !/^[A-Za-z]/.test(value)) return false;
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });

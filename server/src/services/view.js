@@ -17,14 +17,11 @@ const readDate = (value, field) => {
 
 export function createViewService(db) {
   return {
-    // Як сатр барои ҳар оғози навозиш, аз ҷумла такрор (R-023). Тамошои муаллиф ҳисоб намешавад.
+    // Як сатр барои ҳар оғози навозиш ё намоиши акс, аз ҷумла такрор (R-023). Тамошои муаллиф ҳисоб намешавад.
     async start(accountId, postId) {
       const post = await db.post.findFirst({
         where: {
-          AND: [
-            { id: postId, kind: "REEL", state: "PUBLISHED" },
-            viewablePosts(accountId),
-          ],
+          AND: [{ id: postId, state: "PUBLISHED" }, viewablePosts(accountId)],
         },
         select: { authorId: true },
       });
@@ -51,7 +48,7 @@ export function createViewService(db) {
       });
       return { viewId: id, watchedMs: watched, completed };
     },
-    // Watch History (R-088): ҳар Reel як бор, бо вақти тамошои охирин.
+    // Watch History (R-088): ҳар Reel як бор, бо вақти тамошои охирин. Постҳо ба он намедароянд.
     async history(accountId, { from, to, author, cursor }) {
       const createdAt = {
         gte: readDate(from, "from"),
@@ -72,7 +69,7 @@ export function createViewService(db) {
           createdAt,
           post: {
             AND: [
-              { state: "PUBLISHED" },
+              { kind: "REEL", state: "PUBLISHED" },
               viewablePosts(accountId),
               name
                 ? {
@@ -117,7 +114,12 @@ export function createViewService(db) {
     // Сатр мемонад, то омори муаллиф кам нашавад (010-AC35).
     async clear(accountId, postId) {
       await db.postView.updateMany({
-        where: { accountId, ...(postId && { postId }), historyHidden: false },
+        where: {
+          accountId,
+          ...(postId && { postId }),
+          historyHidden: false,
+          post: { kind: "REEL" },
+        },
         data: { historyHidden: true },
       });
       return { cleared: true };

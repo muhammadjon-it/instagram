@@ -4,6 +4,7 @@ export async function markShare(tx, accountId, postId) {
     where: { id: postId },
     data: { shareCount: { increment: 1 } },
   });
+  await tx.postShare.create({ data: { accountId, postId } });
   await tx.shareMark.createMany({
     data: [{ accountId, postId }],
     skipDuplicates: true,

@@ -1,4 +1,5 @@
 import { lockAccount } from "./accountState.js";
+import { dropFollows } from "./followLog.js";
 import { deletePosts, keysOf, mediaKeys, postFiles } from "./postFiles.js";
 import { removeLostRemixes } from "./remixSweep.js";
 import { createThrottle } from "./throttle.js";
@@ -55,8 +56,11 @@ export function createAccountRemoval({
       await tx.media.deleteMany({
         where: { id: { in: media.map((m) => m.id) } },
       });
-      await tx.follow.deleteMany({
-        where: { OR: [{ followerId: id }, { followingId: id }] },
+      // Барои дигарон ин қатъи обуна аст, омори худи ӯ пурра меравад.
+      await dropFollows(tx, { OR: [{ followerId: id }, { followingId: id }] });
+      await tx.followEvent.deleteMany({ where: { followingId: id } });
+      await tx.profileView.deleteMany({
+        where: { OR: [{ profileId: id }, { viewerId: id }] },
       });
       await tx.suggestionBlock.deleteMany({
         where: { OR: [{ ownerId: id }, { targetId: id }] },
@@ -77,6 +81,9 @@ export function createAccountRemoval({
         "backupCode",
         "problemReport",
         "postView",
+        "storyOpen",
+        "postShare",
+        "business",
         "postPreference",
         "shareMark",
         "savedAudio",

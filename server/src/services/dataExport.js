@@ -26,7 +26,7 @@ async function readData(db, accountId) {
   const order = { orderBy: { createdAt: "asc" } };
   const account = await db.account.findUniqueOrThrow({
     where: { id: accountId },
-    include: { profile: true },
+    include: { profile: true, business: true },
   });
   const [
     closeFriends,
@@ -123,6 +123,12 @@ async function readData(db, accountId) {
       accountType: account.accountType,
       visibility: account.visibility,
       createdAt: account.createdAt,
+    },
+    business: account.business && {
+      category: account.business.category,
+      phone: account.business.phone,
+      email: account.business.email,
+      address: account.business.address,
     },
     profile: {
       displayName: account.profile?.displayName ?? null,

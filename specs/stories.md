@@ -17,7 +17,7 @@
 | `GET`, `DELETE /api/stories/:id`                                         | як Story; ҳазф бо файл, тамошоҳо ва ҷавобҳо                            |
 | `GET /api/stories/{bar,archive,pending}`                                 | навор, Stories-и анҷомёфтаи худам, дар коркард ё ноком                 |
 | `GET /api/stories/account/:accountId`                                    | Stories-и фаъоли ҳисоб аз кӯҳна ба нав                                 |
-| `PUT /api/stories/:id/view`, `PUT`, `DELETE /api/stories/:id/like`       | як тамошо ва як лайк барои як шахс                                     |
+| `PUT /api/stories/:id/view`, `PUT`, `DELETE /api/stories/:id/like`       | як тамошо ва як лайк барои як шахс; ҳар кушодан барои омор: `StoryOpen` |
 | `POST`, `GET /api/stories/:id/elements/:elementId/answers`               | ҷавоб; рӯйхатро танҳо муаллиф мебинад                                  |
 | `GET /api/stories/:id/viewers`                                           | танҳо муаллиф                                                          |
 | `GET /api/close-friends?list=members\|suggested&q=`, `PUT`, `DELETE :id` | танҳо рӯйхати худам                                                    |

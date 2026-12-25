@@ -41,6 +41,7 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
     media: [],
     profile: [],
     follow: [],
+    followEvent: [],
     post: [],
     postTag: [],
     like: [],
@@ -142,7 +143,16 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
       status,
       createdAt,
     });
-    if (status === "ACCEPTED") follows.add(`${from}>${to}`);
+    if (status === "ACCEPTED") {
+      follows.add(`${from}>${to}`);
+      rows.followEvent.push({
+        id: `mock_fle_${from}_${to}`,
+        followerId: from,
+        followingId: to,
+        gained: true,
+        createdAt,
+      });
+    }
     const kinds =
       status === "PENDING"
         ? ["FOLLOW_REQUEST"]

@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
+import { logGained } from "./followLog.js";
 import { notifyAccepted } from "./notify.js";
 import { blocksBetween } from "./restriction.js";
 
@@ -24,6 +25,19 @@ export function toAccount(row, viewerId) {
         }
       : {}),
   };
+}
+
+// R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
+export async function acceptWaiting(tx, id) {
+  const accepted = await tx.follow.updateManyAndReturn({
+    where: { followingId: id, status: "PENDING" },
+    data: { status: "ACCEPTED" },
+    select: { followerId: true },
+  });
+  if (!accepted.length) return;
+  const followers = accepted.map((row) => row.followerId);
+  await logGained(tx, followers, id);
+  await notifyAccepted(tx, followers, id);
 }
 
 export function createAccountService(db) {
@@ -99,21 +113,7 @@ export function createAccountService(db) {
         // Ҳисоби Business танҳо Public аст (ТЗ боби 4).
         if (visibility === "PRIVATE" && row.accountType === "BUSINESS")
           throw invalid("visibility", "BUSINESS_PUBLIC_ONLY");
-        // R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
-        if (visibility === "PUBLIC") {
-          const where = { followingId: id, status: "PENDING" };
-          const waiting = await tx.follow.findMany({
-            where,
-            select: { followerId: true },
-          });
-          await tx.follow.updateMany({ where, data: { status: "ACCEPTED" } });
-          if (waiting.length)
-            await notifyAccepted(
-              tx,
-              waiting.map((row) => row.followerId),
-              id,
-            );
-        }
+        if (visibility === "PUBLIC") await acceptWaiting(tx, id);
         return toAccount(row, viewerId);
       });
     },

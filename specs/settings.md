@@ -3,7 +3,7 @@
 Манбаъ: 005. Рафтори ҷории система. Код: `client/src/features/settings/`, `server/src/services/{settings,accountList,dataExport}.js`.
 
 ## Саҳифаҳо
-- `/settings` рӯйхати бахшҳо бо ҷустуҷӯ аст, ҳар бахш суроғаи худро дорад: `edit-profile` (суроғааш `/accounts/edit`), `password`, `two-factor`, `sessions`, `privacy`, `close-friends` (`specs/stories.md`), `notifications`, `history` (`specs/reels.md`), `language`, `appearance`, `data`, `account`. Бахши нав: `sections.ts`, `SettingsSection.tsx` ва `messages.ts`.
+- `/settings` рӯйхати бахшҳо бо ҷустуҷӯ аст, ҳар бахш суроғаи худро дорад: `edit-profile` (суроғааш `/accounts/edit`), `password`, `two-factor`, `sessions`, `privacy`, `close-friends` (`specs/stories.md`), `notifications`, `history` (`specs/reels.md`), `language`, `appearance`, `business` (`specs/business.md`), `data`, `account`. Бахши нав: `sections.ts`, `SettingsSection.tsx` ва `messages.ts`.
 - Аз 768px рӯйхат дар чап ва мундариҷа (610px) дар рост. Дар телефон рӯйхат, баъд саҳифаи бахш бо Бозгашт.
 - Амният: `specs/account-security.md`.
 

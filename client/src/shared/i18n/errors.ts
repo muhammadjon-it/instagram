@@ -2,6 +2,8 @@
 export default {
   tg: {
     apiUnavailable: "Пайвастшавӣ нашуд, дубора кӯшиш кунед",
+    businessOnly: "Ин танҳо барои ҳисоби Business аст",
+    publicRequired: "Профил бояд кушода (Public) шавад",
     closeFriendsEmpty: "Рӯйхати дӯстони наздик холӣ аст",
     storyEnded: "Муҳлати ин Story гузаштааст",
     highlightFull: "Дар як Highlight то 100 Story мумкин аст",
@@ -56,6 +58,8 @@ export default {
   },
   ru: {
     apiUnavailable: "Не удалось подключиться, попробуйте ещё раз",
+    businessOnly: "Это доступно только аккаунтам Business",
+    publicRequired: "Профиль должен быть открытым (Public)",
     closeFriendsEmpty: "Список близких друзей пуст",
     storyEnded: "Срок этой истории истёк",
     highlightFull: "В одном Highlight может быть до 100 историй",
@@ -109,6 +113,8 @@ export default {
   },
   en: {
     apiUnavailable: "Couldn't connect, please try again",
+    businessOnly: "This is only for Business accounts",
+    publicRequired: "The profile has to be public",
     closeFriendsEmpty: "Your Close Friends list is empty",
     storyEnded: "This story has ended",
     highlightFull: "A highlight can hold up to 100 stories",

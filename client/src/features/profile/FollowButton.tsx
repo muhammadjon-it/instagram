@@ -47,7 +47,7 @@ export function ProfileFollowButton({ profile }: { profile: Profile }) {
     return (
       <Button
         size="profile"
-        className="min-w-0 flex-1"
+        className="min-w-0 flex-1 px-2"
         variant={status ? "secondary" : "primary"}
         pending={follow.isPending}
         onClick={() => follow.mutate({ id, follow: !status })}

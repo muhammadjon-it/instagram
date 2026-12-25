@@ -10,6 +10,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { SESSION_KEY } from "@/features/auth/session";
+import type { PublicBusiness } from "@/features/business/api";
 import type { Ring } from "@/features/stories/api";
 import { patchFollow } from "@/features/interactions/patchPost";
 import { api, type ApiError } from "@/shared/api/client";
@@ -34,6 +35,7 @@ export type Profile = {
   avatarMediaId: string | null;
   ring?: Ring; // ҳалқаи Story
   links: string[];
+  business: PublicBusiness | null; // null: Personal
   isOwner: boolean;
   canView: boolean;
   followStatus: FollowStatus;
@@ -193,11 +195,19 @@ function useAction<Input, Result = unknown>(
 
 export const useFollow = () =>
   useAction(
-    ({ id, follow }: { id: string; follow: boolean }) =>
+    ({
+      id,
+      follow,
+      fromPostId,
+    }: {
+      id: string;
+      follow: boolean;
+      fromPostId?: string; // Reel-е, ки дар плеераш пахш шуд (R-087)
+    }) =>
       follow
         ? api<{ status: FollowStatus }>("/follows", {
             method: "POST",
-            body: { followingId: id },
+            body: { followingId: id, fromPostId },
           })
         : api<{ status: FollowStatus }>(`/follows/${id}`, { method: "DELETE" }),
     (client, { id }, { status }) => {

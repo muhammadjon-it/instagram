@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { viewPost } from "../controllers/business.controller.js";
 import {
   archive,
   createPostHandler,
@@ -26,5 +27,6 @@ postRoutes.delete("/:id", handle(removePost));
 postRoutes.post("/:id/archive", handle(archive(true)));
 postRoutes.post("/:id/restore", handle(archive(false)));
 postRoutes.post("/:id/retry", handle(retryPostHandler));
+postRoutes.post("/:id/views", handle(viewPost));
 postRoutes.put("/:id/preference", handle(setPreference));
 postRoutes.delete("/:id/preference", handle(clearPreference));

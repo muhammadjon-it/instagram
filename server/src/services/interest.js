@@ -26,6 +26,11 @@ export async function postScores(db, accountId, postIds) {
     WHERE "accountId" = ${accountId}`;
   const rows = await db.$queryRaw`
     WITH topics AS (${postTopics}),
+    watched AS (
+      SELECT v."postId", v."completed" FROM "PostView" v
+        JOIN "Post" p ON p."id" = v."postId" AND p."kind" = 'REEL'
+      WHERE v."accountId" = ${accountId}
+    ),
     acts AS (
       ${act("Save", WEIGHTS.save)}
       UNION ALL ${act("ShareMark", WEIGHTS.share)}
@@ -33,10 +38,10 @@ export async function postScores(db, accountId, postIds) {
       UNION ALL ${act("Repost", WEIGHTS.repost)}
       UNION ALL ${act("HiddenPost", WEIGHTS.hide)}
       UNION ALL SELECT DISTINCT "postId", ${WEIGHTS.comment}::int FROM "Comment" WHERE "authorId" = ${accountId}
-      UNION ALL SELECT DISTINCT "postId", ${WEIGHTS.fullView}::int FROM "PostView"
-        WHERE "accountId" = ${accountId} AND "completed"
-      UNION ALL SELECT "postId", ${WEIGHTS.repeatView}::int FROM "PostView"
-        WHERE "accountId" = ${accountId} GROUP BY "postId" HAVING count(*) > 1
+      -- Тамошои пост ҳоло хол намедиҳад: онро 012 ҳал мекунад.
+      UNION ALL SELECT DISTINCT "postId", ${WEIGHTS.fullView}::int FROM watched WHERE "completed"
+      UNION ALL SELECT "postId", ${WEIGHTS.repeatView}::int FROM watched
+        GROUP BY "postId" HAVING count(*) > 1
       UNION ALL SELECT "postId", CASE "kind" WHEN 'INTERESTED' THEN ${WEIGHTS.interested}::int
         ELSE ${WEIGHTS.notInterested}::int END FROM "PostPreference" WHERE "accountId" = ${accountId}
     ),

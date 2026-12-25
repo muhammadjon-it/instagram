@@ -23,7 +23,7 @@ const isEmpty = (value) =>
   value === null ||
   (typeof value === "string" && !value.trim());
 
-function emailError(email) {
+export function emailError(email) {
   if (isEmpty(email)) return "REQUIRED";
   if (typeof email !== "string") return "INVALID";
   if (email.trim().length > 254) return "TOO_LONG";

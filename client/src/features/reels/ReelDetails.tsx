@@ -77,7 +77,13 @@ function Follow({ reel }: { reel: Reel }) {
       type="button"
       disabled={follow.isPending}
       aria-busy={follow.isPending}
-      onClick={() => follow.mutate({ id: reel.authorId, follow: !status })}
+      onClick={() =>
+        follow.mutate({
+          id: reel.authorId,
+          follow: !status,
+          fromPostId: reel.id,
+        })
+      }
       className="h-8 shrink-0 rounded-lg border border-white/60 px-3 text-sm font-semibold hover:bg-white/15 disabled:opacity-60"
     >
       {status === "ACCEPTED"

@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { invalid, notFound } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
+import { dropFollows } from "./followLog.js";
 import { withdrawFollow } from "./notify.js";
 import { listPeople } from "./people.js";
 
@@ -53,13 +54,11 @@ export function createRestrictionService(db) {
           update: data,
         });
         if (data.blocked) {
-          await tx.follow.deleteMany({
-            where: {
-              OR: [
-                { followerId: ownerId, followingId: targetId },
-                { followerId: targetId, followingId: ownerId },
-              ],
-            },
+          await dropFollows(tx, {
+            OR: [
+              { followerId: ownerId, followingId: targetId },
+              { followerId: targetId, followingId: ownerId },
+            ],
           });
           await tx.closeFriend.deleteMany({
             where: {

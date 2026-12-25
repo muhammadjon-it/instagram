@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import type { Post } from "./api";
+import { useSeen } from "./useSeen";
 import { VideoPlayer } from "./VideoPlayer";
 
 const arrow =
@@ -20,6 +21,9 @@ export function Carousel({ post }: { post: Post }) {
   const [index, setIndex] = useState(0);
   const { media, author } = post;
   const count = media.length;
+  // Пости як видео ҳар навозишро мешуморад, акс ва карусел ҳар намоишро (R-023).
+  const onlyVideo = count === 1 && media[0].mimeType.startsWith("video/");
+  useSeen(post, root, onlyVideo);
   const go = (next: number) => {
     if (next < 0 || next >= count || !track.current) return;
     // Тугмаи охирин нест ва слайди пештара ғайрифаъол мешавад: фокус ба худи карусел мегузарад.
@@ -73,6 +77,7 @@ export function Carousel({ post }: { post: Post }) {
               {file.mimeType.startsWith("video/") ? (
                 <VideoPlayer
                   id={file.id}
+                  watched={onlyVideo ? post : undefined}
                   src={file.url}
                   label={`${t.profile.video}: ${t.posts.slide(i + 1, count)}`}
                   active={i === index}
