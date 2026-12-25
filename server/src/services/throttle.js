@@ -31,6 +31,14 @@ export function createThrottle({ db, now }) {
     addressKey: hash(network(address)),
   });
   return {
+    // Манъи ҷорӣ бе ҳисоб кардани кӯшиш.
+    async check(username, address) {
+      const row = await db.loginThrottle.findUnique({
+        where: { usernameKey_addressKey: keys(username, address) },
+      });
+      const left = row?.blockedUntil ? row.blockedUntil - now() : 0;
+      if (left > 0) throw tooMany("TOO_MANY_ATTEMPTS", Math.ceil(left / 1000));
+    },
     // Кӯшишро пеш аз санҷиши парол мешуморад, то тахминҳои ҳамзамон аз лимит нагузаранд.
     // Агар ин кӯшиш манъро сар кунад, сонияҳои онро бармегардонад.
     count: (username, address) =>
@@ -63,5 +71,10 @@ export function createThrottle({ db, now }) {
       }),
     reset: (username, address) =>
       db.loginThrottle.deleteMany({ where: keys(username, address) }),
+    // Аз ҳамаи суроғаҳо: баъди барқарорсозии парол.
+    clear: (username, client = db) =>
+      client.loginThrottle.deleteMany({
+        where: { usernameKey: hash(username) },
+      }),
   };
 }

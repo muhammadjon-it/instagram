@@ -1,0 +1,34 @@
+"use client";
+
+import type { ComponentType } from "react";
+import { EditProfile } from "@/features/profile/EditProfile";
+import { CloseFriends } from "@/features/stories/CloseFriends";
+import { AccountSection } from "./AccountSection";
+import { AppearanceSection } from "./AppearanceSection";
+import { DataSection } from "./DataSection";
+import { DevicesSection } from "./DevicesSection";
+import { LanguageSection } from "./LanguageSection";
+import { NotificationsSection } from "./NotificationsSection";
+import { PasswordSection } from "./PasswordSection";
+import { PrivacySection } from "./PrivacySection";
+import type { SectionId } from "./sections";
+import { TwoFactorSection } from "./TwoFactorSection";
+
+const screens: Record<SectionId, ComponentType> = {
+  "edit-profile": EditProfile,
+  password: PasswordSection,
+  "two-factor": TwoFactorSection,
+  sessions: DevicesSection,
+  privacy: PrivacySection,
+  "close-friends": CloseFriends,
+  notifications: NotificationsSection,
+  language: LanguageSection,
+  appearance: AppearanceSection,
+  data: DataSection,
+  account: AccountSection,
+};
+
+export function SettingsSection({ id }: { id: SectionId }) {
+  const Screen = screens[id];
+  return <Screen />;
+}

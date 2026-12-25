@@ -1,0 +1,169 @@
+"use client";
+
+import {
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useT } from "@/shared/i18n/LocaleProvider";
+import { Button } from "@/shared/ui/button";
+import { setPaused, usePlayer, watchVideo } from "./playerStore";
+
+const control = "text-white hover:bg-white/20";
+
+// active: слайди ҷорӣ. near: слайди ҷорӣ ё ҳамсоя, танҳо онҳо файлро бор мекунанд.
+export function VideoPlayer({
+  id,
+  src,
+  label,
+  active,
+  near,
+}: {
+  id: string;
+  src: string;
+  label: string;
+  active: boolean;
+  near: boolean;
+}) {
+  const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [full, setFull] = useState(false);
+  const muted = usePlayer((state) => state.muted);
+  const allowed = usePlayer(
+    (state) => state.current === id && !state.paused[id],
+  );
+  const run = active && allowed && !failed;
+
+  useEffect(() => {
+    if (active && box.current) return watchVideo(id, box.current);
+  }, [active, id]);
+  useEffect(() => {
+    if (video.current) video.current.muted = muted;
+  }, [muted, near, attempt]);
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    if (run) element.play().catch(() => {});
+    else element.pause();
+  }, [run, near, attempt]);
+  useEffect(() => {
+    const change = () => setFull(document.fullscreenElement === box.current);
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+
+  const toggle = () => {
+    setPaused(id, playing);
+    // Агар видеоро браузер ё телефон боздошта бошад, ҳолати мо иваз намешавад.
+    if (!playing) video.current?.play().catch(() => {});
+  };
+  const toggleFull = () => {
+    if (document.fullscreenElement) return void document.exitFullscreen();
+    if (box.current?.requestFullscreen)
+      return void box.current.requestFullscreen().catch(() => {});
+    // Safari-и iPhone танҳо худи видеоро ба экрани пурра мебарад.
+    (
+      video.current as { webkitEnterFullscreen?: () => void } | null
+    )?.webkitEnterFullscreen?.();
+  };
+
+  if (failed)
+    return (
+      <div className="flex size-full flex-col items-center justify-center gap-4 bg-black text-white">
+        <p role="alert">{t.posts.videoFailed}</p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setFailed(false);
+            setAttempt(attempt + 1);
+          }}
+        >
+          {t.common.retry}
+        </Button>
+      </div>
+    );
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label={label}
+      className="relative size-full bg-black"
+    >
+      <video
+        key={attempt}
+        ref={video}
+        src={near ? src : undefined}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        className="size-full object-contain"
+        onClick={toggle}
+        onPlay={() => setPlaying(true)}
+        onPause={() => {
+          setPlaying(false);
+          // Мо онро нигоҳ надоштаем: тугмаи телефон ё браузер боздошт, худкор сар намешавад.
+          if (run && !document.hidden) setPaused(id, true);
+        }}
+        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+        onError={() => near && setFailed(true)}
+      />
+      <div className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-black/70 px-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className={control}
+          aria-label={playing ? t.posts.pause : t.posts.play}
+          onClick={toggle}
+        >
+          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+        </Button>
+        <input
+          type="range"
+          aria-label={t.posts.time}
+          aria-valuetext={`${Math.floor(time)} / ${Math.floor(duration)}`}
+          min={0}
+          max={duration || 1}
+          step={0.1}
+          value={time}
+          className="h-11 min-w-0 flex-1 accent-white"
+          onKeyDown={(event) => event.stopPropagation()}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            if (video.current) video.current.currentTime = next;
+            setTime(next);
+          }}
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          className={control}
+          aria-label={muted ? t.posts.soundOn : t.posts.soundOff}
+          onClick={() => usePlayer.setState({ muted: !muted })}
+        >
+          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={control}
+          aria-label={full ? t.posts.exitFullScreen : t.posts.fullScreen}
+          onClick={toggleFull}
+        >
+          {full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+        </Button>
+      </div>
+    </div>
+  );
+}

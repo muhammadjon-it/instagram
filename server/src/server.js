@@ -3,14 +3,19 @@ import { pathToFileURL } from "node:url";
 import { createApp } from "./app.js";
 import { authenticate as sessionAuthenticate } from "./middleware/auth.js";
 import { loadConfig } from "./config.js";
+import { createLive } from "./live.js";
 import { getDb } from "./db/client.js";
 import { createMailer } from "./mail/mailer.js";
 import { createSafeLogger } from "./utils/logger.js";
 import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
 import { createUploadService } from "./media/uploads.js";
+import { createAccountRemoval } from "./services/accountRemoval.js";
 import { createConversationService } from "./services/conversation.js";
 import { createMessageService } from "./services/message.js";
+
+// Файли 500 МБ бо интернети суст аз 5 дақиқаи пешфарзи Node зиёдтар меравад.
+const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
 
 // Ҳамаи қисмҳои серверро пайваст мекунад. Санҷишҳо онро бо базаи худ ва authenticate-и санҷишӣ месозанд.
 export function createStack({
@@ -21,7 +26,8 @@ export function createStack({
   retryMs,
   sweepMs,
   write,
-  now,
+  now = () => new Date(),
+  liveCheckMs,
   mailer = createMailer(config),
 } = {}) {
   const logger = createSafeLogger(write);
@@ -35,7 +41,16 @@ export function createStack({
     ...(sweepMs ? { sweepMs } : {}),
   });
   const uploads = createUploadService({ db, storage });
+  const removal = createAccountRemoval({ db, storage, now, logger });
   const messages = createMessageService(db);
+  const live = createLive({
+    db,
+    authenticate,
+    origins: config.origins,
+    now,
+    logger,
+    checkMs: liveCheckMs,
+  });
   const app = createApp({
     db,
     authenticate,
@@ -45,19 +60,26 @@ export function createStack({
     uploads,
     now,
     mailer,
+    live,
     origins: config.origins,
     secure: config.secure,
+    totpKey: config.totpKey,
   });
-  const server = createServer(app);
+  const server = createServer({ requestTimeout: REQUEST_TIMEOUT }, app);
+  live.attach(server);
   return {
     app,
     server,
     storage,
     pipeline,
+    live,
+    removal,
     logger,
     services: { conversations: createConversationService(db), messages },
     async close() {
       pipeline.close();
+      await removal.close();
+      live.close();
       await new Promise((resolve) => {
         server.close(resolve);
         server.closeAllConnections();
@@ -71,9 +93,10 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const config = loadConfig();
-  const { server, pipeline } = createStack({ db: getDb(), config });
+  const { server, pipeline, removal } = createStack({ db: getDb(), config });
   server.listen(config.port, () => {
     console.log(`Instagram API listening on ${config.port}`);
     pipeline.start();
+    removal.start();
   });
 }

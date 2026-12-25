@@ -5,7 +5,7 @@ import {
 } from "../controllers/publication.controller.js";
 import { handle } from "../middleware/handle.js";
 
-// Пост, Story ва Reel як хел сохта ва хонда мешаванд.
+// Reel. Пост ва Story route-и худро доранд.
 export function publicationRoutes(model) {
   const router = Router();
   router.post("/", handle(publish(model), { requireKey: true }));

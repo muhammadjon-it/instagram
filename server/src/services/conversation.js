@@ -1,6 +1,6 @@
 import { canAccessConversation } from "./permissions.js";
 import { forbidden } from "../utils/errors.js";
-import { toMessage } from "./message.js";
+import { messageInclude, toMessage } from "./message.js";
 
 export function createConversationService(db) {
   return {
@@ -33,7 +33,7 @@ export function createConversationService(db) {
         where: { conversationId: id },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 50,
-        include: { media: true },
+        include: messageInclude,
       });
       return { id, participantIds, messages: latest.reverse().map(toMessage) };
     },

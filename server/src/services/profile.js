@@ -1,38 +1,188 @@
 import { forbidden, invalid, notFound } from "../utils/errors.js";
+import { isVisible, visibleAccount } from "./accountState.js";
+import { canReadPrivateMedia } from "./permissions.js";
+import { toRestriction } from "./restriction.js";
+import { readRings } from "./storyAccess.js";
 
-const languages = new Set(["tg", "ru", "en"]);
-const toProfile = (row, viewerId) => ({
-  accountId: row.accountId,
-  displayName: row.displayName,
-  bio: row.bio,
-  avatarMediaId: row.avatarMediaId,
-  ...(row.accountId === viewerId ? { language: row.language } : {}),
-});
+const LANGUAGES = new Set(["tg", "ru", "en"]);
+const MAX_LINKS = 5;
+const CONTROL = /\p{Cc}/u;
+// Дар тавсиф сатри нав иҷозат аст.
+const CONTROL_EXCEPT_NEWLINE = /[^\P{Cc}\n]/u;
+
+function readText(value, field, max, control) {
+  if (value === null) return null;
+  if (typeof value !== "string") throw invalid(field);
+  const text = value.replaceAll("\r\n", "\n").trim();
+  if (text.length > max) throw invalid(field, "TOO_LONG");
+  if (control.test(text) || !text.isWellFormed()) throw invalid(field);
+  return text || null;
+}
+
+// "example.com" → "https://example.com/". Танҳо http ва https: "javascript:" рад мешавад.
+export function readLink(value, field) {
+  if (typeof value !== "string") throw invalid(field);
+  const text = value.trim();
+  const url = URL.parse(
+    /^[a-z][a-z\d+.-]*:(?!\d)/i.test(text) ? text : `https://${text}`,
+  );
+  if (
+    !url ||
+    !["http:", "https:"].includes(url.protocol) ||
+    !/[^.]\.[^.]/.test(url.hostname) ||
+    url.username ||
+    url.password
+  )
+    throw invalid(field);
+  if (url.href.length > 300) throw invalid(field, "TOO_LONG");
+  return url.href;
+}
+
+function readLinks(value) {
+  if (!Array.isArray(value)) throw invalid("links");
+  if (value.length > MAX_LINKS) throw invalid("links", "TOO_MANY");
+  return [...new Set(value.map((item) => readLink(item, "links")))];
+}
+
+async function readAvatar(db, value, accountId) {
+  if (value === null) return null;
+  if (typeof value !== "string") throw invalid("avatarMediaId");
+  const media = await db.media.findUnique({ where: { id: value } });
+  if (media?.ownerId !== accountId) throw forbidden();
+  if (media.kind !== "avatar" || media.state !== "PUBLISHED")
+    throw invalid("avatarMediaId");
+  return value;
+}
 
 export function createProfileService(db) {
+  // where: { id } ё { username }
+  async function read(where, viewerId) {
+    const row = await db.account.findUnique({
+      where,
+      include: {
+        profile: true,
+        followers: {
+          where: { followerId: viewerId },
+          select: { status: true },
+        },
+        following: {
+          where: { followingId: viewerId, status: "ACCEPTED" },
+          select: { id: true },
+        },
+        restrictions: {
+          where: { targetId: viewerId, blocked: true },
+          select: { ownerId: true },
+        },
+        restrictedBy: { where: { ownerId: viewerId } },
+      },
+    });
+    // Ҳисобе, ки бинандаро бастааст, аз номавҷуд фарқ надорад.
+    // Ҳисоби хомӯш ё дар интизори ҳазф низ (R-125).
+    const isOwner = row?.id === viewerId;
+    if (!row || row.restrictions.length || (!isOwner && !isVisible(row)))
+      throw notFound();
+    const followStatus = row.followers[0]?.status ?? null;
+    const restriction = toRestriction(row.restrictedBy[0]);
+    const profile = {
+      id: row.id,
+      username: row.username,
+      accountType: row.accountType,
+      visibility: row.visibility,
+      displayName: row.profile?.displayName ?? null,
+      avatarMediaId: row.profile?.avatarMediaId ?? null,
+      isOwner,
+      followStatus,
+      followsMe: row.following.length > 0,
+      restriction,
+    };
+    // Ҳисоби бастаи худро танҳо барои Unblock мебинем.
+    if (restriction.blocked)
+      return {
+        ...profile,
+        ring: null,
+        bio: null,
+        links: [],
+        canView: false,
+        counts: null,
+      };
+    const canView = canReadPrivateMedia({
+      ownerId: row.id,
+      viewerId,
+      visibility: row.visibility,
+      acceptedFollower: followStatus === "ACCEPTED",
+    });
+    const published = { authorId: row.id, state: "PUBLISHED" };
+    const [rings, posts, reels, followers, following, requests] =
+      await Promise.all([
+        readRings(db, viewerId, [row.id]),
+        db.post.count({ where: published }),
+        db.reel.count({ where: published }),
+        db.follow.count({
+          where: {
+            followingId: row.id,
+            status: "ACCEPTED",
+            follower: visibleAccount,
+          },
+        }),
+        db.follow.count({
+          where: {
+            followerId: row.id,
+            status: "ACCEPTED",
+            following: visibleAccount,
+          },
+        }),
+        isOwner
+          ? db.follow.count({
+              where: {
+                followingId: row.id,
+                status: "PENDING",
+                follower: visibleAccount,
+              },
+            })
+          : 0,
+      ]);
+    return {
+      ...profile,
+      ring: rings(row.id),
+      bio: row.profile?.bio ?? null,
+      // Дар профили пӯшида танҳо акс, ном, тавсиф ва шумораҳо намоёнанд (R-016).
+      links: canView ? (row.profile?.links ?? []) : [],
+      canView,
+      counts: { posts: posts + reels, followers, following },
+      ...(isOwner
+        ? { requestCount: requests, language: row.profile?.language }
+        : {}),
+    };
+  }
   return {
-    async get(accountId, viewerId) {
-      const row = await db.profile.findUnique({ where: { accountId } });
-      if (!row) throw notFound();
-      return toProfile(row, viewerId);
-    },
+    get: (id, viewerId) => read({ id }, viewerId),
+    getByUsername: (username, viewerId) =>
+      read({ username: username.toLowerCase() }, viewerId),
     async update(accountId, viewerId, input) {
       if (accountId !== viewerId) throw forbidden();
       const data = {};
-      for (const field of ["displayName", "bio"]) {
-        if (input[field] === undefined) continue;
-        if (input[field] !== null && typeof input[field] !== "string")
-          throw invalid(field);
-        data[field] = input[field];
-      }
+      if (input.displayName !== undefined)
+        data.displayName = readText(
+          input.displayName,
+          "displayName",
+          64,
+          CONTROL,
+        );
+      if (input.bio !== undefined)
+        data.bio = readText(input.bio, "bio", 150, CONTROL_EXCEPT_NEWLINE);
+      if (input.links !== undefined) data.links = readLinks(input.links);
+      if (input.avatarMediaId !== undefined)
+        data.avatarMediaId = await readAvatar(
+          db,
+          input.avatarMediaId,
+          accountId,
+        );
       if (input.language !== undefined) {
-        if (!languages.has(input.language)) throw invalid("language");
+        if (!LANGUAGES.has(input.language)) throw invalid("language");
         data.language = input.language;
       }
-      return toProfile(
-        await db.profile.update({ where: { accountId }, data }),
-        viewerId,
-      );
+      await db.profile.update({ where: { accountId }, data });
+      return read({ id: accountId }, viewerId);
     },
   };
 }

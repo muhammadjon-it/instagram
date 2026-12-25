@@ -1,11 +1,28 @@
 import { Router } from "express";
 import {
+  getBlocked,
+  getFollowers,
+  getFollowing,
   getProfile,
+  getProfileByUsername,
+  getProfileContent,
+  setPin,
   updateProfile,
+  updateRestriction,
 } from "../controllers/profile.controller.js";
 import { handle } from "../middleware/handle.js";
 
 export const profileRoutes = Router();
 
+profileRoutes.get("/blocked", handle(getBlocked));
+profileRoutes.get("/by-username/:username", handle(getProfileByUsername));
+
 profileRoutes.get("/:id", handle(getProfile));
 profileRoutes.patch("/:id", handle(updateProfile));
+profileRoutes.get("/:id/followers", handle(getFollowers));
+profileRoutes.get("/:id/following", handle(getFollowing));
+profileRoutes.patch("/:id/restriction", handle(updateRestriction));
+// kind: posts ё reels
+profileRoutes.get("/:id/content/:kind", handle(getProfileContent));
+profileRoutes.put("/:id/pins/:kind/:itemId", handle(setPin(true)));
+profileRoutes.delete("/:id/pins/:kind/:itemId", handle(setPin(false)));

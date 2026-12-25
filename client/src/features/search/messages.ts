@@ -1,5 +1,85 @@
 export default {
-  tg: {},
-  ru: {},
-  en: {},
+  tg: {
+    title: "Ҷустуҷӯ",
+    placeholder: "Ҷустуҷӯ",
+    clear: "Пок кардани матн",
+    back: "Бастани ҷустуҷӯ",
+    filters: "Филтрҳо",
+    types: {
+      top: "Беҳтаринҳо",
+      accounts: "Ҳисобҳо",
+      posts: "Нашрҳо",
+      tags: "Ҳештегҳо",
+    },
+    recent: "Ҷустуҷӯҳои охирин",
+    recentEmpty: "Ҷустуҷӯҳои охирин нестанд",
+    remove: (name: string) => `Аз таърих гирифтан: ${name}`,
+    clearAll: "Ҳамаро пок кардан",
+    clearTitle: "Таърихи ҷустуҷӯро пок кунем?",
+    clearHint: "Инро баргардонидан мумкин нест.",
+    empty: "Ҳеҷ чиз ёфт нашуд",
+    followers: (count: string) => `${count} обуначӣ`,
+    mutual: (names: string, more: number) =>
+      more
+        ? `Дӯстони умумӣ: ${names} ва боз ${more}`
+        : `Дӯстони умумӣ: ${names}`,
+    posts: (_: number, count: string) => `${count} нашр`,
+    post: (username: string) => `Нашри ${username}`,
+    tagEmpty: "Барои ин ҳештег нашри дастрас нест",
+  },
+  ru: {
+    title: "Поиск",
+    placeholder: "Поиск",
+    clear: "Очистить текст",
+    back: "Закрыть поиск",
+    filters: "Фильтры",
+    types: {
+      top: "Лучшее",
+      accounts: "Аккаунты",
+      posts: "Публикации",
+      tags: "Хештеги",
+    },
+    recent: "Недавние запросы",
+    recentEmpty: "Недавних запросов нет",
+    remove: (name: string) => `Убрать из истории: ${name}`,
+    clearAll: "Очистить всё",
+    clearTitle: "Очистить историю поиска?",
+    clearHint: "Это действие нельзя отменить.",
+    empty: "Ничего не найдено",
+    followers: (count: string) => `Подписчики: ${count}`,
+    mutual: (names: string, more: number) =>
+      more ? `Общие друзья: ${names} и ещё ${more}` : `Общие друзья: ${names}`,
+    posts: (_: number, count: string) => `Публикации: ${count}`,
+    post: (username: string) => `Публикация ${username}`,
+    tagEmpty: "Доступных публикаций с этим хештегом нет",
+  },
+  en: {
+    title: "Search",
+    placeholder: "Search",
+    clear: "Clear text",
+    back: "Close search",
+    filters: "Filters",
+    types: {
+      top: "Top",
+      accounts: "Accounts",
+      posts: "Posts",
+      tags: "Tags",
+    },
+    recent: "Recent searches",
+    recentEmpty: "No recent searches",
+    remove: (name: string) => `Remove from history: ${name}`,
+    clearAll: "Clear all",
+    clearTitle: "Clear search history?",
+    clearHint: "You can't undo this.",
+    empty: "Nothing found",
+    followers: (count: string) => `Followers: ${count}`,
+    mutual: (names: string, more: number) =>
+      more
+        ? `Mutual friends: ${names} and ${more} more`
+        : `Mutual friends: ${names}`,
+    posts: (value: number, count: string) =>
+      value === 1 ? "1 post" : `${count} posts`,
+    post: (username: string) => `Post by ${username}`,
+    tagEmpty: "No posts available for this hashtag",
+  },
 };

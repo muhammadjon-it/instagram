@@ -1,7 +1,9 @@
 import { COMMON_PASSWORDS } from "./commonPasswords.js";
 
 const MIN_AGE = 13;
-const LANGUAGES = ["tg", "ru", "en"];
+export const LANGUAGES = ["tg", "ru", "en"];
+const USERNAME_CHARS = /^[A-Za-z0-9_.]+$/;
+// Нуқта на дар аввал, на дар охир ва на ду бор паси ҳам.
 const USERNAME = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
 const LABEL = "[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?";
 const EMAIL = new RegExp(
@@ -33,7 +35,8 @@ function usernameError(username) {
   if (typeof username !== "string") return "INVALID";
   const name = username.trim();
   if (name.length > 30) return "TOO_LONG";
-  if (!USERNAME.test(name)) return "INVALID";
+  if (!USERNAME_CHARS.test(name)) return "INVALID";
+  if (!USERNAME.test(name)) return "DOTS";
   return RESERVED.has(name.toLowerCase()) ? "TAKEN" : null;
 }
 

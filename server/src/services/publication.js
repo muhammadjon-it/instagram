@@ -1,13 +1,16 @@
 import { canViewAccount } from "./access.js";
+import { notify, notifyCaption } from "./notify.js";
+import { withExtra } from "./postExtras.js";
+import { activeStories } from "./storyAccess.js";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 const transitions = {
   PROCESSING: new Set(["PUBLISHED", "FAILED"]),
   PUBLISHED: new Set(["ARCHIVED"]),
   FAILED: new Set(["PROCESSING"]),
-  ARCHIVED: new Set(),
+  ARCHIVED: new Set(["PUBLISHED"]),
 };
 const kinds = {
   post: ["post-image", "post-video"],
@@ -35,31 +38,66 @@ export function createPublicationService(db, model) {
 
 const usesMedia = (model, mediaId) =>
   model === "post" ? { media: { some: { id: mediaId } } } : { mediaId };
-const published = (model) =>
-  model === "story" ? { expiresAt: new Date(Date.now() + DAY_MS) } : {};
+// 24 соати Story аз лаҳзаи нашр ҳисоб мешавад (008-AC32).
+const published = (model, now = new Date()) =>
+  model === "story"
+    ? { publishedAt: now, expiresAt: new Date(now.getTime() + DAY_MS) }
+    : {};
+
+// Одамони қайдшуда хабар мегиранд, танҳо агар худи Story-ро дида тавонанд (008-AC54).
+export async function notifyStory(tx, { id, authorId }) {
+  const mentions = await tx.storyElement.findMany({
+    where: { storyId: id, kind: "MENTION" },
+    select: { accountId: true },
+  });
+  const people = [];
+  for (const { accountId } of mentions)
+    if (
+      await tx.story.count({
+        where: { AND: [{ id }, activeStories(accountId)] },
+      })
+    )
+      people.push(accountId);
+  if (people.length)
+    await notify(tx, people, {
+      kind: "STORY_MENTION",
+      actorId: authorId,
+      storyId: id,
+    });
+}
 
 // Файлҳои як карусел ҳолаташро якҷоя муайян мекунанд, пас тағйирҳои онҳо навбат ба навбат мераванд.
 // Онро пеш аз иваз кардани ҳолати Media даъват кунед.
 export async function lockPosts(tx, mediaId) {
-  await tx.$queryRaw`SELECT p."id" FROM "Post" p JOIN "_MediaToPost" l ON l."B" = p."id" WHERE l."A" = ${mediaId} ORDER BY p."id" FOR UPDATE OF p`;
+  await tx.$queryRaw`SELECT p."id" FROM "Post" p JOIN "Media" m ON m."postId" = p."id" WHERE m."id" = ${mediaId} FOR UPDATE OF p`;
 }
 
 export async function publishReady(tx, mediaId) {
-  await createPublicationService(tx, "post").transition(
+  const count = await createPublicationService(tx, "post").transition(
     {
       ...usesMedia("post", mediaId),
       AND: { media: { every: { state: "PUBLISHED" } } },
     },
     "PROCESSING",
     "PUBLISHED",
+    { publishedAt: new Date() },
   );
-  for (const model of ["story", "reel"])
-    await createPublicationService(tx, model).transition(
+  if (count)
+    await notifyCaption(
+      tx,
+      await tx.post.findFirstOrThrow({ where: usesMedia("post", mediaId) }),
+    );
+  for (const model of ["story", "reel"]) {
+    const changed = await createPublicationService(tx, model).transition(
       usesMedia(model, mediaId),
       "PROCESSING",
       "PUBLISHED",
       published(model),
     );
+    if (changed && model === "story")
+      for (const story of await tx.story.findMany({ where: { mediaId } }))
+        await notifyStory(tx, story);
+  }
 }
 export async function failPublications(tx, mediaId) {
   for (const model of Object.keys(kinds))
@@ -83,12 +121,18 @@ export async function retryPublications(tx, mediaId) {
     );
 }
 
-const include = {
-  post: {
-    media: { orderBy: { createdAt: "asc" } },
-    _count: { select: { likes: true } },
+export const postInclude = {
+  media: { orderBy: { position: "asc" } },
+  author: {
+    select: {
+      id: true,
+      username: true,
+      profile: { select: { displayName: true, avatarMediaId: true } },
+    },
   },
-  story: { media: true },
+};
+const include = {
+  post: postInclude,
   reel: { media: true },
 };
 export const toMedia = (m) => ({
@@ -100,80 +144,57 @@ export const toMedia = (m) => ({
   height: m.height,
   durationMs: m.durationMs,
 });
-const toDto = (model, row) => ({
+export const toPostDto = (row) => ({
+  id: row.id,
+  authorId: row.authorId,
+  author: {
+    id: row.author.id,
+    username: row.author.username,
+    displayName: row.author.profile?.displayName ?? null,
+    avatarMediaId: row.author.profile?.avatarMediaId ?? null,
+  },
+  state: row.state,
+  caption: row.caption,
+  pinned: Boolean(row.pinnedAt),
+  aspect: row.aspect,
+  createdAt: row.createdAt,
+  publishedAt: row.publishedAt,
+  media: row.media.map(toMedia),
+});
+const toDto = (row) => ({
   id: row.id,
   authorId: row.authorId,
   state: row.state,
   createdAt: row.createdAt,
   media: [row.media].flat().map(toMedia),
-  ...(model === "post"
-    ? { caption: row.caption, likeCount: row._count.likes }
-    : {}),
-  ...(model === "story" ? { expiresAt: row.expiresAt } : {}),
 });
 
-export async function createPublication(
-  db,
-  model,
-  authorId,
-  { mediaIds, caption },
-) {
-  const max = model === "post" ? 20 : 1;
-  if (
-    !Array.isArray(mediaIds) ||
-    !mediaIds.length ||
-    mediaIds.length > max ||
-    new Set(mediaIds).size !== mediaIds.length ||
-    mediaIds.some((id) => typeof id !== "string")
-  )
-    throw invalid("mediaIds");
-  if (
-    caption !== undefined &&
-    caption !== null &&
-    (typeof caption !== "string" || caption.length > 2200)
-  )
-    throw invalid("caption");
+// Reel як файл дорад. Постро services/post.js месозад, Story-ро services/story.js.
+export async function createPublication(db, model, authorId, { mediaId }) {
+  if (typeof mediaId !== "string" || !mediaId) throw invalid("mediaIds");
   return withTransaction(db, async (tx) => {
     // Қулф намегузорад, ки коркарди файл дар байни санҷиш ва сохтани нашр тамом шавад.
-    await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ANY(${mediaIds}) ORDER BY "id" FOR UPDATE`;
-    const media = await tx.media.findMany({ where: { id: { in: mediaIds } } });
-    if (
-      media.length !== mediaIds.length ||
-      media.some((m) => m.ownerId !== authorId)
-    )
-      throw forbidden();
-    if (media.some((m) => !kinds[model].includes(m.kind)))
+    await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ${mediaId} FOR UPDATE`;
+    const media = await tx.media.findUnique({ where: { id: mediaId } });
+    if (media?.ownerId !== authorId) throw forbidden();
+    if (!kinds[model].includes(media.kind))
       throw invalid("mediaIds", "WRONG_KIND");
-    if (media.some((m) => !m.queuedAt))
-      throw appError(409, "UPLOAD_INCOMPLETE");
-    if (media.some((m) => m.state === "FAILED"))
+    if (!media.queuedAt) throw appError(409, "UPLOAD_INCOMPLETE");
+    if (media.state === "FAILED")
       throw appError(409, "MEDIA_PROCESSING_FAILED");
-    const state = media.every((m) => m.state === "PUBLISHED")
-      ? "PUBLISHED"
-      : "PROCESSING";
-    const link =
-      model === "post"
-        ? {
-            caption: caption ?? null,
-            media: { connect: mediaIds.map((id) => ({ id })) },
-          }
-        : { mediaId: mediaIds[0] };
     const row = await tx[model].create({
       data: {
         authorId,
-        state,
-        ...link,
-        ...(model === "story"
-          ? { expiresAt: new Date(Date.now() + DAY_MS) }
-          : {}),
+        state: media.state === "PUBLISHED" ? "PUBLISHED" : "PROCESSING",
+        mediaId,
       },
       include: include[model],
     });
-    return toDto(model, row);
+    return toDto(row);
   });
 }
 
-// Нашри нотайёр, ноком, бойгонӣ ё муҳлатгузаштаро танҳо соҳибаш мебинад.
+// Нашри нотайёр, ноком ё бойгониро танҳо соҳибаш мебинад.
 export async function readPublication(db, model, id, viewerId) {
   const row = await db[model].findUnique({
     where: { id },
@@ -181,12 +202,10 @@ export async function readPublication(db, model, id, viewerId) {
   });
   if (!row) throw forbidden();
   if (row.authorId !== viewerId) {
-    if (
-      row.state !== "PUBLISHED" ||
-      (row.expiresAt && row.expiresAt <= new Date())
-    )
-      throw forbidden();
+    if (row.state !== "PUBLISHED") throw forbidden();
     if (!(await canViewAccount(db, row.authorId, viewerId))) throw forbidden();
   }
-  return toDto(model, row);
+  return model === "post"
+    ? withExtra(db, viewerId, toPostDto(row))
+    : toDto(row);
 }

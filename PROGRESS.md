@@ -1,6 +1,6 @@
 # Дар куҷо истодаем
 
-Инсон ё зеҳни сунъӣ корро аз ҳамин файл давом медиҳад. Охирин навсозӣ: 2026-12-24.
+Инсон ё зеҳни сунъӣ корро аз ҳамин файл давом медиҳад. Охирин навсозӣ: 2026-12-25.
 Баъди ҳар қисми тайёр танҳо бахши худро нав кунед, дар ҳамон commit.
 
 ## Мақсад
@@ -11,25 +11,60 @@
 ## Ҳоло чӣ кор мекунад
 
 - Сервер ва база (001): аккаунт, профил, обуна, пост, лайк, файл, паём. API дар `server/src/routes/`.
-- Вуруд дар сервер (002, T1–T6): сабти ном бо рамзи Email, вуруд, баромад, сессия.
-- Сервери веб (T8) ва се забон (T10).
+- Вуруд, забон ва меню (002): сабти ном бо рамзи Email, вуруд, баромад, меню барои компютер ва телефон, огоҳиномаҳо, Create, More, се забон, навори офлайн. Тавсиф: `specs/auth.md`, `specs/app-shell.md`. Тугма, input ва равзана: `client/src/shared/ui/README.md`.
+- Нашр ва лента (004): Create бо буриш ва тартиб, лентаи Following, саҳифаи пост, таҳрир, ҳазф, карусел, плеер. Тавсиф: `specs/posts.md`, `specs/feed.md`.
+- Амният ва танзимот (005): Settings, 2FA, барқарорсозии парол, More, чанд ҳисоб, намуди торик, архив, хомӯшкунӣ ва ҳазфи ҳисоб.
 - База локалӣ аст: `npm run db:local` дар ҳар компютер ҳамон ҷадвалҳо ва аккаунтҳои `ali`, `vali`, `madina`-ро месозад. Neon (Frankfurt) санҷида шуд ва то охири лоиҳа хомӯш аст.
+- Огоҳиномаҳо ва ҷустуҷӯ (007): панел ва саҳифаи Notifications, ҷустуҷӯ дар Explore бо се навишт, таърих, `/tags/[tag]`.
+- Stories (008): навор дар Home, сохтан бо Poll, савол, лағжонак, пайванд ва қайд, Close Friends, бойгонӣ ва Highlights дар профил. Тавсиф: `specs/stories.md`.
 
-Дар браузер ҳоло танҳо «Instagram» ва интихоби забон ҳаст. Саҳифаи вуруд ҳанӯз нест.
+Дар браузер: сабти ном ё вуруд бо `ali`, `vali`, `madina`, баъд Home бо меню. Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд. Бе `SMTP_URL` рамзи Email дар `var/outbox/` аст.
 
 ## Муҳаммадҷон · branch `muhammadjon`
 
-- **Вазифа:** 002, нақша `changes/002-app-shell-auth/plan.md`.
-- **Қадами баъдӣ:** T11 (тугма, input, modal), баъд T12 (вуруд), T13 (сабти ном), T14, T15 (меню).
-- **Интизори ҷавоби Муҳаммадҷон:** насби `radix-ui`, `lucide-react`, `class-variance-authority`, `cn` барои T11. То «ҳа» насб накунед.
-- **Мавқуф:** T7 (паёми зинда, технология интихоб нашудааст); T9 (Playwright, баъди саҳифаҳои аввал, вале пеш аз анҷоми 002); Swagger.
+- **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
+- **004 тайёр:** ҳамаи 16 вазифа, исбот `changes/004-posts-feed/evidence.md`. Баррасии мустақил шуд, эродҳои ҷиддӣ ислоҳ шуданд (`report.md`). Мондааст: тасдиқи қоидаи «Аслӣ» аз Муҳаммадҷон ва Pull Request ба `main`. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
+- **008 тайёр** (`changes/008-stories-highlights/`): Stories, тамошогар, элементҳо, Close Friends, Archive, Highlights. Тавсиф: `specs/stories.md`, исбот: `evidence.md`. Мондааст: баррасӣ.
+- **Қадами баъдӣ:** баррасии 006 ва 008, баъд Pull Request ба `main`.
+- **Ба Ваҳоб гуфтан (008):**
+  - migration-и нав `20261225030000_stories_highlights`: баъди merge `npm run db:local`.
+  - Ҳар рӯйхати Stories танҳо аз `services/storyAccess.js` гузарад (24 соат, Private, Block, Close Friends).
+  - Дар файлҳои Ваҳоб иваз шуд: `features/profile/{ProfileHeader,ProfileScreen,useProfile}`, `features/settings/{sections,SettingsSection,messages}`, `features/notifications/`, сервер `services/{accountRemoval,dataExport,restriction,notification,notify,profile}.js`, тестҳо `e2e/people.js`, `005-settings`, `007-notifications`, `integration/005-export`.
+  - Тести `[006-AC5]` ислоҳ шуд. Барои тестҳои ҳамзамон `E2E_SLOT=1` ва ғ. (`e2e/slot.js`).
+- **Enter ва намуд:** шарҳ бо Enter меравад, матнҳои дароз бо Ctrl+Enter (`e2e/submit.spec.js`); Light/Dark дар 0,4 сония оҳиста иваз мешавад (`shared/theme.ts`). Ба Ваҳоб гуфтан: `ReportDialog.tsx`, `EditProfileDialog.tsx`, `theme.ts` ва `005-settings.spec.js` тағйир ёфтанд.
+- **Чанд ҳисоб:** дар «Иваз кардани ҳисоб» акнун аккаунти нав низ сохта мешавад (`SwitchDialog.tsx`, `SignupForm.tsx`).
+- **Ба Ваҳоб гуфтан:** дар `client/src/shared/` тағйир ёфт: `api/client.ts` (`endSession`), `api/QueryProvider.tsx`, `api/upload.ts` (нав), `i18n/dates.ts` (`formatAgo`), `i18n/errors.ts`, `ui/dialog.tsx` ва `ui/returnFocus.ts` (фокус баъди бастани равзана); саҳифаи `/tags/[tag]` муваққатӣ аст, онро дар 007 иваз мекунад.
+- **006** (`changes/006-likes-comments-saves/`): spec ва ADR-0033 тасдиқ шуданд. Нақша (18 вазифа) бо коди 003 мувофиқ ва аз нав тасдиқ шуд. Ҳамаи 18 вазифа тайёр (Ваҳоб ба тағйири файлҳояш розӣ шуд). Мондааст: баррасӣ. Тавсиф: `specs/interactions.md`. Migration-ҳои нав: `20261224220000_interactions`, `20261224230000_post_restored`.
+- **003-и Ваҳоб** ба `muhammadjon` ҳамроҳ шуд (155 тести сервер ва 62 тести Chrome гузашт). Ваҳоб ба тағйири `profileContent.js` ва `e2e/people.js` розӣ шуд, он дар T1 иҷро шуд.
+- **Меню** мисли Instagram шуд: иконкаҳои худамон дар `client/src/features/shell/NavIcons.tsx`, скриншот `changes/002-app-shell-auth/evidence/002-AC42-menu.png`.
+- **Аватари меню ислоҳ шуд:** акси кушоданашаванда акнун ҳарфи аввалро нишон медиҳад, ҳалқаи фаъол доира аст (`e2e/002-menu-avatar.spec.js`). Ба Ваҳоб гуфтан: `shared/ui/Avatar.tsx` тағйир ёфт.
+- **Дизайни мисли Instagram** тайёр: модали пост `interactions/PostDialog.tsx`, менюи «•••» `shared/ui/action-menu.tsx`, тӯри профил `interactions/ProfileGrid.tsx`, филтрҳо `posts/create/FilterStep.tsx` ва `looks.ts`. Тест: `e2e/design.spec.js`, скриншотҳо: `design/evidence/`, фарқҳои боқимонда: `design/differences.md`.
+- **Аз Ваҳоб розигӣ пурсидан (дизайн):** `features/profile/ProfileTabs.tsx` ва `e2e/003-profile.spec.js` тағйир ёфтанд. Гуфтан: `shared/ui/dialog.tsx`, `shared/i18n/common.ts`, ва нав `shared/ui/{action-menu,EmojiButton}.tsx`.
+- **005-и Ваҳоб** ба `muhammadjon` ҳамроҳ шуд. Ҳисоби хомӯш ё ҳазфшуда акнун дар шарҳ, лайк, бознашр ва захира ҳам пинҳон аст: `notBlocked` (`services/relations.js`) `visibleAccount`-ро дар бар мегирад, тест `006-hidden.test.js`. Менюи More: «Захирашуда» ва «Бойгонӣ» болои бандҳои Ваҳоб.
+- **Ба Ваҳоб гуфтан:** T18 ҳоло мумкин аст. Аз AC47 пинҳонкунӣ тайёр, мондааст: ҳангоми ҳазфи ниҳоӣ шарҳ, бознашр, захира, маҷмӯа ва шикоятҳоро нест кардан (`accountRemoval.js`) ва Your Activity.
+- **Боркунии саҳифаҳо:** `loading.tsx` дар ҳар саҳифа ва хати боло (`e2e/loading.spec.js`, `specs/app-shell.md`). Ба Ваҳоб гуфтан: саҳифаҳои нави ӯ (Explore, огоҳиҳо, ҳештег) Skeleton-и худро ба `loading.tsx` гузоранд; Home акнун дар `app/(app)/(home)/` аст.
+- **Профил мисли Instagram:** `/accounts/edit` ба ҷои равзана, менюи танзимот, `/archive/stories`, Highlight дар ду қадам, хати боркунӣ `#0095f6`, скролбари умумӣ. Тест: `e2e/profile-page.spec.js`. «Пол» нест, дар база майдон надорад. **Ба Ваҳоб гуфтан:** `features/profile/{ProfileHeader,EditProfile,AvatarMenu,ShareDialog}.tsx` (`EditProfileDialog` ва `PrivacyDialog` нест шуданд), `features/settings/{SettingsShell,MoreItems,sections}`, `shared/ui/{Avatar,dialog,menu,NavProgress}.tsx`, `globals.css`.
+- **Мавқуф:** Swagger.
 
 ## Ваҳоб · branch `vahob`
 
-- **Вазифа:** 003 — профил, обуна ва махфият. Талабот: R-003, R-005, R-014, R-015, R-016, R-122, R-123, R-128, R-130 дар `tz/TZ.md`.
-- **Қадами баъдӣ:** лоиҳаро сар кардан (`docs/database-setup.md`), баъд `changes/003-.../spec.md` ва `plan.md`. Баъди тасдиқи онҳо қисми сервер.
-- **Аллакай ҳаст, нусха насозед:** `profile` ва `follow` дар `server/src/{routes,controllers,services}/`.
-- **Саҳифаҳо:** баъди T11 ва T14, чунки тугмаҳо ва санҷиши вуруд аз он ҷо меоянд.
+- **Вазифа:** 005 — T1–T17 тайёр: 2FA, барқарорсозии парол, Settings, More, чанд ҳисоб, архив, хомӯшкунӣ ва ҳазф. Тавсиф: `specs/settings.md`, `specs/account-security.md`, исбот: `changes/005-security-settings/evidence.md`.
+- **Мондааст дар 005:** T18 (006 тайёр шуд, ҳоло мумкин аст) ва T20 (бо 009). T19 бо 007 тайёр шуд.
+- **007 тайёр** (T1–T11): огоҳиномаҳо, ҷустуҷӯ, таърих, саҳифаи ҳештег, навъҳо дар Settings. Тавсиф: `specs/notifications.md`, `specs/search.md`, исбот: `changes/007-notifications-search/evidence.md`. T12 (Reels, ҷой, аудио) баъди 010 ва 017.
+- **`[006-AC5]`** (`e2e/006-likes.spec.js:120`) як вақт ду бор афтод, баъд 9 бор гузашт. Сабабаш ёфт нашудааст.
+- **Қадами баъдӣ:** `TOTP_KEY`-ро ба `.env` гузоштан (`docs/database-setup.md`), QR-ро бо телефон санҷидан, баъд баррасии 005 ва 007 ва Pull Request ба `main`. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **Ба Муҳаммадҷон гуфтан (007):**
+  - migration-и нав `20261225010000_notifications_search`: баъди merge `npm run db:local`.
+  - Дар файлҳои ӯ иваз шуд: сервер `services/{like,repost,comment,post,publication}.js`, `auth.controller.js`; client `features/shell/{AppShell,NotificationsPanel}.tsx`, `interactions/ProfileGrid.tsx` (`onOpen`), `app/(app)/{explore,tags}/`; тестҳо `e2e/{posts,002-shell.spec,004-post.spec}.js`.
+  - Барои 008 ва 010: огоҳиномаи нав бо `services/notify.js` ва рӯйхати навъҳо, тартибаш дар `specs/notifications.md`. Барои 012: ҷойи шабакаи Explore дар `features/search/SearchPage.tsx`.
+- **Ба Муҳаммадҷон гуфтан (005):**
+  - migration-и нав `20261224171321_security_settings`: баъди merge `npm run db:local`.
+  - Ҳар рӯйхати нави одамон ё мавод `visibleAccount`-ро аз `server/src/services/accountState.js` истифода барад, вагарна ҳисоби хомӯш он ҷо мебарояд.
+  - Дар файлҳои ӯ иваз шуд: `features/auth/` (вуруди дуқадама), `features/shell/{MoreMenu,AppShell}.tsx`, `app/{layout.tsx,globals.css}` (намуди торик, ранги `link`), `shared/i18n/{dates,errors}.ts`, `posts/{PostCard,Caption}.tsx`, сервер `login.js`, `sessions.js`, `challenges.js`, `throttle.js`, `feed.js`, `like.js`, `publication.js`, `live.js`, тестҳо `e2e/{api,helpers,people}.js`, `e2e/002-login.spec.js`, `playwright.config.js`.
+  - Санаро бо `formatDate(date, locale, timeZone)` нишон диҳед, `timeZone` аз `useMe()`.
+  - Паём `sender.deleted` дорад: барои 009 матни `t.settings.deletedUser`.
+- **Аз 003:** migration `20261224200000_profile_privacy`, `Avatar` бо `mediaId`, хатои `pinLimit`, `services/{access,account,media,message}.js` Block-ро месанҷанд.
+- **Барои 009 ҳаст:** канали зинда `server/src/live.js` (Socket.IO).
 
 ## Барои ҳарду муҳим
 

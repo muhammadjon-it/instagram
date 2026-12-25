@@ -1,0 +1,24 @@
+import { Router } from "express";
+import {
+  archive,
+  createPostHandler,
+  getArchivedPosts,
+  getPendingPosts,
+  removePost,
+  retryPostHandler,
+  updatePost,
+} from "../controllers/post.controller.js";
+import { getPublication } from "../controllers/publication.controller.js";
+import { handle } from "../middleware/handle.js";
+
+export const postRoutes = Router();
+
+postRoutes.post("/", handle(createPostHandler, { requireKey: true }));
+postRoutes.get("/pending", handle(getPendingPosts));
+postRoutes.get("/archived", handle(getArchivedPosts));
+postRoutes.get("/:id", handle(getPublication("post")));
+postRoutes.patch("/:id", handle(updatePost));
+postRoutes.delete("/:id", handle(removePost));
+postRoutes.post("/:id/archive", handle(archive(true)));
+postRoutes.post("/:id/restore", handle(archive(false)));
+postRoutes.post("/:id/retry", handle(retryPostHandler));

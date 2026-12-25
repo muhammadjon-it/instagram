@@ -1,0 +1,140 @@
+import { lockAccount } from "./accountState.js";
+import { createThrottle } from "./throttle.js";
+
+const HOUR = 60 * 60_000;
+
+// Ҳазфи ниҳоӣ баъди 30 рӯз (R-125, ADR-0035). Сатри ҳисоб холӣ мемонад, то паёмҳои ӯ дар чати дигарон боқӣ бошанд.
+export function createAccountRemoval({
+  db,
+  storage,
+  now,
+  logger,
+  everyMs = HOUR,
+}) {
+  const throttle = createThrottle({ db, now });
+  let timer;
+  let running = Promise.resolve();
+
+  // Файли паём мемонад, ҳама файлҳои дигар нест мешаванд.
+  const files = (client, ownerId) =>
+    client.media.findMany({
+      where: { ownerId, messages: { none: {} } },
+      select: { id: true, objectKey: true, displayKey: true },
+    });
+  const removeFiles = async (rows) => {
+    for (const key of rows.flatMap((m) => [m.objectKey, m.displayKey]))
+      if (key) await storage.remove(key);
+  };
+
+  async function remove(id) {
+    // Файлҳо пеш аз сатрҳо: агар сервер дар миёна хомӯш шавад, такрор онҳоро меёбад.
+    // Ин бехатар аст, чунки баъди deleteAt ҳисобро барқарор кардан мумкин нест.
+    await removeFiles(await files(db, id));
+    const left = await db.$transaction(async (tx) => {
+      const row = await lockAccount(tx, id);
+      if (row?.state !== "DELETING" || row.deleteAt > now()) return [];
+      const media = await files(tx, id);
+      const accountId = id;
+      await tx.post.deleteMany({ where: { authorId: id } });
+      await tx.story.deleteMany({ where: { authorId: id } });
+      await tx.reel.deleteMany({ where: { authorId: id } });
+      await tx.highlight.deleteMany({ where: { accountId } });
+      await tx.storyView.deleteMany({ where: { accountId } });
+      await tx.storyAnswer.deleteMany({ where: { accountId } });
+      await tx.storyElement.deleteMany({ where: { accountId } });
+      await tx.closeFriend.deleteMany({
+        where: { OR: [{ ownerId: id }, { friendId: id }] },
+      });
+      await tx.like.deleteMany({ where: { accountId } });
+      await tx.media.deleteMany({
+        where: { id: { in: media.map((m) => m.id) } },
+      });
+      await tx.follow.deleteMany({
+        where: { OR: [{ followerId: id }, { followingId: id }] },
+      });
+      await tx.restriction.deleteMany({
+        where: { OR: [{ ownerId: id }, { targetId: id }] },
+      });
+      await tx.notification.deleteMany({
+        where: { OR: [{ recipientId: id }, { actorId: id }] },
+      });
+      await tx.searchHistory.deleteMany({
+        where: { OR: [{ accountId }, { kind: "ACCOUNT", targetKey: id }] },
+      });
+      for (const model of [
+        "session",
+        "authTicket",
+        "twoFactor",
+        "backupCode",
+        "problemReport",
+        "idempotencyRecord",
+        "profile",
+      ])
+        await tx[model].deleteMany({ where: { accountId } });
+      await tx.emailChallenge.deleteMany({
+        where: { email: { in: [row.email, row.username] } },
+      });
+      for (const key of [
+        row.username,
+        `2fa:${id}`,
+        `recovery:${id}`,
+        `confirm:${id}`,
+      ])
+        await throttle.clear(key, tx);
+      // Номи корбар ва почта озод мешаванд.
+      await tx.account.update({
+        where: { id },
+        data: {
+          username: `deleted_${id}`.toLowerCase(),
+          email: `deleted_${id}@invalid`.toLowerCase(),
+          passwordHash: "",
+          birthDate: null,
+          accountType: "PERSONAL",
+          visibility: "PRIVATE",
+          state: "DELETED",
+          deleteAt: null,
+        },
+      });
+      return media;
+    });
+    await removeFiles(left);
+  }
+
+  async function sweep() {
+    await db.authTicket.deleteMany({ where: { expiresAt: { lte: now() } } });
+    const rows = await db.account.findMany({
+      where: { state: "DELETING", deleteAt: { lte: now() } },
+      select: { id: true },
+    });
+    for (const { id } of rows)
+      await remove(id).catch((error) =>
+        // Соати баъдӣ аз нав кӯшиш мешавад.
+        logger.error("account.removal_failed", {
+          errorName: error.name,
+          errorCode: error.code,
+        }),
+      );
+  }
+  const run = () => {
+    running = sweep().catch((error) =>
+      logger.error("account.sweep_failed", {
+        errorName: error.name,
+        errorCode: error.code,
+      }),
+    );
+    return running;
+  };
+
+  return {
+    sweep: run,
+    start() {
+      run();
+      timer = setInterval(run, everyMs);
+      timer.unref();
+    },
+    close() {
+      clearInterval(timer);
+      return running;
+    },
+  };
+}

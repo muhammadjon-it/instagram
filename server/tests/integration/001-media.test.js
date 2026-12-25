@@ -193,7 +193,7 @@ test("[001-AC6] [001-AC8] failed processing publishes nothing and Retry finishes
     },
   });
   t.after(() => f.close({ keep: true }));
-  const up = await f.upload(
+  const up = await f.put(
     ali.id,
     "post-image",
     "image/jpeg",
@@ -201,7 +201,7 @@ test("[001-AC6] [001-AC8] failed processing publishes nothing and Retry finishes
   );
   const post = await f.call(ali.id, "POST", "/api/posts", {
     caption: "retry",
-    mediaIds: [up.id],
+    media: [{ id: up.id }],
   });
   assert.deepEqual([post.status, post.body.state], [201, "PROCESSING"]);
   postCreated();
@@ -288,7 +288,7 @@ test("[001-AC1] [001-AC6] data survives a restart and unfinished processing resu
     root: s.root,
     optimize: () => new Promise(() => {}),
   });
-  const up = await stuck.upload(
+  const up = await stuck.put(
     ali.id,
     "post-image",
     "image/jpeg",
@@ -296,7 +296,7 @@ test("[001-AC1] [001-AC6] data survives a restart and unfinished processing resu
   );
   const post = await stuck.call(ali.id, "POST", "/api/posts", {
     caption: "баъди restart",
-    mediaIds: [up.id],
+    media: [{ id: up.id }],
   });
   await stuck.close({ keep: true });
   const friend = await makeAccount(s.db, "media_friend");
@@ -417,7 +417,7 @@ test("[001-AC8] a carousel leaves FAILED only when its last failed file is retri
   for (let i = 0; i < 2; i += 1)
     ids.push(
       (
-        await f.upload(
+        await f.put(
           ali.id,
           "post-image",
           "image/jpeg",
@@ -425,7 +425,9 @@ test("[001-AC8] a carousel leaves FAILED only when its last failed file is retri
         )
       ).id,
     );
-  const post = await f.call(ali.id, "POST", "/api/posts", { mediaIds: ids });
+  const post = await f.call(ali.id, "POST", "/api/posts", {
+    media: ids.map((id) => ({ id })),
+  });
   open();
   await f.pipeline.idle();
   broken = false;
@@ -538,7 +540,7 @@ test("[001-AC8] retrying both failed carousel files at once publishes the post",
     for (let i = 0; i < 2; i += 1)
       ids.push(
         (
-          await f.upload(
+          await f.put(
             ali.id,
             "post-image",
             "image/jpeg",
@@ -546,7 +548,9 @@ test("[001-AC8] retrying both failed carousel files at once publishes the post",
           )
         ).id,
       );
-    const post = await f.call(ali.id, "POST", "/api/posts", { mediaIds: ids });
+    const post = await f.call(ali.id, "POST", "/api/posts", {
+      media: ids.map((id) => ({ id })),
+    });
     open();
     await f.pipeline.idle();
     broken = false;

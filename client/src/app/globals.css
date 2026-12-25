@@ -2,36 +2,158 @@
 
 /* Рангҳо аз DESIGN-TZ.md, боби 2 */
 :root {
+  color-scheme: light;
   --bg: #ffffff;
-  --surface: #fafafa;
-  --line: #dbdbdb;
-  --ink: #111111;
-  --muted: #737373;
+  --surface: #f3f5f7;
+  --secondary: #f0f2f5;
+  --popover: #ffffff;
+  --line: #dbdfe4;
+  --ink: #0c1014;
+  --muted: #6a717a;
+  /* Матни хато аз тугмаи сурх торик аст, то ба осонӣ хонда шавад (WCAG AA). */
+  --danger-ink: #c7253a;
+  /* Пайванди кабуд: дар намуди торик равшантар, то хонда шавад. */
+  --link: #4a5df9;
+  --scroll: rgb(0 0 0 / 0.25);
+  --scroll-hover: rgb(0 0 0 / 0.4);
+}
+/* Намуди торик: интихоби худи корбар, ё System бо танзими дастгоҳ (R-124). */
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    color-scheme: dark;
+    --bg: #0c1014;
+    --surface: #25292e;
+    --secondary: #25292e;
+    --popover: #212328;
+    --line: #2b3036;
+    --ink: #f8f9f9;
+    --muted: #a2aab4;
+    --danger-ink: #ff8a96;
+    --link: #93a0ff;
+    --scroll: rgb(255 255 255 / 0.25);
+    --scroll-hover: rgb(255 255 255 / 0.4);
+  }
 }
 [data-theme="dark"] {
-  --bg: #0b0b0f;
-  --surface: #15151b;
-  --line: #2a2a33;
-  --ink: #f5f5f5;
+  color-scheme: dark;
+  --bg: #0c1014;
+  --surface: #25292e;
+  --secondary: #25292e;
+  --popover: #212328;
+  --line: #2b3036;
+  --ink: #f8f9f9;
+  --muted: #a2aab4;
+  --danger-ink: #ff8a96;
+  --link: #93a0ff;
+  --scroll: rgb(255 255 255 / 0.25);
+  --scroll-hover: rgb(255 255 255 / 0.4);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-secondary: var(--secondary);
+  --color-popover: var(--popover);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-danger-ink: var(--danger-ink);
+  --color-link: var(--link);
 }
 
 @theme {
+  --color-primary: #4a5df9;
+  --color-primary-hover: #3c4ee0;
   --color-success: #16a34a;
-  --color-danger: #dc2626;
+  --color-danger: #ed4956;
   --color-warning: #d97706;
-  --radius-card: 16px;
-  --radius-button: 10px;
+  --color-badge: #ff3040;
+  --radius-field: 16px;
+  --breakpoint-desktop: 75rem;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
+}
+
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+
+/* Дар қабати base: қисм метавонад фокуси худро дошта бошад (Input). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Ивази намуд: тамоми саҳифа якҷоя аз як ранг ба дигараш мегузарад. Рангҳои алоҳида дар ин вақт намеҷунбанд. */
+.theme-fade *,
+.theme-fade ::before,
+.theme-fade ::after {
+  transition: none !important;
+}
+.theme-fade::view-transition-old(root),
+.theme-fade::view-transition-new(root) {
+  animation-duration: 400ms;
+  animation-timing-function: ease-in-out;
+}
+
+/* Скролбари борик барои саҳифа, равзанаҳо, шарҳҳо ва менюҳо. Chrome ва Edge ::-webkit-scrollbar-ро мефаҳманд,
+   Firefox танҳо scrollbar-*-ро. Ба Chrome ҳардуро додан мумкин нест: он гоҳ ::-webkit-scrollbar кор намекунад. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--scroll) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll) transparent;
+  }
+}
+
+/* Хати гузариш: аввал тез, баъд оҳиста. Бо омадани саҳифа (data-done) то охир мерасад ва нарм нопадид мешавад.
+   Ранг дар ҳарду намуд як аст. */
+.nav-progress {
+  background: #0095f6;
+  transform: scaleX(0.95);
+  transition: transform 8s cubic-bezier(0.1, 0.7, 0.2, 1) 100ms;
+  @starting-style {
+    transform: scaleX(0);
+  }
+}
+.nav-progress[data-done] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 200ms ease-out,
+    opacity 300ms ease-out 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -8,9 +8,14 @@ const SECRET_KEYS = new Set([
   "cookie",
   "secret",
   "code2fa",
+  "backupcode",
+  "backupcodes",
+  "newpassword",
+  "payload",
   "email",
   "body",
   "caption",
+  "note",
   "text",
 ]);
 

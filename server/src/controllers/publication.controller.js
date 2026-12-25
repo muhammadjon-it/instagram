@@ -1,14 +1,13 @@
 import { createPublication, readPublication } from "../services/publication.js";
 import { ok } from "../utils/respond.js";
 
-// model: 'post', 'story' ё 'reel'. Танҳо пост якчанд файл дорад.
+// model: 'reel'. Пост ва Story controller-и худро доранд.
 export const publish =
   (model) =>
   async ({ db, actorId, body }) =>
     ok(
       await createPublication(db, model, actorId, {
-        mediaIds: model === "post" ? body.mediaIds : [body.mediaId],
-        caption: body.caption,
+        mediaId: body.mediaId,
       }),
       201,
     );

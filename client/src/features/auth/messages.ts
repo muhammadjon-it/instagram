@@ -10,28 +10,65 @@ export default {
     year: "Сол",
     showPassword: "Нишон додани парол",
     hidePassword: "Пинҳон кардани парол",
-    wait: (seconds: number) => `Баъди ${seconds} сония дубора кӯшиш кунед`,
+    logout: "Баромадан",
+    wait: (time: string) => `Баъди ${time} дубора кӯшиш кунед`,
     login: {
-      title: "Воридшавӣ",
+      addTitle: "Иловаи ҳисоб",
+      title: "Ба Instagram ворид шавед",
       submit: "Ворид шудан",
       forgot: "Паролро фаромӯш кардед?",
-      noAccount: "Аккаунт надоред?",
-      toSignup: "Сабти ном",
+      toSignup: "Сохтани аккаунти нав",
+      headline: "Лаҳзаҳои наздиконатонро ҳар рӯз бинед",
+    },
+    twoFactor: {
+      title: "Тасдиқи вуруд",
+      appHint:
+        "Рамзи шашрақамаро аз барномаи Authenticator нависед. Агар қабул нашавад, соати телефонро худкор кунед.",
+      useBackup: "Истифодаи рамзи эҳтиётӣ",
+      backupHint:
+        "Яке аз рамзҳои эҳтиётии ҳаштрақамаро нависед. Ҳар рамз як бор кор мекунад.",
+      backupLabel: "Рамзи эҳтиётӣ",
+      useCode: "Истифодаи рамзи оддӣ",
+    },
+    restore: {
+      title: "Ҳисоб ба ҳазф гузошта шудааст",
+      text: (date: string) =>
+        `Он ${date} пурра нест мешавад. Мехоҳед онро нигоҳ доред?`,
+      submit: "Бекор кардани ҳазф",
+    },
+    recovery: {
+      title: "Барқарор кардани парол",
+      hint: "Номи корбар ё почтаро нависед. Мо ба почтаи ҳисоб рамз мефиристем.",
+      login: "Номи корбар ё почта",
+      send: "Фиристодани рамз",
+      toLogin: "Ба саҳифаи вуруд",
+      newTitle: "Пароли нав",
+      newHint: "Баъди захира ҳамаи дастгоҳҳо аз ҳисоб мебароянд.",
+      newPassword: "Пароли нав",
+      save: "Захира кардани парол",
+      sent: (login: string) =>
+        `Агар ҳисоби ${login} бошад, рамзи шашрақама ба почтаи он фиристода шуд`,
+    },
+    notice: {
+      passwordReset: "Парол нав шуд. Бо пароли нав ворид шавед.",
+      passwordChanged: "Парол иваз шуд. Аз нав ворид шавед.",
+      deactivated: "Ҳисоб хомӯш шуд. Барои баргардонидан аз нав ворид шавед.",
+      deleted: (date: string) =>
+        `Ҳисоб ${date} нест мешавад. То он вақт барои бекор кардан ворид шавед.`,
     },
     signup: {
       title: "Сабти ном",
-      submit: "Идома",
-      hasAccount: "Аккаунт доред?",
-      toLogin: "Ворид шудан",
+      submit: "Фиристодан",
+      toLogin: "Ман аллакай аккаунт дорам",
     },
     code: {
       title: "Рамзро ворид кунед",
       sent: (email: string) => `Рамзи шашрақама ба ${email} фиристода шуд`,
       label: "Рамз",
       submit: "Тасдиқ",
+      resent: "Рамзи нав фиристода шуд",
       resend: "Рамзро дубора фиристодан",
-      resendIn: (seconds: number) =>
-        `Фиристодани дубора баъди ${seconds} сония`,
+      resendIn: (time: string) => `Фиристодани дубора баъди ${time}`,
       back: "Бозгашт",
     },
     fieldErrors: {
@@ -52,6 +89,7 @@ export default {
       username: {
         REQUIRED: "Номи корбарро нависед",
         INVALID: "Танҳо ҳарфҳои лотинӣ, рақам, нуқта ва _ мумкин аст",
+        DOTS: "Нуқта дар аввал, дар охир ё ду бор паси ҳам мумкин нест",
         TOO_LONG: "Ном набояд аз 30 аломат зиёд бошад",
         TAKEN: "Ин ном банд аст",
       },
@@ -77,27 +115,65 @@ export default {
     year: "Год",
     showPassword: "Показать пароль",
     hidePassword: "Скрыть пароль",
-    wait: (seconds: number) => `Попробуйте снова через ${seconds} с`,
+    logout: "Выйти",
+    wait: (time: string) => `Попробуйте снова через ${time}`,
     login: {
-      title: "Вход",
+      addTitle: "Добавить аккаунт",
+      title: "Войти в Instagram",
       submit: "Войти",
       forgot: "Забыли пароль?",
-      noAccount: "Нет аккаунта?",
-      toSignup: "Зарегистрироваться",
+      toSignup: "Создать новый аккаунт",
+      headline: "Смотрите, чем живут ваши близкие",
+    },
+    twoFactor: {
+      title: "Подтвердите вход",
+      appHint:
+        "Введите шестизначный код из приложения Authenticator. Если он не подходит, включите автоматическое время на телефоне.",
+      useBackup: "Использовать резервный код",
+      backupHint:
+        "Введите один из восьмизначных резервных кодов. Каждый код работает один раз.",
+      backupLabel: "Резервный код",
+      useCode: "Использовать обычный код",
+    },
+    restore: {
+      title: "Аккаунт ожидает удаления",
+      text: (date: string) =>
+        `Он будет полностью удалён ${date}. Хотите его сохранить?`,
+      submit: "Отменить удаление",
+    },
+    recovery: {
+      title: "Восстановление пароля",
+      hint: "Введите имя пользователя или почту. Мы отправим код на почту аккаунта.",
+      login: "Имя пользователя или почта",
+      send: "Отправить код",
+      toLogin: "Вернуться ко входу",
+      newTitle: "Новый пароль",
+      newHint: "После сохранения все устройства выйдут из аккаунта.",
+      newPassword: "Новый пароль",
+      save: "Сохранить пароль",
+      sent: (login: string) =>
+        `Если аккаунт ${login} существует, шестизначный код отправлен на его почту`,
+    },
+    notice: {
+      passwordReset: "Пароль обновлён. Войдите с новым паролем.",
+      passwordChanged: "Пароль изменён. Войдите снова.",
+      deactivated: "Аккаунт отключён. Чтобы вернуть его, войдите снова.",
+      deleted: (date: string) =>
+        `Аккаунт будет удалён ${date}. До этого войдите, чтобы отменить удаление.`,
     },
     signup: {
       title: "Регистрация",
-      submit: "Далее",
-      hasAccount: "Есть аккаунт?",
-      toLogin: "Войти",
+      submit: "Отправить",
+      toLogin: "У меня уже есть аккаунт",
     },
     code: {
       title: "Введите код",
       sent: (email: string) => `Шестизначный код отправлен на ${email}`,
       label: "Код",
       submit: "Подтвердить",
+      resent: "Новый код отправлен",
       resend: "Отправить код ещё раз",
-      resendIn: (seconds: number) => `Отправить ещё раз через ${seconds} с`,
+      resendIn: (time: string) => `Отправить ещё раз через ${time}`,
       back: "Назад",
     },
     fieldErrors: {
@@ -118,6 +194,7 @@ export default {
       username: {
         REQUIRED: "Введите имя пользователя",
         INVALID: "Можно только латинские буквы, цифры, точку и _",
+        DOTS: "Точка не может быть в начале, в конце или две подряд",
         TOO_LONG: "Имя должно быть не длиннее 30 символов",
         TAKEN: "Это имя занято",
       },
@@ -143,27 +220,65 @@ export default {
     year: "Year",
     showPassword: "Show password",
     hidePassword: "Hide password",
-    wait: (seconds: number) => `Try again in ${seconds} s`,
+    logout: "Log out",
+    wait: (time: string) => `Try again in ${time}`,
     login: {
-      title: "Log in",
+      addTitle: "Add account",
+      title: "Log in to Instagram",
       submit: "Log in",
       forgot: "Forgot password?",
-      noAccount: "Don't have an account?",
-      toSignup: "Sign up",
+      toSignup: "Create new account",
+      headline: "See what your closest people are up to",
+    },
+    twoFactor: {
+      title: "Confirm your login",
+      appHint:
+        "Enter the six-digit code from your authenticator app. If it is not accepted, set the phone clock to automatic.",
+      useBackup: "Use a backup code",
+      backupHint:
+        "Enter one of your eight-digit backup codes. Each code works once.",
+      backupLabel: "Backup code",
+      useCode: "Use a regular code",
+    },
+    restore: {
+      title: "This account is waiting for deletion",
+      text: (date: string) =>
+        `It will be deleted for good on ${date}. Do you want to keep it?`,
+      submit: "Cancel deletion",
+    },
+    recovery: {
+      title: "Reset your password",
+      hint: "Enter your username or email. We will send a code to the account email.",
+      login: "Username or email",
+      send: "Send code",
+      toLogin: "Back to login",
+      newTitle: "New password",
+      newHint: "After saving, all devices will be logged out.",
+      newPassword: "New password",
+      save: "Save password",
+      sent: (login: string) =>
+        `If the account ${login} exists, a six-digit code was sent to its email`,
+    },
+    notice: {
+      passwordReset: "Your password is updated. Log in with the new one.",
+      passwordChanged: "Your password is changed. Log in again.",
+      deactivated: "The account is turned off. Log in again to bring it back.",
+      deleted: (date: string) =>
+        `The account will be deleted on ${date}. Log in before that to cancel.`,
     },
     signup: {
       title: "Sign up",
-      submit: "Next",
-      hasAccount: "Have an account?",
-      toLogin: "Log in",
+      submit: "Submit",
+      toLogin: "I already have an account",
     },
     code: {
       title: "Enter the code",
       sent: (email: string) => `We sent a six-digit code to ${email}`,
       label: "Code",
       submit: "Confirm",
+      resent: "A new code was sent",
       resend: "Send the code again",
-      resendIn: (seconds: number) => `Send again in ${seconds} s`,
+      resendIn: (time: string) => `Send again in ${time}`,
       back: "Back",
     },
     fieldErrors: {
@@ -184,6 +299,7 @@ export default {
       username: {
         REQUIRED: "Enter a username",
         INVALID: "Use only Latin letters, numbers, dots and _",
+        DOTS: "A dot cannot be first, last or doubled",
         TOO_LONG: "Use at most 30 characters",
         TAKEN: "This username is taken",
       },

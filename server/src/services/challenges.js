@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { lock } from "../db/lock.js";
 import { appError, tooMany } from "../utils/errors.js";
+import { newToken } from "./tickets.js";
 
 const RESEND_MS = 60_000;
 const CODE_MS = 10 * 60_000;
@@ -37,7 +38,7 @@ const answer = (row, token, now) => ({
 
 export function createChallengeService({ db, mailer, now, logger }) {
   // 60 сонияро пеш аз фиристодан банд мекунад, то ду дархости ҳамзамон ду паём нафиристанд.
-  const reserve = ({ purpose, token, email, payload, renew }) =>
+  const reserve = ({ purpose, token, email, payload, renew, own }) =>
     db.$transaction(async (tx) => {
       await lock(tx, `code:${purpose}:${email}`);
       const at = now();
@@ -51,7 +52,8 @@ export function createChallengeService({ db, mailer, now, logger }) {
         return { row, token, send: false };
       }
       const busy = await tx.emailChallenge.findFirst({
-        where: { purpose, email, nextCodeAt: { gt: at } },
+        // Рамзи истифодашуда вуруди навро боз намедорад.
+        where: { purpose, email, usedAt: null, nextCodeAt: { gt: at } },
         orderBy: { nextCodeAt: "desc" },
       });
       if (busy)
@@ -76,7 +78,8 @@ export function createChallengeService({ db, mailer, now, logger }) {
           }),
         };
       // Почтаи дигар сатри нав мегирад: муҳлати почтаи пешина бояд боқӣ монад.
-      const fresh = crypto.randomBytes(32).toString("base64url");
+      // Дар 005 токени чипта ва рамз якест (ADR-0034).
+      const fresh = token && own ? token : newToken();
       return {
         token: fresh,
         send: true,
@@ -99,7 +102,9 @@ export function createChallengeService({ db, mailer, now, logger }) {
     const code = String(crypto.randomInt(1_000_000)).padStart(6, "0");
     const where = { id: row.id };
     try {
-      await mailer.send({ to: row.email, ...input.mail(code) });
+      // to: null — ҳисоб вуҷуд надорад, ҷавоб ҳамон аст, вале паём намеравад.
+      if (input.to !== null)
+        await mailer.send({ to: input.to ?? row.email, ...input.mail(code) });
     } catch (error) {
       logger.error("mail.failed", {
         errorName: error.name,
