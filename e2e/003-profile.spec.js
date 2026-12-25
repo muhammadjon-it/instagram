@@ -13,6 +13,7 @@ const shot = (page, info, name) =>
   });
 const button = (scope, name) =>
   scope.getByRole("button", { name, exact: true });
+const link = (page, name) => page.getByRole("link", { name, exact: true });
 const dialog = (page, name) => page.getByRole("dialog", { name });
 const pick = (page, name) =>
   page.getByRole("menuitem", { name, exact: true }).click();
@@ -38,11 +39,12 @@ test("[003-AC1] [003-AC2] owner edits name, bio, links and photo, and they stay"
 }, info) => {
   const me = await addAccount("edit");
   await visit(page, me, me);
-  await button(page, "Edit profile").click();
-  const form = dialog(page, "Edit profile");
+  await link(page, "Edit profile").click();
+  await expect(page).toHaveURL("/accounts/edit");
+  const form = page.locator("main form");
+  await expect(button(form, "Save")).toBeDisabled();
   await form.getByLabel("Name").fill("Алӣ Раҳимов");
   await form.getByLabel("Bio").fill("Душанбе\nАксҳо ва сафарҳо");
-  await button(form, "Add link").click();
   await form.getByLabel("Link 1", { exact: true }).fill("javascript:alert(1)");
   await button(form, "Save").click();
   await expect(form.getByText("The link is not valid")).toBeVisible();
@@ -51,7 +53,19 @@ test("[003-AC1] [003-AC2] owner edits name, bio, links and photo, and they stay"
   await form.getByLabel("Link 2", { exact: true }).fill("https://github.com");
   await shot(page, info, "edit-1280");
   await button(form, "Save").click();
-  await expect(form).toBeHidden();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+  // Форма аз ҷавоби сервер нав шуд: тағйири сабтнашуда нест.
+  await expect(form.getByLabel("Link 1", { exact: true })).toHaveValue(
+    /^https:\/\/example\.com\/me/,
+  );
+  await expect(button(form, "Save")).toBeDisabled();
+  // Профил бе reload нав аст.
+  await page
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("link", { name: "Profile" })
+    .first()
+    .click();
+  await expect(page.locator("header").getByText("Алӣ Раҳимов")).toBeVisible();
 
   // Акси нав аз тугмаи худи акс.
   await button(page, "Change photo").click();
@@ -202,7 +216,14 @@ test("[003-AC1] share copies the link and shows a QR code", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const me = await addAccount("share");
   await visit(page, me, me);
-  await button(page, "Share profile").click();
+  await button(page, "Options").click();
+  await pick(page, "QR code");
+  const qr = dialog(page, "QR code");
+  await expect(qr.getByRole("img")).toBeVisible();
+  await expect(button(qr, "Copy link")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await button(page, "Options").click();
+  await pick(page, "Share profile");
   const share = dialog(page, "Share profile");
   await expect(
     share.getByRole("img", { name: `QR code of @${me.username}` }),
@@ -290,8 +311,7 @@ test("[003-AC5] [003-AC6] [003-AC7] visibility changes only after confirmation",
   await visit(page, me, me);
   const lock = page.getByRole("img", { name: "Private profile" });
   const open = async () => {
-    await button(page, "Options").click();
-    await pick(page, "Account privacy");
+    await page.goto("/settings/privacy");
     await page.getByRole("switch", { name: "Private account" }).click();
   };
   await open();
@@ -300,7 +320,7 @@ test("[003-AC5] [003-AC6] [003-AC7] visibility changes only after confirmation",
   await expect(
     page.getByRole("switch", { name: "Private account" }),
   ).not.toBeChecked();
-  await page.keyboard.press("Escape");
+  await page.goto(`/${me.username}`);
   await expect(lock).toHaveCount(0);
 
   await open();
@@ -309,7 +329,7 @@ test("[003-AC5] [003-AC6] [003-AC7] visibility changes only after confirmation",
   await expect(
     page.getByRole("switch", { name: "Private account" }),
   ).toBeChecked();
-  await page.keyboard.press("Escape");
+  await page.goto(`/${me.username}`);
   await expect(lock).toBeVisible();
 
   await addFollow(fan, me, "PENDING");
@@ -322,7 +342,7 @@ test("[003-AC5] [003-AC6] [003-AC7] visibility changes only after confirmation",
   await expect(
     page.getByRole("switch", { name: "Private account" }),
   ).not.toBeChecked();
-  await page.keyboard.press("Escape");
+  await page.goto(`/${me.username}`);
   await expect(lock).toHaveCount(0);
   await expect(page.getByRole("button", { name: "1 follower" })).toBeVisible();
 });
@@ -369,9 +389,8 @@ test("[003-AC12] block, unblock, restrict and mute", async ({
   await expect(theirs.getByText("This page isn't available")).toBeVisible();
   await theirs.close();
 
-  await page.goto(`/${me.username}`);
-  await button(page, "Options").click();
-  await pick(page, "Blocked accounts");
+  await page.goto("/settings/privacy");
+  await button(page, "Blocked accounts").click();
   await button(dialog(page, "Blocked accounts"), "Unblock").click();
   await expect(page.getByText("You haven't blocked anyone")).toBeVisible();
   await page.goto(`/${other.username}`);
@@ -393,15 +412,16 @@ test("[003-AC16] failed action keeps the old state and can be repeated", async (
 
   await page.goto(`/${me.username}`);
   await page.route(`**/api/profiles/${me.id}`, (route) => route.abort());
-  await button(page, "Edit profile").click();
-  const form = dialog(page, "Edit profile");
+  await link(page, "Edit profile").click();
+  const form = page.locator("main form");
   await form.getByLabel("Name").fill("Ном");
   await button(form, "Save").click();
   await expect(form.getByRole("alert")).toBeVisible();
   await expect(form.getByLabel("Name")).toHaveValue("Ном");
   await page.unroute(`**/api/profiles/${me.id}`);
   await button(form, "Try again").click();
-  await expect(form).toBeHidden();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+  await page.goto(`/${me.username}`);
   await expect(
     page.getByRole("main").getByText("Ном", { exact: true }),
   ).toBeVisible();
@@ -461,7 +481,7 @@ test("[003-AC18] [003-AC19] profile error can be retried, unknown name is not fo
   await expect(page.getByText("The request is not valid")).toBeVisible();
   await page.unroute(path);
   await button(page, "Try again").click();
-  await expect(button(page, "Edit profile")).toBeVisible();
+  await expect(link(page, "Edit profile")).toBeVisible();
   await page.goto("/nobody_here_1");
   await expect(page.getByText("This page isn't available")).toBeVisible();
   await expect(button(page, "Follow")).toHaveCount(0);

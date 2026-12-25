@@ -1,5 +1,6 @@
 import {
   Bell,
+  CircleUserRound,
   Database,
   Globe,
   KeyRound,
@@ -14,6 +15,7 @@ import type { Messages } from "@/shared/i18n/messages";
 
 // Ҳар бахш суроғаи худро дорад: /settings/<id>. Матнҳо: messages.ts → sections.
 export const sections = [
+  { id: "edit-profile", icon: CircleUserRound },
   { id: "password", icon: KeyRound },
   { id: "two-factor", icon: ShieldCheck },
   { id: "sessions", icon: MonitorSmartphone },
@@ -27,6 +29,11 @@ export const sections = [
 ] as const;
 
 export type SectionId = (typeof sections)[number]["id"];
+
+// Таҳрири профил мисли Instagram суроғаи худро дорад.
+export const EDIT_PROFILE = "/accounts/edit";
+export const sectionPath = (id: SectionId) =>
+  id === "edit-profile" ? EDIT_PROFILE : `/settings/${id}`;
 
 export const isSection = (id: string): id is SectionId =>
   sections.some((section) => section.id === id);

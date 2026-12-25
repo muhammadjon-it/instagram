@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { EditProfile } from "@/features/profile/EditProfile";
 import { CloseFriends } from "@/features/stories/CloseFriends";
 import { AccountSection } from "./AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
@@ -14,6 +15,7 @@ import type { SectionId } from "./sections";
 import { TwoFactorSection } from "./TwoFactorSection";
 
 const screens: Record<SectionId, ComponentType> = {
+  "edit-profile": EditProfile,
   password: PasswordSection,
   "two-factor": TwoFactorSection,
   sessions: DevicesSection,

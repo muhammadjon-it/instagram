@@ -70,7 +70,7 @@ export function ProfileSkeleton() {
   const t = useT();
   return (
     <div role="status" aria-label={t.profile.loading}>
-      <div className="mx-auto flex max-w-[680px] items-center gap-5 px-4 pt-4 md:gap-10 md:pt-9">
+      <div className="mx-auto flex max-w-[680px] items-center gap-5 px-4 pt-4 md:gap-7 md:pt-9">
         <Skeleton className="size-19.25 shrink-0 rounded-full md:size-37.5" />
         <div className="flex flex-1 flex-col gap-3">
           <Skeleton className="h-6 w-40" />

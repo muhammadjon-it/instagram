@@ -48,7 +48,8 @@
 
 ## Archive ва Highlights
 
-- «Бойгонӣ» ду қисм дорад: нашрҳо ва Stories.
+- «Бойгонӣ» ду таб дорад: Stories (`/archive/stories`) ва нашрҳо (`/archive`). Корти Story 9:16, дар кунҷаш рӯз ва моҳ.
+- Сохтани Highlight ду қадам аст: ном, баъд Stories ва Cover. Таҳрир дар як равзана.
 - Highlight: ном 1–15 аломат, то 100 Story, Cover аз байни онҳо. Highlight-и бе Story нест мешавад. Ҳазфи Highlight Stories-ро нест намекунад.
 - Агар бинанда ягон Story-и Highlight-ро дида натавонад, номи он низ ба ӯ намеояд.
 

@@ -124,8 +124,7 @@ for (const width of [360, 1440])
       ).toContainText(friend.username);
       await fits(`friends-${at}`);
 
-      await page.goto("/archive");
-      await button(page, t.archive.stories).click();
+      await page.goto("/archive/stories");
       await expect(page.locator("main ul button")).toHaveCount(1);
       await fits(`archive-${at}`);
 
@@ -135,6 +134,8 @@ for (const width of [360, 1440])
       await fits(`profile-${at}`);
       await button(row, t.highlight.new).click();
       const form = page.getByRole("dialog", { name: t.highlight.new });
+      await form.getByLabel(t.highlight.name).fill("Pamir");
+      await button(form, t.highlight.next).click();
       await form.locator("ul button").first().click();
       await fits(`highlight-${at}`);
     }

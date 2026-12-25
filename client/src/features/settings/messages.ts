@@ -5,6 +5,10 @@ export default {
     searchEmpty: "Чизе ёфт нашуд",
     choose: "Аз рӯйхат бахшро интихоб кунед",
     sections: {
+      "edit-profile": {
+        title: "Таҳрири профил",
+        hint: "Акс, сайт, тавсиф ва ном",
+      },
       password: {
         title: "Парол",
         hint: "Иваз кардани парол",
@@ -165,6 +169,10 @@ export default {
     searchEmpty: "Ничего не найдено",
     choose: "Выберите раздел в списке",
     sections: {
+      "edit-profile": {
+        title: "Редактировать профиль",
+        hint: "Фото, сайт, описание и имя",
+      },
       password: {
         title: "Пароль",
         hint: "Смена пароля",
@@ -325,6 +333,10 @@ export default {
     searchEmpty: "Nothing found",
     choose: "Choose a section from the list",
     sections: {
+      "edit-profile": {
+        title: "Edit profile",
+        hint: "Photo, website, bio and name",
+      },
       password: {
         title: "Password",
         hint: "Change your password",

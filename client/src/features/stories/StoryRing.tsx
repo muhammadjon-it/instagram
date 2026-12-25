@@ -32,7 +32,7 @@ export function RingAvatar({
     <span
       data-ring={ring}
       className={cn(
-        "relative inline-flex shrink-0 rounded-full",
+        "relative inline-flex shrink-0 rounded-full align-top",
         width,
         colors[ring],
       )}

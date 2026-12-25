@@ -23,6 +23,7 @@ const item =
 
 export function MenuContent({
   className,
+  children,
   ...props
 }: ComponentProps<typeof DropdownMenu.Content>) {
   return (
@@ -31,11 +32,16 @@ export function MenuContent({
         sideOffset={8}
         collisionPadding={8}
         className={cn(
-          "z-50 w-60 rounded-2xl border border-line bg-popover p-1.5 shadow-lg",
+          "z-50 w-60 overflow-hidden rounded-2xl border border-line bg-popover shadow-lg",
           className,
         )}
         {...props}
-      />
+      >
+        {/* Дар экрани паст меню дар дохили худ ҳаракат мекунад ва аз экран намебарояд. */}
+        <div className="max-h-[calc(var(--radix-dropdown-menu-content-available-height)-2px)] overflow-y-auto p-1.5">
+          {children}
+        </div>
+      </DropdownMenu.Content>
     </DropdownMenu.Portal>
   );
 }

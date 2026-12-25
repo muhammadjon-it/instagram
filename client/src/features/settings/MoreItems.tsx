@@ -23,6 +23,25 @@ function followSystem(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
+// Як ҳисоб: баромадан фавран. Чанд ҳисоб: onMany равзанаи «аз ҳамин» ё «аз ҳама»-ро мекушояд.
+export function useLeave(onMany: () => void) {
+  const t = useT();
+  const client = useQueryClient();
+  const logout = useLogout();
+  async function leave() {
+    const { accounts } = await client
+      .fetchQuery(accountsQuery)
+      .catch(() => ({ accounts: [] }));
+    if (accounts.length > 1) onMany();
+    else
+      logout.mutate(
+        { all: false },
+        { onError: (error) => showToast(errorText(t, error), "error") },
+      );
+  }
+  return { leave, pending: logout.isPending };
+}
+
 // Бандҳои 005 дар менюи More (R-032).
 export function MoreItems({
   onOpen,
@@ -32,9 +51,8 @@ export function MoreItems({
   const t = useT();
   const text = t.settings.more;
   const { theme } = useMe();
-  const client = useQueryClient();
   const save = useSaveSettings();
-  const logout = useLogout();
+  const { leave, pending } = useLeave(() => onOpen("logout"));
   const systemDark = useSyncExternalStore(
     followSystem,
     () => window.matchMedia(DARK).matches,
@@ -42,19 +60,6 @@ export function MoreItems({
   );
   const dark = theme === "DARK" || (theme === "SYSTEM" && systemDark);
   const ThemeIcon = dark ? Sun : Moon;
-
-  // Як ҳисоб: фавран. Чанд ҳисоб: «аз ҳамин» ё «аз ҳама».
-  async function leave() {
-    const { accounts } = await client
-      .fetchQuery(accountsQuery)
-      .catch(() => ({ accounts: [] }));
-    if (accounts.length > 1) onOpen("logout");
-    else
-      logout.mutate(
-        { all: false },
-        { onError: (error) => showToast(errorText(t, error), "error") },
-      );
-  }
   return (
     <>
       <MenuItem asChild>
@@ -81,7 +86,7 @@ export function MoreItems({
         <Users className="size-5" aria-hidden="true" />
         {text.switch}
       </MenuItem>
-      <MenuItem disabled={logout.isPending} onSelect={leave}>
+      <MenuItem disabled={pending} onSelect={leave}>
         <LogOut className="size-5" aria-hidden="true" />
         {t.auth.logout}
       </MenuItem>

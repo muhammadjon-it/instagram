@@ -1,42 +1,55 @@
 "use client";
 
 import {
+  Bell,
   Camera,
   ChevronRight,
   Ellipsis,
   Link2,
   LoaderCircle,
   LockKeyhole,
+  LogOut,
+  QrCode,
+  Send,
   Settings,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { LogoutDialog } from "@/features/settings/LogoutDialog";
+import { useLeave } from "@/features/settings/MoreItems";
+import { EDIT_PROFILE } from "@/features/settings/sections";
 import { RingAvatar, useRingLabel } from "@/features/stories/StoryRing";
 import { openViewer } from "@/features/stories/viewerStore";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
+import { SafeLink } from "@/shared/ui/SafeLink";
+import { AvatarMenu } from "./AvatarMenu";
 import { ConfirmDialog, SMALL_DIALOG } from "./ConfirmDialog";
-import { AvatarMenu, EditProfileDialog } from "./EditProfileDialog";
 import { ProfileFollowButton } from "./FollowButton";
 import { formatCount, linkLabel } from "./format";
 import { PeopleDialog } from "./PeopleDialog";
-import { PrivacyDialog } from "./PrivacyDialog";
 import { ShareDialog } from "./ShareDialog";
 import { useRestrict, type PeopleKind, type Profile } from "./useProfile";
 
-type Open = PeopleKind | "edit" | "share" | "privacy" | "block" | "links";
+type Open = PeopleKind | "qr" | "share" | "logout" | "block" | "links";
+
+const WIDE = "min-w-0 flex-1 px-2 hover:bg-line";
+// Менюи танзимот мисли Instagram: 266px, ҳар сатр 50px.
+const OWNER_MENU = "w-[266px] shadow-[0_4px_24px_rgb(0_0_0/0.15)]";
+const ROW = "h-12.5";
 
 export function ProfileHeader({ profile }: { profile: Profile }) {
   const t = useT();
   const restrict = useRestrict();
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
+  const { leave, pending: leaving } = useLeave(() => setOpen("logout"));
   const { id, username, isOwner, restriction, requestCount = 0 } = profile;
   const { blocked } = restriction;
   return (
     <header className="mx-auto flex max-w-[680px] flex-col gap-4 px-4 pt-4 pb-6 md:pt-9">
-      <div className="flex items-center gap-5 md:gap-10">
+      <div className="flex items-center gap-5 md:gap-7">
         <ProfilePhoto profile={profile} />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2">
           <div className="flex items-center gap-1">
@@ -50,7 +63,7 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
                 aria-label={t.profile.private}
               />
             )}
-            <Menu>
+            <Menu modal={false}>
               <MenuTrigger asChild>
                 <Button
                   variant="ghost"
@@ -65,17 +78,39 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
                   )}
                 </Button>
               </MenuTrigger>
-              <MenuContent align="end">
+              <MenuContent
+                align={isOwner ? "center" : "end"}
+                className={isOwner ? OWNER_MENU : undefined}
+              >
                 {isOwner ? (
                   <>
-                    <MenuItem onSelect={() => setOpen("privacy")}>
-                      {t.profile.privacy}
+                    <MenuItem className={ROW} onSelect={() => setOpen("qr")}>
+                      <QrCode className="size-5" aria-hidden="true" />
+                      {t.profile.qrTitle}
                     </MenuItem>
-                    <MenuItem onSelect={() => setOpen("requests")}>
-                      {t.profile.requests}
+                    <MenuItem className={ROW} asChild>
+                      <SafeLink href="/settings/notifications">
+                        <Bell className="size-5" aria-hidden="true" />
+                        {t.shell.notifications}
+                      </SafeLink>
                     </MenuItem>
-                    <MenuItem onSelect={() => setOpen("blocked")}>
-                      {t.profile.blockedAccounts}
+                    <MenuItem className={ROW} asChild>
+                      <SafeLink href="/settings">
+                        <Settings className="size-5" aria-hidden="true" />
+                        {t.profile.settings}
+                      </SafeLink>
+                    </MenuItem>
+                    <MenuItem className={ROW} onSelect={() => setOpen("share")}>
+                      <Send className="size-5" aria-hidden="true" />
+                      {t.profile.share}
+                    </MenuItem>
+                    <MenuItem
+                      className={ROW}
+                      disabled={leaving}
+                      onSelect={leave}
+                    >
+                      <LogOut className="size-5" aria-hidden="true" />
+                      {t.auth.logout}
                     </MenuItem>
                   </>
                 ) : (
@@ -131,14 +166,16 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
       )}
       <div className="flex gap-2">
         {isOwner ? (
-          <Button
-            size="profile"
-            variant="secondary"
-            className="min-w-0 flex-1 px-2"
-            onClick={() => setOpen("edit")}
-          >
-            {t.profile.edit}
-          </Button>
+          <>
+            <Button asChild size="profile" variant="secondary" className={WIDE}>
+              <SafeLink href={EDIT_PROFILE}>{t.profile.edit}</SafeLink>
+            </Button>
+            <Button asChild size="profile" variant="secondary" className={WIDE}>
+              <SafeLink href="/archive/stories">
+                {t.profile.viewArchive}
+              </SafeLink>
+            </Button>
+          </>
         ) : blocked ? (
           <Button
             size="profile"
@@ -150,14 +187,16 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
         ) : (
           <ProfileFollowButton profile={profile} />
         )}
-        <Button
-          size="profile"
-          variant="secondary"
-          className="min-w-0 flex-1 px-2"
-          onClick={() => setOpen("share")}
-        >
-          {t.profile.share}
-        </Button>
+        {!isOwner && (
+          <Button
+            size="profile"
+            variant="secondary"
+            className={WIDE}
+            onClick={() => setOpen("share")}
+          >
+            {t.profile.share}
+          </Button>
+        )}
       </div>
       {requestCount > 0 && (
         <button
@@ -173,13 +212,14 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
         </button>
       )}
 
-      {open === "edit" && (
-        <EditProfileDialog profile={profile} onClose={close} />
+      {(open === "share" || open === "qr") && (
+        <ShareDialog
+          username={username}
+          qrOnly={open === "qr"}
+          onClose={close}
+        />
       )}
-      {open === "share" && <ShareDialog username={username} onClose={close} />}
-      {open === "privacy" && (
-        <PrivacyDialog profile={profile} onClose={close} />
-      )}
+      {open === "logout" && <LogoutDialog onClose={close} />}
       {(open === "followers" ||
         open === "following" ||
         open === "requests" ||
@@ -251,11 +291,11 @@ function ProfilePhoto({ profile }: { profile: Profile }) {
           type="button"
           aria-label={t.profile.changePhoto}
           aria-busy={pending}
-          className="group relative shrink-0 rounded-full"
+          className="group relative shrink-0 overflow-hidden rounded-full"
         >
           {photo}
           <span
-            className={`absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 ${pending ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 flex items-center justify-center bg-black/45 text-white transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 ${pending ? "opacity-100" : "opacity-0"}`}
           >
             {pending ? (
               <LoaderCircle
@@ -288,13 +328,13 @@ function Stats({
   const content = (kind: keyof typeof counts): ReactNode => (
     <>
       <span className="font-semibold">{formatCount(counts[kind], locale)}</span>
-      <span className="text-muted max-md:text-xs">
+      <span className="max-md:text-xs max-md:text-muted">
         {t.profile[kind](counts[kind])}
       </span>
     </>
   );
   return (
-    <div className="flex justify-between gap-x-2 text-sm whitespace-nowrap max-md:max-w-64 md:justify-start md:gap-x-8 md:text-base">
+    <div className="flex justify-between gap-x-2 text-sm whitespace-nowrap max-md:max-w-64 md:justify-start md:gap-x-4">
       <p className={item}>{content("posts")}</p>
       {(["followers", "following"] as const).map((kind) =>
         // Рӯйхатҳои профили пӯшида барои бегона баста аст (R-128).

@@ -50,6 +50,16 @@ export function formatDate(
   return `${day} ${months.tg[month].toLowerCase()}и ${year}`;
 }
 
+// Нишони рӯи расм: рӯз ва моҳи кӯтоҳ, масалан 25 ва «дек».
+export function dayAndMonth(
+  date: Date,
+  locale: Locale,
+  timeZone?: string | null,
+) {
+  const { day, month } = parts(date, timeZone);
+  return { day, month: months[locale][month].slice(0, 3).toLowerCase() };
+}
+
 export const formatDateTime = (
   date: Date,
   locale: Locale,

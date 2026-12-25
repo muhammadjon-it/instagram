@@ -14,6 +14,8 @@
   --danger-ink: #c7253a;
   /* Пайванди кабуд: дар намуди торик равшантар, то хонда шавад. */
   --link: #4a5df9;
+  --scroll: rgb(0 0 0 / 0.25);
+  --scroll-hover: rgb(0 0 0 / 0.4);
 }
 /* Намуди торик: интихоби худи корбар, ё System бо танзими дастгоҳ (R-124). */
 @media (prefers-color-scheme: dark) {
@@ -28,6 +30,8 @@
     --muted: #a2aab4;
     --danger-ink: #ff8a96;
     --link: #93a0ff;
+    --scroll: rgb(255 255 255 / 0.25);
+    --scroll-hover: rgb(255 255 255 / 0.4);
   }
 }
 [data-theme="dark"] {
@@ -41,6 +45,8 @@
   --muted: #a2aab4;
   --danger-ink: #ff8a96;
   --link: #93a0ff;
+  --scroll: rgb(255 255 255 / 0.25);
+  --scroll-hover: rgb(255 255 255 / 0.4);
 }
 
 @theme inline {
@@ -97,20 +103,50 @@ select {
   animation-timing-function: ease-in-out;
 }
 
-/* Хати гузариш: аввал тез, баъд оҳиста, то саҳифаи нав барояд. */
-@keyframes nav-progress {
-  from {
-    transform: scaleX(0);
-  }
-  20% {
-    transform: scaleX(0.5);
-  }
-  to {
-    transform: scaleX(0.95);
+/* Скролбари борик барои саҳифа, равзанаҳо, шарҳҳо ва менюҳо. Chrome ва Edge ::-webkit-scrollbar-ро мефаҳманд,
+   Firefox танҳо scrollbar-*-ро. Ба Chrome ҳардуро додан мумкин нест: он гоҳ ::-webkit-scrollbar кор намекунад. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--scroll) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll) transparent;
   }
 }
+
+/* Хати гузариш: аввал тез, баъд оҳиста. Бо омадани саҳифа (data-done) то охир мерасад ва нарм нопадид мешавад.
+   Ранг дар ҳарду намуд як аст. */
 .nav-progress {
-  animation: nav-progress 8s 100ms ease-out both;
+  background: #0095f6;
+  transform: scaleX(0.95);
+  transition: transform 8s cubic-bezier(0.1, 0.7, 0.2, 1) 100ms;
+  @starting-style {
+    transform: scaleX(0);
+  }
+}
+.nav-progress[data-done] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 200ms ease-out,
+    opacity 300ms ease-out 200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

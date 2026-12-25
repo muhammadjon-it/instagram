@@ -38,9 +38,11 @@ const noChange = () => () => {};
 
 export function ShareDialog({
   username,
+  qrOnly = false,
   onClose,
 }: {
   username: string;
+  qrOnly?: boolean; // танҳо QR-код ва боргирии он
   onClose: () => void;
 }) {
   const t = useT();
@@ -61,7 +63,10 @@ export function ShareDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent title={t.profile.share} className={SMALL_DIALOG}>
+      <DialogContent
+        title={qrOnly ? t.profile.qrTitle : t.profile.share}
+        className={SMALL_DIALOG}
+      >
         <div className="flex flex-col gap-3 p-5">
           <div className="mx-auto mb-2 flex w-full max-w-72 flex-col items-center gap-3 rounded-[28px] bg-white p-5 text-[#0c1014] ring-1 ring-line">
             {matrix && (
@@ -69,10 +74,12 @@ export function ShareDialog({
             )}
             <p className="max-w-full font-bold break-all">@{username}</p>
           </div>
-          <Button size="profile" onClick={copy}>
-            {t.profile.copy}
-          </Button>
-          {canShare && (
+          {!qrOnly && (
+            <Button size="profile" onClick={copy}>
+              {t.profile.copy}
+            </Button>
+          )}
+          {!qrOnly && canShare && (
             <Button
               size="profile"
               variant="secondary"

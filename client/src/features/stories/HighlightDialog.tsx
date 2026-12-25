@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Archive, Check, Plus } from "lucide-react";
+import { Archive, ArrowLeft, Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { useFail } from "@/features/interactions/api";
@@ -37,7 +37,7 @@ type FormProps = {
   onSaved?: () => void;
 };
 
-// Сохтан ва таҳрир дар як равзана: ном, Stories аз Archive ва Cover (008-AC41, 008-AC44).
+// Сохтан дар ду қадам: ном, баъд Stories аз Archive ва Cover. Таҳрир ҳама дар як ҷо (008-AC41, 008-AC44).
 export function HighlightForm(props: FormProps) {
   const t = useT();
   return (
@@ -107,6 +107,7 @@ function Form({ highlight, first, onClose, onSaved }: FormProps) {
   const [cover, setCover] = useState(highlight?.coverStoryId ?? null);
   const [checked, setChecked] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [named, setNamed] = useState(Boolean(highlight));
 
   const all = [
     ...new Map(
@@ -138,12 +139,40 @@ function Form({ highlight, first, onClose, onSaved }: FormProps) {
         onError: fail,
       },
     );
+  const nameError = badName ? words.nameError : undefined;
   const submit = () => {
+    if (!named) {
+      if (!badName) setNamed(true);
+      return;
+    }
     setChecked(true);
     if (badName) return;
     if (chosen.length) send();
     else if (highlight) setConfirm(true);
   };
+  if (!named)
+    return (
+      <form
+        className="flex flex-col gap-4 p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Field
+          label={words.name}
+          value={name}
+          autoComplete="off"
+          autoFocus
+          // Холӣ: танҳо тугма ғайрифаъол аст. Дароз: сабаб дар назди майдон.
+          error={length > 0 ? nameError : undefined}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Button type="submit" size="profile" disabled={badName}>
+          {words.next}
+        </Button>
+      </form>
+    );
   return (
     <form
       className="flex flex-col gap-4 p-4"
@@ -152,13 +181,28 @@ function Form({ highlight, first, onClose, onSaved }: FormProps) {
         submit();
       }}
     >
-      <Field
-        label={words.name}
-        value={name}
-        autoComplete="off"
-        error={checked && badName ? words.nameError : undefined}
-        onChange={(event) => setName(event.target.value)}
-      />
+      {highlight ? (
+        <Field
+          label={words.name}
+          value={name}
+          autoComplete="off"
+          error={checked ? nameError : undefined}
+          onChange={(event) => setName(event.target.value)}
+        />
+      ) : (
+        <div className="flex min-h-11 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-ml-2"
+            aria-label={t.common.back}
+            onClick={() => setNamed(false)}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+          <p className="min-w-0 truncate font-semibold">{name.trim()}</p>
+        </div>
+      )}
       {picked.length > 0 && (
         <fieldset className="min-w-0">
           <legend className="pb-2 text-sm font-semibold">{words.cover}</legend>

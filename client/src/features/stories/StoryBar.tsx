@@ -44,7 +44,7 @@ export function StoryBar() {
   const ids = accounts.map(({ id }) => id);
   return (
     <section aria-label={t.stories.bar} className="border-b border-line">
-      <ul className="flex overflow-x-auto px-2 py-3 [scrollbar-width:thin] md:px-0">
+      <ul className="flex overflow-x-auto px-2 py-3 md:px-0">
         <li className="relative shrink-0">
           <button
             type="button"

@@ -20,10 +20,9 @@ test("[003-AC2] [005-AC36] Ctrl+Enter saves the bio and sends a problem report",
 }) => {
   const me = await addAccount("typist");
   await signIn(page, me.username);
-  await page.goto(`/${me.username}`);
-  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.goto("/accounts/edit");
   await type(page.getByRole("textbox", { name: "Bio" }));
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Profile saved")).toBeVisible();
   const { bio } = await db.profile.findUnique({ where: { accountId: me.id } });
   expect(bio).toBe("як\nду");
 

@@ -11,9 +11,10 @@ import { HighlightForm } from "./HighlightDialog";
 import { Cover } from "./StoryThumb";
 import { openViewer } from "./viewerStore";
 
-const item = "flex w-20 shrink-0 flex-col items-center gap-1.5 text-xs md:w-28";
+const item =
+  "flex w-20 shrink-0 flex-col items-center gap-1.5 text-xs font-semibold md:w-28";
 const circle =
-  "flex size-16 items-center justify-center overflow-hidden rounded-full border border-line p-0.5 md:size-21";
+  "flex size-16 items-center justify-center overflow-hidden rounded-full border border-line p-0.5 md:size-21.25";
 
 // Қатори профил. Бе Highlight ба дигарон намоён нест (008-AC42).
 export function Highlights({
@@ -38,7 +39,7 @@ export function Highlights({
       <div data-skeleton className="mx-auto flex max-w-[680px] gap-3 px-4 pb-6">
         {[1, 2, 3].map((key) => (
           <div key={key} className={item}>
-            <Skeleton className="size-16 rounded-full md:size-21" />
+            <Skeleton className="size-16 rounded-full md:size-21.25" />
             <Skeleton className="h-3 w-12" />
           </div>
         ))}
@@ -50,7 +51,7 @@ export function Highlights({
       aria-label={words.title}
       className="mx-auto max-w-[680px] px-2 pb-6 md:px-4"
     >
-      <ul className="flex overflow-x-auto p-1 [scrollbar-width:thin]">
+      <ul className="flex overflow-x-auto p-1">
         {data.highlights.map(({ id, name, cover }) => (
           <li key={id}>
             <button

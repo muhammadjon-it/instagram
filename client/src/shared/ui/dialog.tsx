@@ -30,11 +30,11 @@ export function DialogContent({
         aria-describedby={undefined}
         onCloseAutoFocus={returnFocus}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-[28px] bg-popover md:inset-auto md:top-1/2 md:left-1/2 md:w-[min(680px,calc(100vw-48px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]",
+          "fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-[28px] bg-popover md:inset-auto md:top-1/2 md:left-1/2 md:w-[min(680px,calc(100vw-48px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]",
           className,
         )}
       >
-        <div className="flex h-14 items-center justify-center border-b border-line px-14">
+        <div className="flex h-14 shrink-0 items-center justify-center border-b border-line px-14">
           <DialogPrimitive.Title className="truncate font-semibold">
             {title}
           </DialogPrimitive.Title>
@@ -49,7 +49,8 @@ export function DialogContent({
             </Button>
           </DialogPrimitive.Close>
         </div>
-        {children}
+        {/* Скролбар дар дохил аст, пас аз кунҷҳои гирд берун намебарояд. */}
+        <div className="min-h-0 overflow-y-auto">{children}</div>
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

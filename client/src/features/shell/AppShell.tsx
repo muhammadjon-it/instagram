@@ -33,7 +33,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // Профил шабакаи васеъ дорад (4 × 263px), саҳифаҳои дигар 680px.
   const params = useParams();
-  const isWide = "username" in params || pathname.startsWith("/settings");
+  const isWide =
+    "username" in params ||
+    /^\/(settings|accounts|archive\/stories)(\/|$)/.test(pathname);
   const setNotifications = usePanel((state) => state.setNotifications);
   useUnreadUpdates();
   useEffect(() => setNotifications(false), [pathname, setNotifications]);

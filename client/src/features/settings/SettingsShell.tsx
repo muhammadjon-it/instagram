@@ -2,26 +2,26 @@
 
 import { cn } from "cn";
 import { ArrowLeft, Search } from "lucide-react";
-import { useSelectedLayoutSegment } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { SafeLink } from "@/shared/ui/SafeLink";
-import { findSections, isSection } from "./sections";
+import { findSections, sectionPath, sections } from "./sections";
 
-// Компютер: рӯйхат дар чап, мундариҷа 610px дар рост. Телефон: рӯйхат ё саҳифаи бахш.
+// Компютер: рӯйхат дар чап бо скролли худ, мундариҷа 610px дар рост. Телефон: рӯйхат ё саҳифаи бахш.
 export function SettingsShell({ children }: { children: ReactNode }) {
   const t = useT();
-  const segment = useSelectedLayoutSegment();
-  const current = segment && isSection(segment) ? segment : null;
+  const pathname = usePathname();
+  const current = sections.find(({ id }) => sectionPath(id) === pathname)?.id;
   const [search, setSearch] = useState("");
   const found = findSections(t, search);
   return (
     <div className="flex min-h-dvh max-md:min-h-0">
       <div
         className={cn(
-          "w-full shrink-0 px-4 py-6 md:w-80 md:border-r md:border-line",
+          "w-full shrink-0 px-4 py-6 md:sticky md:top-0 md:h-dvh md:w-80 md:overflow-y-auto md:border-r md:border-line",
           current && "max-md:hidden",
         )}
       >
@@ -46,7 +46,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
             {found.map(({ id, icon: Icon }) => (
               <li key={id}>
                 <SafeLink
-                  href={`/settings/${id}`}
+                  href={sectionPath(id)}
                   aria-current={id === current ? "page" : undefined}
                   className={cn(
                     "flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 hover:bg-surface",

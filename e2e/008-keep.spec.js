@@ -57,8 +57,7 @@ test("[008-AC40] [008-AC41] [008-AC42] [008-AC44] [008-AC45] [008-AC46] an ended
     elements: [{ kind: "POLL", options: ["Yes", "No"] }],
   });
   await addStory(page, me, { age: 30 * HOUR });
-  await page.goto("/archive");
-  await button(page, "Stories").click();
+  await page.goto("/archive/stories");
   const tiles = page.getByRole("button", { name: /^Open story from/ });
   await expect(tiles).toHaveCount(2);
   await shot(page, "008-AC40-archive");
@@ -71,12 +70,12 @@ test("[008-AC40] [008-AC41] [008-AC42] [008-AC44] [008-AC45] [008-AC46] an ended
   const row = page.getByRole("region", { name: "Highlights" });
   await button(row, "New highlight").click();
   const form = page.getByRole("dialog", { name: "New highlight" });
-  await button(form, "Save").click();
-  await expect(form).toContainText("Enter a name of 1 to 15 characters");
+  await expect(button(form, "Next")).toBeDisabled();
   await form.getByLabel("Name").fill("a".repeat(16));
-  await button(form, "Save").click();
   await expect(form).toContainText("Enter a name of 1 to 15 characters");
+  await expect(button(form, "Next")).toBeDisabled();
   await form.getByLabel("Name").fill("Trip");
+  await button(form, "Next").click();
   await button(form, "Save").click();
   await expect(form).toContainText("Choose at least one story");
   const pick = form.getByRole("button", { name: /^Story from/ });
@@ -90,7 +89,7 @@ test("[008-AC40] [008-AC41] [008-AC42] [008-AC44] [008-AC45] [008-AC46] an ended
   await page.context().setOffline(true);
   await button(form, "Save").click();
   await expect(toast(page, /connect/)).toBeVisible();
-  await expect(form.getByLabel("Name")).toHaveValue("Trip");
+  await expect(form).toContainText("Trip");
   await page.context().setOffline(false);
   await button(form, "Save").click();
   await expect(toast(page, "Highlight saved")).toBeVisible();
@@ -183,8 +182,7 @@ test("[008-AC40] [008-AC43] a Story is added to a Highlight from the viewer, Clo
   await expect(page.getByText("Secret")).toHaveCount(0);
 
   await signIn(page, me.username);
-  await page.goto("/archive");
-  await button(page, "Stories").click();
+  await page.goto("/archive/stories");
   await page
     .getByRole("button", { name: /^Open story from/ })
     .first()

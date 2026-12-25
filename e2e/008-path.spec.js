@@ -74,8 +74,7 @@ test("[008-AC1] [008-AC32] [008-AC42] two accounts walk the whole path of a Stor
   await expect(bar(guest).getByRole("listitem")).toHaveCount(1);
   const file = `/api/media/${story.mediaId}`;
   expect((await guest.request.get(file)).status()).toBe(403);
-  await page.goto("/archive");
-  await button(page, "Stories").click();
+  await page.goto("/archive/stories");
   await page.getByRole("button", { name: /^Open story from/ }).click();
   await expect(position(page, 1, 1)).toBeVisible();
   await button(viewer(page), "Story options").click();
@@ -86,6 +85,7 @@ test("[008-AC1] [008-AC32] [008-AC42] two accounts walk the whole path of a Stor
   ).click();
   const form = page.getByRole("dialog", { name: "New highlight" });
   await form.getByLabel("Name").fill("Pamir");
+  await button(form, "Next").click();
   await button(form, "Save").click();
   await expect(toast(page, "Highlight saved")).toBeVisible();
 

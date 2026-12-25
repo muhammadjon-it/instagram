@@ -2,7 +2,7 @@
 
 import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 
 // links: чанд пайванди пахшшуда ҷавобро интизор аст. opening: гузариш аз код, бе пайванд.
@@ -35,17 +35,28 @@ export function LinkPending() {
   return null;
 }
 
-// Хати борик дар болои саҳифа. Гузариши тезтар аз 0,1 сония онро нишон намедиҳад (globals.css).
+// Хати борик дар болои саҳифа, header ва равзанаҳо. Намуд ва ҳаракаташ дар globals.css (nav-progress).
 export function NavProgress() {
   const busy = useNavigations((state) => state.links > 0 || state.opening);
   const pathname = usePathname();
+  const [shown, setShown] = useState(false);
   useEffect(() => stop, [pathname]);
-  if (!busy) return null;
+  // Гузариши тезтар аз 0,1 сония хатро нишон намедиҳад.
+  useEffect(() => {
+    if (!busy) return;
+    const later = setTimeout(setShown, 100, true);
+    return () => clearTimeout(later);
+  }, [busy]);
+  if (!busy && !shown) return null;
   return (
     <div
       data-nav-progress
+      data-done={busy ? undefined : ""}
       aria-hidden="true"
-      className="nav-progress pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px] origin-left bg-primary"
+      onTransitionEnd={(event) =>
+        event.propertyName === "opacity" && setShown(false)
+      }
+      className="nav-progress pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px] origin-left"
     />
   );
 }

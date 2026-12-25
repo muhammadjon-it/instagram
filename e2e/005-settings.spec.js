@@ -20,7 +20,7 @@ test("[005-AC24] sections with search on a computer, list then page on a phone",
   await signIn(page, me.username);
   await page.goto("/settings");
   const list = page.getByRole("navigation", { name: "Settings" });
-  await expect(list.getByRole("link")).toHaveCount(10);
+  await expect(list.getByRole("link")).toHaveCount(11);
   await page.getByRole("searchbox").fill("backup");
   await expect(list.getByRole("link")).toHaveCount(1);
   await page.getByRole("searchbox").fill("zzz");

@@ -18,7 +18,8 @@ export function Avatar({
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-line font-semibold text-ink uppercase",
+        // align-top: вагарна дар зери қуттии inline ҷойи холии хати матн мемонад ва тугмаи атрофаш баландтар мешавад.
+        "inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-line align-top font-semibold text-ink uppercase",
         className,
       )}
     >
@@ -26,7 +27,7 @@ export function Avatar({
         <img
           src={`/api/media/${mediaId}`}
           alt=""
-          className="size-full object-cover"
+          className="block size-full object-cover"
           onError={() => setBroken(mediaId)}
           // Саҳифа аз сервер меояд: акс метавонад пеш аз React ноком шавад ва onError намеояд.
           ref={(img) => {
