@@ -190,3 +190,83 @@ test("[005-AC31] big archives are split, a lost file does not stop the rest", as
   }
   assert.deepEqual(found, [1, 1, 1]);
 });
+
+test("[008-AC53] archive holds own Stories, Highlights, Close Friends and answers, not the viewers", async () => {
+  await s.reset();
+  const ali = await s.account("ali");
+  const vali = await s.account("vali");
+  const story = async (owner, bytes, element) =>
+    s.db.story.create({
+      data: {
+        authorId: owner.id,
+        mediaId: (await file(owner, "story", Buffer.from(bytes))).id,
+        state: "PUBLISHED",
+        publishedAt: new Date(),
+        expiresAt: new Date(Date.now() + 1000),
+        elements: { create: { kind: "QUESTION", x: 0.5, y: 0.5, ...element } },
+      },
+      include: { elements: true },
+    });
+  const own = await story(ali, "own story", { data: { question: "my ask" } });
+  const other = await story(vali, "story of vali", {
+    data: { question: "ask of vali" },
+  });
+  const answer = (by, { elements }, text) =>
+    s.db.storyAnswer.create({
+      data: { elementId: elements[0].id, accountId: by.id, slot: text, text },
+    });
+  await answer(ali, other, "answer of ali");
+  await answer(vali, own, "answer of vali");
+  await s.db.storyView.create({
+    data: { storyId: own.id, accountId: vali.id, likedAt: new Date() },
+  });
+  await s.db.highlight.create({
+    data: {
+      accountId: ali.id,
+      name: "Сафар",
+      items: { create: { storyId: own.id } },
+    },
+  });
+
+  const service = createExportService({
+    db: s.db,
+    storage: s.storage,
+    now: s.now,
+  });
+  const { ticket } = await service.start(ali.id);
+  const { stream } = await service.part(ali.id, ticket, "1");
+  const target = await open(Buffer.concat(await stream.toArray()), "stories");
+  const text = await readFile(path.join(target, "data.json"), "utf8");
+  const data = JSON.parse(text);
+  assert.deepEqual(data.stories[0].files, [`media/${own.mediaId}.jpg`]);
+  assert.deepEqual(await readdir(path.join(target, "media")), [
+    `${own.mediaId}.jpg`,
+  ]);
+  assert.equal(data.stories[0].elements[0].question, "my ask");
+  assert.equal(data.highlights[0].name, "Сафар");
+  assert.deepEqual(data.highlights[0].stories, [own.id]);
+  assert.equal(data.storyAnswers[0].text, "answer of ali");
+  assert.deepEqual(data.closeFriends, []);
+  assert.ok(!text.includes("answer of vali"));
+  assert.ok(!text.includes('"vali"'), "no viewer is named");
+
+  await s.db.closeFriend.create({
+    data: { ownerId: ali.id, friendId: vali.id },
+  });
+  await s.db.closeFriend.create({
+    data: { ownerId: vali.id, friendId: ali.id },
+  });
+  const again = await service.start(ali.id);
+  const part = await service.part(ali.id, again.ticket, "1");
+  const second = await open(
+    Buffer.concat(await part.stream.toArray()),
+    "friends",
+  );
+  const { closeFriends } = JSON.parse(
+    await readFile(path.join(second, "data.json"), "utf8"),
+  );
+  assert.deepEqual(
+    closeFriends.map(({ username }) => username),
+    ["vali"],
+  );
+});

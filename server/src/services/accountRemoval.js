@@ -38,6 +38,13 @@ export function createAccountRemoval({
       await tx.post.deleteMany({ where: { authorId: id } });
       await tx.story.deleteMany({ where: { authorId: id } });
       await tx.reel.deleteMany({ where: { authorId: id } });
+      await tx.highlight.deleteMany({ where: { accountId } });
+      await tx.storyView.deleteMany({ where: { accountId } });
+      await tx.storyAnswer.deleteMany({ where: { accountId } });
+      await tx.storyElement.deleteMany({ where: { accountId } });
+      await tx.closeFriend.deleteMany({
+        where: { OR: [{ ownerId: id }, { friendId: id }] },
+      });
       await tx.like.deleteMany({ where: { accountId } });
       await tx.media.deleteMany({
         where: { id: { in: media.map((m) => m.id) } },

@@ -46,6 +46,21 @@ enum NotificationKind {
   FOLLOW
   FOLLOW_REQUEST
   FOLLOW_ACCEPTED
+  STORY_LIKE
+  STORY_MENTION
+}
+
+enum StoryAudience {
+  ALL
+  CLOSE_FRIENDS
+}
+
+enum StoryElementKind {
+  POLL
+  QUESTION
+  SLIDER
+  LINK
+  MENTION
 }
 
 enum SearchKind {
@@ -110,6 +125,12 @@ model Account {
   notifications      Notification[]            @relation("notificationRecipient")
   causedBy           Notification[]            @relation("notificationActor")
   searchHistory      SearchHistory[]
+  storyViews         StoryView[]
+  storyAnswers       StoryAnswer[]
+  storyMentions      StoryElement[]
+  closeFriends       CloseFriend[]             @relation("closeFriendOwner")
+  closeFriendOf      CloseFriend[]             @relation("closeFriendMember")
+  highlights         Highlight[]
 
   @@index([state, deleteAt])
 }
@@ -223,6 +244,7 @@ model Post {
   reposts     Repost[]
   hiddenFor   HiddenPost[]
   tags        PostTag[]
+  stories     Story[]
 
   notifications Notification[]
 
@@ -361,6 +383,7 @@ model Notification {
   targetKey   String           @default("")
   postId      String?
   commentId   String?
+  storyId     String?
   active      Boolean          @default(true)
   readAt      DateTime?
   createdAt   DateTime         @default(now())
@@ -368,12 +391,14 @@ model Notification {
   actor       Account          @relation("notificationActor", fields: [actorId], references: [id], onDelete: Cascade)
   post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
   comment     Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  story       Story?           @relation(fields: [storyId], references: [id], onDelete: Cascade)
 
   @@unique([recipientId, actorId, kind, targetKey])
   @@index([recipientId, createdAt, id])
   @@index([actorId])
   @@index([postId])
   @@index([commentId])
+  @@index([storyId])
 }
 
 // Ҳештегҳои тавсиф бо ҳарфи хурд, бе #
@@ -399,18 +424,115 @@ model SearchHistory {
   @@index([accountId, createdAt])
 }
 
+// Файл (mediaId) ё пост (postId). Ҳарду холӣ: пости дохилӣ ҳазф шудааст, худи Story мемонад.
+// Кӣ онро мебинад: services/storyAccess.js (ADR-0036)
 model Story {
-  id        String           @id @default(cuid())
-  authorId  String
-  mediaId   String
-  state     PublicationState @default(PROCESSING)
-  createdAt DateTime         @default(now())
-  expiresAt DateTime
-  media     Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
-  author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  id             String           @id @default(cuid())
+  authorId       String
+  mediaId        String?
+  postId         String?
+  audience       StoryAudience    @default(ALL)
+  state          PublicationState @default(PROCESSING)
+  createdAt      DateTime         @default(now())
+  publishedAt    DateTime?
+  expiresAt      DateTime
+  media          Media?           @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  post           Post?            @relation(fields: [postId], references: [id], onDelete: SetNull)
+  author         Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  elements       StoryElement[]
+  views          StoryView[]
+  highlightItems HighlightItem[]
+  coverOf        Highlight[]
+  notifications  Notification[]
 
   @@index([authorId, expiresAt])
   @@index([mediaId])
+  @@index([postId])
+}
+
+// x ва y: маркази элемент дар чорчӯба (0–1). data аз рӯйи kind: савол, ҷавобҳо, emoji ё пайванд
+model StoryElement {
+  id        String           @id @default(cuid())
+  storyId   String
+  kind      StoryElementKind
+  x         Float
+  y         Float
+  data      Json             @default("{}")
+  // Танҳо барои MENTION
+  accountId String?
+  story     Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  account   Account?         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  answers   StoryAnswer[]
+
+  @@index([storyId])
+  @@index([accountId])
+}
+
+// slot холӣ: як ҷавоб барои Poll ва Slider. Барои Questions он калиди фиристодан аст
+model StoryAnswer {
+  id        String       @id @default(cuid())
+  elementId String
+  accountId String
+  slot      String       @default("")
+  choice    Int?
+  value     Int?
+  text      String?
+  createdAt DateTime     @default(now())
+  element   StoryElement @relation(fields: [elementId], references: [id], onDelete: Cascade)
+  account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([elementId, accountId, slot])
+  @@index([elementId, createdAt, id])
+  @@index([accountId])
+}
+
+model StoryView {
+  storyId   String
+  accountId String
+  createdAt DateTime  @default(now())
+  likedAt   DateTime?
+  story     Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, accountId])
+  @@index([accountId])
+}
+
+// Танҳо соҳиб медонад, ки кӣ дар рӯйхат аст
+model CloseFriend {
+  ownerId   String
+  friendId  String
+  createdAt DateTime @default(now())
+  owner     Account  @relation("closeFriendOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  friend    Account  @relation("closeFriendMember", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, friendId])
+  @@index([friendId])
+}
+
+// coverStoryId холӣ: аввалин Story-и дастрас
+model Highlight {
+  id           String          @id @default(cuid())
+  accountId    String
+  name         String
+  coverStoryId String?
+  createdAt    DateTime        @default(now())
+  account      Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  coverStory   Story?          @relation(fields: [coverStoryId], references: [id], onDelete: SetNull)
+  items        HighlightItem[]
+
+  @@index([accountId, createdAt])
+  @@index([coverStoryId])
+}
+
+model HighlightItem {
+  highlightId String
+  storyId     String
+  highlight   Highlight @relation(fields: [highlightId], references: [id], onDelete: Cascade)
+  story       Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([highlightId, storyId])
+  @@index([storyId])
 }
 
 model Reel {

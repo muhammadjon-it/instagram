@@ -2,6 +2,7 @@ import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { isVisible, visibleAccount } from "./accountState.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { toRestriction } from "./restriction.js";
+import { readRings } from "./storyAccess.js";
 
 const LANGUAGES = new Set(["tg", "ru", "en"]);
 const MAX_LINKS = 5;
@@ -19,27 +20,28 @@ function readText(value, field, max, control) {
 }
 
 // "example.com" → "https://example.com/". Танҳо http ва https: "javascript:" рад мешавад.
+export function readLink(value, field) {
+  if (typeof value !== "string") throw invalid(field);
+  const text = value.trim();
+  const url = URL.parse(
+    /^[a-z][a-z\d+.-]*:(?!\d)/i.test(text) ? text : `https://${text}`,
+  );
+  if (
+    !url ||
+    !["http:", "https:"].includes(url.protocol) ||
+    !/[^.]\.[^.]/.test(url.hostname) ||
+    url.username ||
+    url.password
+  )
+    throw invalid(field);
+  if (url.href.length > 300) throw invalid(field, "TOO_LONG");
+  return url.href;
+}
+
 function readLinks(value) {
   if (!Array.isArray(value)) throw invalid("links");
   if (value.length > MAX_LINKS) throw invalid("links", "TOO_MANY");
-  const links = value.map((item) => {
-    if (typeof item !== "string") throw invalid("links");
-    const text = item.trim();
-    const url = URL.parse(
-      /^[a-z][a-z\d+.-]*:(?!\d)/i.test(text) ? text : `https://${text}`,
-    );
-    if (
-      !url ||
-      !["http:", "https:"].includes(url.protocol) ||
-      !/[^.]\.[^.]/.test(url.hostname) ||
-      url.username ||
-      url.password
-    )
-      throw invalid("links");
-    if (url.href.length > 300) throw invalid("links", "TOO_LONG");
-    return url.href;
-  });
-  return [...new Set(links)];
+  return [...new Set(value.map((item) => readLink(item, "links")))];
 }
 
 async function readAvatar(db, value, accountId) {
@@ -97,6 +99,7 @@ export function createProfileService(db) {
     if (restriction.blocked)
       return {
         ...profile,
+        ring: null,
         bio: null,
         links: [],
         canView: false,
@@ -109,35 +112,38 @@ export function createProfileService(db) {
       acceptedFollower: followStatus === "ACCEPTED",
     });
     const published = { authorId: row.id, state: "PUBLISHED" };
-    const [posts, reels, followers, following, requests] = await Promise.all([
-      db.post.count({ where: published }),
-      db.reel.count({ where: published }),
-      db.follow.count({
-        where: {
-          followingId: row.id,
-          status: "ACCEPTED",
-          follower: visibleAccount,
-        },
-      }),
-      db.follow.count({
-        where: {
-          followerId: row.id,
-          status: "ACCEPTED",
-          following: visibleAccount,
-        },
-      }),
-      isOwner
-        ? db.follow.count({
-            where: {
-              followingId: row.id,
-              status: "PENDING",
-              follower: visibleAccount,
-            },
-          })
-        : 0,
-    ]);
+    const [rings, posts, reels, followers, following, requests] =
+      await Promise.all([
+        readRings(db, viewerId, [row.id]),
+        db.post.count({ where: published }),
+        db.reel.count({ where: published }),
+        db.follow.count({
+          where: {
+            followingId: row.id,
+            status: "ACCEPTED",
+            follower: visibleAccount,
+          },
+        }),
+        db.follow.count({
+          where: {
+            followerId: row.id,
+            status: "ACCEPTED",
+            following: visibleAccount,
+          },
+        }),
+        isOwner
+          ? db.follow.count({
+              where: {
+                followingId: row.id,
+                status: "PENDING",
+                follower: visibleAccount,
+              },
+            })
+          : 0,
+      ]);
     return {
       ...profile,
+      ring: rings(row.id),
       bio: row.profile?.bio ?? null,
       // Дар профили пӯшида танҳо акс, ном, тавсиф ва шумораҳо намоёнанд (R-016).
       links: canView ? (row.profile?.links ?? []) : [],

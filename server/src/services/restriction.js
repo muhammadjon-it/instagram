@@ -61,6 +61,14 @@ export function createRestrictionService(db) {
               ],
             },
           });
+          await tx.closeFriend.deleteMany({
+            where: {
+              OR: [
+                { ownerId, friendId: targetId },
+                { ownerId: targetId, friendId: ownerId },
+              ],
+            },
+          });
           await withdrawFollow(tx, ownerId, targetId);
           await withdrawFollow(tx, targetId, ownerId);
         }

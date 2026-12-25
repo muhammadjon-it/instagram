@@ -1,4 +1,5 @@
 import { countedComments, notBlocked } from "./relations.js";
+import { readRings } from "./storyAccess.js";
 
 const counter = (rows) => {
   const counts = new Map(rows.map((row) => [row.postId, row._count._all]));
@@ -22,7 +23,12 @@ export async function withExtras(db, viewerId, posts) {
       select: { postId: true },
     });
   const others = { account: notBlocked(viewerId) };
-  const [rows, likes, comments, reposts, ...mine] = await Promise.all([
+  const [rings, rows, likes, comments, reposts, ...mine] = await Promise.all([
+    readRings(
+      db,
+      viewerId,
+      posts.map((post) => post.authorId),
+    ),
     db.post.findMany({
       where: { id: postId },
       select: {
@@ -52,6 +58,7 @@ export async function withExtras(db, viewerId, posts) {
     const { state, likesHidden, commentsOff, author } = settings.get(id);
     return {
       ...post,
+      author: { ...post.author, ring: rings(authorId) },
       likesHidden,
       commentsOff,
       canRepost: state === "PUBLISHED" && author.visibility === "PUBLIC",

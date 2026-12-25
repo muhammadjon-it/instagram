@@ -2,6 +2,9 @@
 export default {
   tg: {
     apiUnavailable: "Пайвастшавӣ нашуд, дубора кӯшиш кунед",
+    closeFriendsEmpty: "Рӯйхати дӯстони наздик холӣ аст",
+    storyEnded: "Муҳлати ин Story гузаштааст",
+    highlightFull: "Дар як Highlight то 100 Story мумкин аст",
     badRequest: "Дархост нодуруст аст",
     bodyTooLarge: "Маълумот аз ҳад зиёд аст",
     codeAttemptsExceeded: "Кӯшишҳо тамом шуданд. Рамзи нав гиред",
@@ -42,10 +45,14 @@ export default {
     accountSignedOut: "Ин ҳисоб баромадааст. Аз нав ворид шавед",
     passwordWrong: "Парол нодуруст аст",
     ticketExpired: "Вақт гузашт. Аз аввал сар кунед",
-    totpUnavailable: "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
+    totpUnavailable:
+      "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
     apiUnavailable: "Не удалось подключиться, попробуйте ещё раз",
+    closeFriendsEmpty: "Список близких друзей пуст",
+    storyEnded: "Срок этой истории истёк",
+    highlightFull: "В одном Highlight может быть до 100 историй",
     badRequest: "Неверный запрос",
     bodyTooLarge: "Слишком много данных",
     codeAttemptsExceeded: "Попытки закончились. Получите новый код",
@@ -86,10 +93,14 @@ export default {
     accountSignedOut: "Вы вышли из этого аккаунта. Войдите снова",
     passwordWrong: "Неверный пароль",
     ticketExpired: "Время вышло. Начните сначала",
-    totpUnavailable: "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
+    totpUnavailable:
+      "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
     apiUnavailable: "Couldn't connect, please try again",
+    closeFriendsEmpty: "Your Close Friends list is empty",
+    storyEnded: "This story has ended",
+    highlightFull: "A highlight can hold up to 100 stories",
     badRequest: "The request is not valid",
     bodyTooLarge: "Too much data",
     codeAttemptsExceeded: "No attempts left. Get a new code",
@@ -130,6 +141,7 @@ export default {
     accountSignedOut: "You are logged out of this account. Log in again",
     passwordWrong: "The password is wrong",
     ticketExpired: "Time is up. Start again",
-    totpUnavailable: "The authenticator app is not available now. Use a backup code or email",
+    totpUnavailable:
+      "The authenticator app is not available now. Use a backup code or email",
   },
 };

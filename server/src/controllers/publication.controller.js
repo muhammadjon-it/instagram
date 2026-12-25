@@ -1,7 +1,7 @@
 import { createPublication, readPublication } from "../services/publication.js";
 import { ok } from "../utils/respond.js";
 
-// model: 'story' ё 'reel'. Пост controller-и худро дорад, танҳо хондан умумӣ аст.
+// model: 'reel'. Пост ва Story controller-и худро доранд.
 export const publish =
   (model) =>
   async ({ db, actorId, body }) =>

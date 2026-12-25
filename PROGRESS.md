@@ -23,7 +23,8 @@
 
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
 - **004 тайёр:** ҳамаи 16 вазифа, исбот `changes/004-posts-feed/evidence.md`. Баррасии мустақил шуд, эродҳои ҷиддӣ ислоҳ шуданд (`report.md`). Мондааст: тасдиқи қоидаи «Аслӣ» аз Муҳаммадҷон ва Pull Request ба `main`. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
-- **Қадами баъдӣ:** баррасии 006, баъд spec-и 017.
+- **008 дар кор** (`changes/008-stories-highlights/`): spec ва нақша тасдиқ шуданд, 007-и Ваҳоб ҳамроҳ шуд. Сервер (T1–T8) тайёр, client дар кор.
+- **Қадами баъдӣ:** T9–T15-и 008, баъд баррасии 006 ва 008.
 - **Enter ва намуд:** шарҳ бо Enter меравад, матнҳои дароз бо Ctrl+Enter (`e2e/submit.spec.js`); Light/Dark дар 0,4 сония оҳиста иваз мешавад (`shared/theme.ts`). Ба Ваҳоб гуфтан: `ReportDialog.tsx`, `EditProfileDialog.tsx`, `theme.ts` ва `005-settings.spec.js` тағйир ёфтанд.
 - **Чанд ҳисоб:** дар «Иваз кардани ҳисоб» акнун аккаунти нав низ сохта мешавад (`SwitchDialog.tsx`, `SignupForm.tsx`).
 - **Ба Ваҳоб гуфтан:** дар `client/src/shared/` тағйир ёфт: `api/client.ts` (`endSession`), `api/QueryProvider.tsx`, `api/upload.ts` (нав), `i18n/dates.ts` (`formatAgo`), `i18n/errors.ts`, `ui/dialog.tsx` ва `ui/returnFocus.ts` (фокус баъди бастани равзана); саҳифаи `/tags/[tag]` муваққатӣ аст, онро дар 007 иваз мекунад.

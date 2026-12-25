@@ -3,6 +3,7 @@ import { viewablePosts } from "./access.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { toMedia } from "./publication.js";
 import { notBlocked } from "./relations.js";
+import { activeStories } from "./storyAccess.js";
 
 const PAGE = 20;
 const FILTERS = ["all", "following"];
@@ -12,6 +13,12 @@ const visible = (recipientId) => ({
   recipientId,
   active: true,
   actor: notBlocked(recipientId),
+  // Огоҳиномаи Story-и дастнорас ё муҳлатгузашта дар рӯйхат ва шумора нест (008-AC54).
+  OR: [
+    { storyId: null },
+    { story: { authorId: recipientId } },
+    { story: activeStories(recipientId) },
+  ],
 });
 
 export const countUnread = (db, accountId) =>
@@ -53,6 +60,13 @@ export function createNotificationService(db) {
             },
           },
           comment: { select: { body: true, state: true } },
+          story: {
+            select: {
+              id: true,
+              media: true,
+              author: { select: { username: true } },
+            },
+          },
         },
       });
       const page = rows.slice(0, PAGE);
@@ -72,7 +86,7 @@ export function createNotificationService(db) {
       });
       return {
         notifications: page.map((row) => {
-          const { actor, comment } = row;
+          const { actor, comment, story } = row;
           const post = posts.find(({ id }) => id === row.postId);
           return {
             id: row.id,
@@ -88,6 +102,11 @@ export function createNotificationService(db) {
             post: post
               ? { id: post.id, media: post.media.map(toMedia)[0] ?? null }
               : null,
+            story: story && {
+              id: story.id,
+              username: story.author.username,
+              media: story.media && toMedia(story.media),
+            },
             available: !row.postId || Boolean(post),
             text:
               post && !post.commentsOff && comment?.state === "VISIBLE"

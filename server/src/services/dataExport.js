@@ -1,6 +1,6 @@
 import { notFound } from "../utils/errors.js";
 import { bytesEntry, createZip, fileEntry } from "../utils/zip.js";
-import { visibleAccount } from "./accountState.js";
+import { isVisible, visibleAccount } from "./accountState.js";
 import { createTickets } from "./tickets.js";
 
 const PURPOSE = "EXPORT";
@@ -28,32 +28,72 @@ async function readData(db, accountId) {
     where: { id: accountId },
     include: { profile: true },
   });
-  const [followers, following, posts, stories, reels, likes, messages] =
-    await Promise.all([
-      db.follow.findMany({
-        where: { followingId: accountId, follower: visibleAccount },
-        select: { status: true, createdAt: true, follower: name },
-        ...order,
-      }),
-      db.follow.findMany({
-        where: { followerId: accountId, following: visibleAccount },
-        select: { status: true, createdAt: true, following: name },
-        ...order,
-      }),
-      db.post.findMany({ where: own, include: { media: files }, ...order }),
-      db.story.findMany({ where: own, include: { media: files }, ...order }),
-      db.reel.findMany({ where: own, include: { media: files }, ...order }),
-      db.like.findMany({
-        where: { accountId },
-        select: { postId: true, createdAt: true },
-        ...order,
-      }),
-      db.message.findMany({
-        where: { senderId: accountId },
-        include: { media: files },
-        ...order,
-      }),
-    ]);
+  const [
+    closeFriends,
+    highlights,
+    storyAnswers,
+    followers,
+    following,
+    posts,
+    stories,
+    reels,
+    likes,
+    messages,
+  ] = await Promise.all([
+    db.closeFriend.findMany({
+      where: { ownerId: accountId, friend: visibleAccount },
+      select: { createdAt: true, friend: name },
+      ...order,
+    }),
+    db.highlight.findMany({
+      where: { accountId },
+      include: { items: { select: { storyId: true } } },
+      ...order,
+    }),
+    db.storyAnswer.findMany({
+      where: { accountId },
+      select: {
+        choice: true,
+        value: true,
+        text: true,
+        createdAt: true,
+        element: { select: { storyId: true, kind: true } },
+      },
+      ...order,
+    }),
+    db.follow.findMany({
+      where: { followingId: accountId, follower: visibleAccount },
+      select: { status: true, createdAt: true, follower: name },
+      ...order,
+    }),
+    db.follow.findMany({
+      where: { followerId: accountId, following: visibleAccount },
+      select: { status: true, createdAt: true, following: name },
+      ...order,
+    }),
+    db.post.findMany({ where: own, include: { media: files }, ...order }),
+    db.story.findMany({
+      where: own,
+      include: {
+        media: files,
+        elements: {
+          include: { account: { select: { username: true, state: true } } },
+        },
+      },
+      ...order,
+    }),
+    db.reel.findMany({ where: own, include: { media: files }, ...order }),
+    db.like.findMany({
+      where: { accountId },
+      select: { postId: true, createdAt: true },
+      ...order,
+    }),
+    db.message.findMany({
+      where: { senderId: accountId },
+      include: { media: files },
+      ...order,
+    }),
+  ]);
   const person = (key) => (row) => ({
     username: row[key].username,
     status: row.status,
@@ -65,7 +105,7 @@ async function readData(db, accountId) {
     createdAt: row.createdAt,
     ...(row.caption !== undefined && { caption: row.caption }),
     ...(row.expiresAt && { expiresAt: row.expiresAt }),
-    files: [row.media].flat().map(fileName),
+    files: [row.media].flat().filter(Boolean).map(fileName),
   });
   return {
     account: {
@@ -88,7 +128,32 @@ async function readData(db, accountId) {
     followers: followers.map(person("follower")),
     following: following.map(person("following")),
     posts: posts.map(item),
-    stories: stories.map(item),
+    stories: stories.map((row) => ({
+      ...item(row),
+      audience: row.audience,
+      postId: row.postId,
+      elements: row.elements.map(({ kind, x, y, data, account }) => ({
+        kind,
+        x,
+        y,
+        ...data,
+        ...(isVisible(account) && { username: account.username }),
+      })),
+    })),
+    highlights: highlights.map(({ id, name, createdAt, items }) => ({
+      id,
+      name,
+      createdAt,
+      stories: items.map(({ storyId }) => storyId),
+    })),
+    closeFriends: closeFriends.map(({ friend, createdAt }) => ({
+      username: friend.username,
+      createdAt,
+    })),
+    storyAnswers: storyAnswers.map(({ element, ...row }) => ({
+      ...element,
+      ...row,
+    })),
     reels: reels.map(item),
     likes,
     messages: messages.map((row) => ({

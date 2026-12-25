@@ -1,6 +1,6 @@
 import { mentionedPeople, mentionsIn } from "./captionLinks.js";
 
-// Навъҳое, ки ҳоло ҳастанд. Навъҳои 008–015 ба ҳамин рӯйхат илова мешаванд.
+// Навъҳое, ки ҳоло ҳастанд. Навъҳои 009–015 ба ҳамин рӯйхат илова мешаванд.
 export const NOTIFICATION_KINDS = [
   "LIKE",
   "COMMENT",
@@ -11,9 +11,12 @@ export const NOTIFICATION_KINDS = [
   "FOLLOW",
   "FOLLOW_REQUEST",
   "FOLLOW_ACCEPTED",
+  "STORY_LIKE",
+  "STORY_MENTION",
 ];
 
-const keyOf = ({ commentId, postId }) => commentId ?? postId ?? "";
+const keyOf = ({ commentId, postId, storyId }) =>
+  commentId ?? postId ?? storyId ?? "";
 
 // Дар ҳамон транзаксияи худи амал даъват мешавад. Такрори амал сатри нав намесозад, танҳо пинҳоншударо бармегардонад.
 export async function notify(tx, recipients, { kind, actorId, ...target }) {
@@ -35,6 +38,7 @@ export async function notify(tx, recipients, { kind, actorId, ...target }) {
       targetKey,
       postId: target.postId ?? null,
       commentId: target.commentId ?? null,
+      storyId: target.storyId ?? null,
     })),
     skipDuplicates: true,
   });
@@ -53,14 +57,14 @@ export async function notify(tx, recipients, { kind, actorId, ...target }) {
 // Амал бекор шуд: огоҳинома аз рӯйхат ва шумора меравад.
 export const withdraw = (
   tx,
-  { kind, actorId, recipientId, postId, commentId },
+  { kind, actorId, recipientId, postId, commentId, storyId },
 ) =>
   tx.notification.updateMany({
     where: {
       kind: { in: [kind].flat() },
       actorId,
       recipientId,
-      targetKey: keyOf({ postId, commentId }),
+      targetKey: keyOf({ postId, commentId, storyId }),
     },
     data: { active: false },
   });

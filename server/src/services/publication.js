@@ -1,10 +1,11 @@
 import { canViewAccount } from "./access.js";
-import { notifyCaption } from "./notify.js";
+import { notify, notifyCaption } from "./notify.js";
 import { withExtra } from "./postExtras.js";
+import { activeStories } from "./storyAccess.js";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 const transitions = {
   PROCESSING: new Set(["PUBLISHED", "FAILED"]),
   PUBLISHED: new Set(["ARCHIVED"]),
@@ -37,8 +38,33 @@ export function createPublicationService(db, model) {
 
 const usesMedia = (model, mediaId) =>
   model === "post" ? { media: { some: { id: mediaId } } } : { mediaId };
-const published = (model) =>
-  model === "story" ? { expiresAt: new Date(Date.now() + DAY_MS) } : {};
+// 24 соати Story аз лаҳзаи нашр ҳисоб мешавад (008-AC32).
+const published = (model, now = new Date()) =>
+  model === "story"
+    ? { publishedAt: now, expiresAt: new Date(now.getTime() + DAY_MS) }
+    : {};
+
+// Одамони қайдшуда хабар мегиранд, танҳо агар худи Story-ро дида тавонанд (008-AC54).
+export async function notifyStory(tx, { id, authorId }) {
+  const mentions = await tx.storyElement.findMany({
+    where: { storyId: id, kind: "MENTION" },
+    select: { accountId: true },
+  });
+  const people = [];
+  for (const { accountId } of mentions)
+    if (
+      await tx.story.count({
+        where: { AND: [{ id }, activeStories(accountId)] },
+      })
+    )
+      people.push(accountId);
+  if (people.length)
+    await notify(tx, people, {
+      kind: "STORY_MENTION",
+      actorId: authorId,
+      storyId: id,
+    });
+}
 
 // Файлҳои як карусел ҳолаташро якҷоя муайян мекунанд, пас тағйирҳои онҳо навбат ба навбат мераванд.
 // Онро пеш аз иваз кардани ҳолати Media даъват кунед.
@@ -61,13 +87,17 @@ export async function publishReady(tx, mediaId) {
       tx,
       await tx.post.findFirstOrThrow({ where: usesMedia("post", mediaId) }),
     );
-  for (const model of ["story", "reel"])
-    await createPublicationService(tx, model).transition(
+  for (const model of ["story", "reel"]) {
+    const changed = await createPublicationService(tx, model).transition(
       usesMedia(model, mediaId),
       "PROCESSING",
       "PUBLISHED",
       published(model),
     );
+    if (changed && model === "story")
+      for (const story of await tx.story.findMany({ where: { mediaId } }))
+        await notifyStory(tx, story);
+  }
 }
 export async function failPublications(tx, mediaId) {
   for (const model of Object.keys(kinds))
@@ -103,7 +133,6 @@ export const postInclude = {
 };
 const include = {
   post: postInclude,
-  story: { media: true },
   reel: { media: true },
 };
 export const toMedia = (m) => ({
@@ -132,16 +161,15 @@ export const toPostDto = (row) => ({
   publishedAt: row.publishedAt,
   media: row.media.map(toMedia),
 });
-const toDto = (model, row) => ({
+const toDto = (row) => ({
   id: row.id,
   authorId: row.authorId,
   state: row.state,
   createdAt: row.createdAt,
   media: [row.media].flat().map(toMedia),
-  ...(model === "story" ? { expiresAt: row.expiresAt } : {}),
 });
 
-// Story ва Reel як файл доранд. Постро services/post.js месозад.
+// Reel як файл дорад. Постро services/post.js месозад, Story-ро services/story.js.
 export async function createPublication(db, model, authorId, { mediaId }) {
   if (typeof mediaId !== "string" || !mediaId) throw invalid("mediaIds");
   return withTransaction(db, async (tx) => {
@@ -159,17 +187,14 @@ export async function createPublication(db, model, authorId, { mediaId }) {
         authorId,
         state: media.state === "PUBLISHED" ? "PUBLISHED" : "PROCESSING",
         mediaId,
-        ...(model === "story"
-          ? { expiresAt: new Date(Date.now() + DAY_MS) }
-          : {}),
       },
       include: include[model],
     });
-    return toDto(model, row);
+    return toDto(row);
   });
 }
 
-// Нашри нотайёр, ноком, бойгонӣ ё муҳлатгузаштаро танҳо соҳибаш мебинад.
+// Нашри нотайёр, ноком ё бойгониро танҳо соҳибаш мебинад.
 export async function readPublication(db, model, id, viewerId) {
   const row = await db[model].findUnique({
     where: { id },
@@ -177,14 +202,10 @@ export async function readPublication(db, model, id, viewerId) {
   });
   if (!row) throw forbidden();
   if (row.authorId !== viewerId) {
-    if (
-      row.state !== "PUBLISHED" ||
-      (row.expiresAt && row.expiresAt <= new Date())
-    )
-      throw forbidden();
+    if (row.state !== "PUBLISHED") throw forbidden();
     if (!(await canViewAccount(db, row.authorId, viewerId))) throw forbidden();
   }
   return model === "post"
     ? withExtra(db, viewerId, toPostDto(row))
-    : toDto(model, row);
+    : toDto(row);
 }
