@@ -26,6 +26,8 @@ test("[002-AC39] Chrome: live connection closes when the user logs out", async (
   expect(await connect(page)).toBe("refused");
   await signIn(page, "madina");
   await page.goto("/");
+  // Дархости тамомнашуда баъди баромад 401 мегирад ва саҳифаро иваз мекунад.
+  await page.waitForLoadState("networkidle");
   expect(await connect(page)).toBe("connected");
   const logout = await page.request.post("/api/auth/logout", { data: {} });
   expect(logout.status()).toBe(200);

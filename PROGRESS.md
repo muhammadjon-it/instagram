@@ -1,6 +1,6 @@
 # Дар куҷо истодаем
 
-Инсон ё зеҳни сунъӣ корро аз ҳамин файл давом медиҳад. Охирин навсозӣ: 2026-12-24.
+Инсон ё зеҳни сунъӣ корро аз ҳамин файл давом медиҳад. Охирин навсозӣ: 2026-12-25.
 Баъди ҳар қисми тайёр танҳо бахши худро нав кунед, дар ҳамон commit.
 
 ## Мақсад
@@ -16,6 +16,7 @@
 - Амният ва танзимот (005): Settings, 2FA, барқарорсозии парол, More, чанд ҳисоб, намуди торик, архив, хомӯшкунӣ ва ҳазфи ҳисоб.
 - База локалӣ аст: `npm run db:local` дар ҳар компютер ҳамон ҷадвалҳо ва аккаунтҳои `ali`, `vali`, `madina`-ро месозад. Neon (Frankfurt) санҷида шуд ва то охири лоиҳа хомӯш аст.
 - Огоҳиномаҳо ва ҷустуҷӯ (007): панел ва саҳифаи Notifications, ҷустуҷӯ дар Explore бо се навишт, таърих, `/tags/[tag]`.
+- Stories (008): навор дар Home, сохтан бо Poll, савол, лағжонак, пайванд ва қайд, Close Friends, бойгонӣ ва Highlights дар профил. Тавсиф: `specs/stories.md`.
 
 Дар браузер: сабти ном ё вуруд бо `ali`, `vali`, `madina`, баъд Home бо меню. Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд. Бе `SMTP_URL` рамзи Email дар `var/outbox/` аст.
 
@@ -23,8 +24,13 @@
 
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
 - **004 тайёр:** ҳамаи 16 вазифа, исбот `changes/004-posts-feed/evidence.md`. Баррасии мустақил шуд, эродҳои ҷиддӣ ислоҳ шуданд (`report.md`). Мондааст: тасдиқи қоидаи «Аслӣ» аз Муҳаммадҷон ва Pull Request ба `main`. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
-- **008 дар кор** (`changes/008-stories-highlights/`): spec ва нақша тасдиқ шуданд, 007-и Ваҳоб ҳамроҳ шуд. Сервер (T1–T8) тайёр, client дар кор.
-- **Қадами баъдӣ:** T9–T15-и 008, баъд баррасии 006 ва 008.
+- **008 тайёр** (`changes/008-stories-highlights/`): Stories, тамошогар, элементҳо, Close Friends, Archive, Highlights. Тавсиф: `specs/stories.md`, исбот: `evidence.md`. Мондааст: баррасӣ.
+- **Қадами баъдӣ:** баррасии 006 ва 008, баъд Pull Request ба `main`.
+- **Ба Ваҳоб гуфтан (008):**
+  - migration-и нав `20261225030000_stories_highlights`: баъди merge `npm run db:local`.
+  - Ҳар рӯйхати Stories танҳо аз `services/storyAccess.js` гузарад (24 соат, Private, Block, Close Friends).
+  - Дар файлҳои Ваҳоб иваз шуд: `features/profile/{ProfileHeader,ProfileScreen,useProfile}`, `features/settings/{sections,SettingsSection,messages}`, `features/notifications/`, сервер `services/{accountRemoval,dataExport,restriction,notification,notify,profile}.js`, тестҳо `e2e/people.js`, `005-settings`, `007-notifications`, `integration/005-export`.
+  - Тести `[006-AC5]` ислоҳ шуд. Барои тестҳои ҳамзамон `E2E_SLOT=1` ва ғ. (`e2e/slot.js`).
 - **Enter ва намуд:** шарҳ бо Enter меравад, матнҳои дароз бо Ctrl+Enter (`e2e/submit.spec.js`); Light/Dark дар 0,4 сония оҳиста иваз мешавад (`shared/theme.ts`). Ба Ваҳоб гуфтан: `ReportDialog.tsx`, `EditProfileDialog.tsx`, `theme.ts` ва `005-settings.spec.js` тағйир ёфтанд.
 - **Чанд ҳисоб:** дар «Иваз кардани ҳисоб» акнун аккаунти нав низ сохта мешавад (`SwitchDialog.tsx`, `SignupForm.tsx`).
 - **Ба Ваҳоб гуфтан:** дар `client/src/shared/` тағйир ёфт: `api/client.ts` (`endSession`), `api/QueryProvider.tsx`, `api/upload.ts` (нав), `i18n/dates.ts` (`formatAgo`), `i18n/errors.ts`, `ui/dialog.tsx` ва `ui/returnFocus.ts` (фокус баъди бастани равзана); саҳифаи `/tags/[tag]` муваққатӣ аст, онро дар 007 иваз мекунад.

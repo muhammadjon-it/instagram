@@ -65,7 +65,7 @@ test("[002-AC45] the bar shows on a change without a link, and while an account 
   await page.goto(`/${me.username}`, { waitUntil: "networkidle" });
   await page.setViewportSize({ width: 390, height: 844 });
   const release = await slowPages(page, { prefetch: true });
-  await page.locator("main li button, main li a").first().click();
+  await page.getByRole("tabpanel").locator("li button, li a").first().click();
   await expect(bar(page)).toBeVisible();
   release();
   await expect(page).toHaveURL(/\/p\//);

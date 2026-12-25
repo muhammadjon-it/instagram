@@ -20,6 +20,7 @@ test("[002-AC26] broken server shows a message, retry opens the page", async ({
     // Лента ва навори Stories-и холӣ.
     const feed = {
       posts: [],
+      stories: [],
       own: { ring: null },
       accounts: [],
       nextCursor: null,

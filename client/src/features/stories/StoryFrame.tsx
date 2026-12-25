@@ -91,6 +91,7 @@ export function PostCardInStory({
           <img
             src={media.url}
             alt=""
+            draggable={false}
             className={style}
             onLoad={onReady}
             onError={onFail}

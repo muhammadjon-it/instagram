@@ -188,6 +188,8 @@ function Workspace() {
                 <img
                   src={file.url}
                   alt={file.file.name}
+                  // Вагарна браузер ҳангоми кашидани элемент худи аксро мекашад.
+                  draggable={false}
                   className="size-full object-contain"
                 />
               )}

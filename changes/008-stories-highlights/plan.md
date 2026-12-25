@@ -61,13 +61,13 @@ Files of Vahob: `features/profile/{ProfileHeader,ProfileScreen}.tsx`, `features/
 - [x] T6 — Bar, rings, Mute · AC: 008-AC19, 008-AC20, 008-AC22, 008-AC23
 - [x] T7 — Archive and Highlights · AC: 008-AC40–AC47
 - [x] T8 — Notifications, final deletion of an account, data export · AC: 008-AC49, 008-AC53, 008-AC54
-- [ ] T9 — Viewer: progress, pause, sound, keyboard, errors, like, answers, link, viewers and results · AC: 008-AC13–AC18, 008-AC24–AC31, 008-AC35, 008-AC36, 008-AC52
-- [ ] T10 — Bar in Home, rings in the post header and the profile · AC: 008-AC19–AC23
-- [ ] T11 — Composer: file, frame, elements by mouse, finger and keyboard, audience, progress, retry, "Add to Story" · AC: 008-AC1–AC12
-- [ ] T12 — Close Friends in Settings · AC: 008-AC7, 008-AC37, 008-AC38
-- [ ] T13 — Stories in Archive, Highlights in the profile · AC: 008-AC33, 008-AC40–AC45
-- [ ] T14 — Rollback and offline, 360 and 1440, three languages, light and dark, keyboard, reduced motion · AC: 008-AC50–AC52
-- [ ] T15 — Two accounts walk the whole path; living specs, evidence, handoff · AC: 008-AC1, 008-AC42
+- [x] T9 — Viewer: progress, pause, sound, keyboard, errors, like, answers, link, viewers and results · AC: 008-AC13–AC18, 008-AC24–AC31, 008-AC35, 008-AC36, 008-AC52
+- [x] T10 — Bar in Home, rings in the post header and the profile · AC: 008-AC19–AC23
+- [x] T11 — Composer: file, frame, elements by mouse, finger and keyboard, audience, progress, retry, "Add to Story" · AC: 008-AC1–AC12
+- [x] T12 — Close Friends in Settings · AC: 008-AC7, 008-AC37, 008-AC38
+- [x] T13 — Stories in Archive, Highlights in the profile · AC: 008-AC33, 008-AC40–AC45
+- [x] T14 — Rollback and offline, 360 and 1440, three languages, light and dark, keyboard, reduced motion · AC: 008-AC50–AC52
+- [x] T15 — Two accounts walk the whole path; living specs, evidence, handoff · AC: 008-AC1, 008-AC42
 
 ## Coverage
 
@@ -85,3 +85,4 @@ Server rules (AC3, AC4, AC7–AC10, AC12–AC17, AC19, AC20, AC23, AC29–AC49, 
 - 2026-12-25 — created after the merge of 007.
 - 2026-12-25 — approved by Muhammadjon; Vahob agreed to the changes in his files (told by Muhammadjon).
 - 2026-12-25 — T1–T8 done: tables, access rule, API, notifications, final deletion and export. 42 server tests. Retry of a failed Story is the existing `POST /api/uploads/:mediaId/retry`, a second route was not needed.
+- 2026-12-25 — T9–T15 done: client, living specs, evidence. Found by the tests and fixed: dragging an element stopped after one step because the browser dragged the picture below it. Final check in a clean checkout: 365 server tests, 236 Chrome tests passed, 6 skipped (002 screenshots only); `002-live` failed once on a race in the test itself, was fixed and passed 3 times.

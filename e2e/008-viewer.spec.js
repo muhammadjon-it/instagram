@@ -481,6 +481,9 @@ test("[008-AC34] [008-AC35] [008-AC36] direct link opens the Story, a lost right
   await page.goto(path(story.id));
   await expect(position(page, 1, 1)).toBeVisible();
   await button(viewer(page), "Pause").click();
+  await expect
+    .poll(() => db.storyView.count({ where: { storyId: story.id } }))
+    .toBe(1);
   // Ҳуқуқ ҳангоми тамошо гум мешавад.
   await db.restriction.create({
     data: { ownerId: ali.id, targetId: me.id, blocked: true },
