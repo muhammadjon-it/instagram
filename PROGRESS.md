@@ -54,6 +54,8 @@
 - **007 тайёр** (T1–T11): огоҳиномаҳо, ҷустуҷӯ, таърих, саҳифаи ҳештег, навъҳо дар Settings. Тавсиф: `specs/notifications.md`, `specs/search.md`, исбот: `changes/007-notifications-search/evidence.md`. T12 (Reels, ҷой, аудио) баъди 010 ва 017.
 - **`[006-AC5]`** (`e2e/006-likes.spec.js:120`) як вақт ду бор афтод, баъд 9 бор гузашт. Сабабаш ёфт нашудааст.
 - **Қадами баъдӣ:** `TOTP_KEY`-ро ба `.env` гузоштан (`docs/database-setup.md`), QR-ро бо телефон санҷидан, баъд баррасии 005 ва 007 ва Pull Request ба `main`. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **009** (`changes/009-direct-sharing/`): spec ва plan тасдиқ шуданд, T1 (ҷадвалҳо, ADR-0037) тайёр. Навбатӣ: T2, чатҳо ва дархостҳо дар сервер.
+- **Ба Муҳаммадҷон гуфтан (009):** migration-и нав `20261225040000_direct`: баъди merge `npm run db:local` ва `npx prisma generate`. Дар `prisma/mock/{build,apply}.mjs` чатҳо `pairKey` гирифтанд. Рӯйхати файлҳои ӯ дар бахши Files-и plan.
 - **Ба Муҳаммадҷон гуфтан (007):**
   - migration-и нав `20261225010000_notifications_search`: баъди merge `npm run db:local`.
   - Дар файлҳои ӯ иваз шуд: сервер `services/{like,repost,comment,post,publication}.js`, `auth.controller.js`; client `features/shell/{AppShell,NotificationsPanel}.tsx`, `interactions/ProfileGrid.tsx` (`onOpen`), `app/(app)/{explore,tags}/`; тестҳо `e2e/{posts,002-shell.spec,004-post.spec}.js`.

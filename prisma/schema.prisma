@@ -25,6 +25,14 @@ enum CommentState {
 enum ReportKind {
   POST
   COMMENT
+  MESSAGE
+}
+
+// Корт дар паём. REEL ва LIVE бо 010 ва 015 илова мешаванд
+enum CardKind {
+  POST
+  STORY
+  PROFILE
 }
 
 enum ReportReason {
@@ -48,6 +56,8 @@ enum NotificationKind {
   FOLLOW_ACCEPTED
   STORY_LIKE
   STORY_MENTION
+  MESSAGE
+  STORY_REPLY
 }
 
 enum StoryAudience {
@@ -128,6 +138,9 @@ model Account {
   storyViews         StoryView[]
   storyAnswers       StoryAnswer[]
   storyMentions      StoryElement[]
+  messageReactions   MessageReaction[]
+  // Лаҳзаи охирини дар шабака будан (R-102)
+  lastActiveAt       DateTime?
   closeFriends       CloseFriend[]             @relation("closeFriendOwner")
   closeFriendOf      CloseFriend[]             @relation("closeFriendMember")
   highlights         Highlight[]
@@ -236,6 +249,8 @@ model Post {
   commentsOff Boolean          @default(false)
   // Аз бойгонӣ баргашт: ҷойи пешинаро мегирад ва дар лента «нав» нест
   restoredAt  DateTime?
+  // Мубодила ба Direct ва Story, на нусхаи пайванд (R-043)
+  shareCount  Int              @default(0)
   author      Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   media       Media[]
   likes       Like[]
@@ -367,6 +382,8 @@ model Report {
   kind       ReportKind
   targetId   String
   reason     ReportReason
+  // Нусхаи паём: баъди Unsend низ мемонад (009-AC33)
+  snapshot   Json?
   createdAt  DateTime     @default(now())
   reporter   Account      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
@@ -549,17 +566,24 @@ model Reel {
   @@index([mediaId])
 }
 
+// pairKey: калиди ҷуфт дар чати дунафара, холӣ дар гурӯҳ (ADR-0037)
 model Conversation {
   id           String                    @id @default(cuid())
+  pairKey      String?                   @unique
   createdAt    DateTime                  @default(now())
   messages     Message[]
   participants ConversationParticipant[]
 }
 
+// clearedSeq: паёмҳои то ин рақам барои ин шахс ҳазф шудаанд. Папка сабт намешавад, ҳангоми хондан ҳисоб мешавад
 model ConversationParticipant {
   conversationId String
   accountId      String
   joinedAt       DateTime     @default(now())
+  acceptedAt     DateTime?
+  clearedSeq     Int          @default(0)
+  deliveredSeq   Int          @default(0)
+  seenSeq        Int          @default(0)
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   account        Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
@@ -567,21 +591,47 @@ model ConversationParticipant {
   @@index([accountId])
 }
 
+// seq: тартиби паём. version: рақами охирин тағйир, баъди қатъи шабака браузер аз он ҷо давом медиҳад
+// unsentAt: матн, файл ва корт нест шудаанд, сатр барои хабар ба браузерҳо мемонад
 model Message {
-  id              String       @id @default(cuid())
+  id              String            @id @default(cuid())
+  seq             Int               @unique @default(autoincrement())
+  version         Int               @default(autoincrement())
   conversationId  String
   senderId        String
   clientMessageId String
   body            String?
   mediaId         String?
-  createdAt       DateTime     @default(now())
-  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender          Account      @relation("sentMessages", fields: [senderId], references: [id], onDelete: Cascade)
-  media           Media?       @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  replyToId       String?
+  cardKind        CardKind?
+  cardId          String?
+  editedAt        DateTime?
+  unsentAt        DateTime?
+  createdAt       DateTime          @default(now())
+  replyTo         Message?          @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies         Message[]         @relation("replies")
+  reactions       MessageReaction[]
+  conversation    Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender          Account           @relation("sentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  media           Media?            @relation(fields: [mediaId], references: [id], onDelete: SetNull)
 
   @@unique([conversationId, senderId, clientMessageId])
-  @@index([conversationId, createdAt])
+  @@index([conversationId, seq])
+  @@index([conversationId, version])
   @@index([mediaId])
+  @@index([replyToId])
+}
+
+model MessageReaction {
+  messageId String
+  accountId String
+  emoji     String
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, accountId])
+  @@index([accountId])
 }
 
 // Ҷавоби дархостҳои бо калиди Idempotency-Key иҷрошуда

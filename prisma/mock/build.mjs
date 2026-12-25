@@ -1,6 +1,7 @@
 // Сатрҳои базаро месозад. Тасодуф аз матни калид меояд: такрори фармон ҳамон сатрҳоро медиҳад.
 import crypto from "node:crypto";
 import { mentionsIn, tagsIn } from "../../server/src/services/captionLinks.js";
+import { pairKey } from "../../server/src/services/pairKey.js";
 import { accounts, owner, testLogins } from "./accounts.mjs";
 import { parsePost } from "./files.mjs";
 import { chats, collections, comments, repostNotes } from "./texts.mjs";
@@ -454,6 +455,7 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
       const start = minutes + lines.length * 4;
       rows.conversation.push({
         id: conversationId,
+        pairKey: pairKey(me.id, other),
         createdAt: ago((start + 1) * MINUTE),
       });
       for (const accountId of [me.id, other])
