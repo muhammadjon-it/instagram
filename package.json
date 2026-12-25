@@ -16,6 +16,8 @@
     "build:client": "npm --prefix client run build",
     "dev:server": "node --env-file-if-exists=.env --watch server/src/server.js",
     "db:local": "node --env-file-if-exists=.env prisma/setup-local.mjs",
+    "seed": "node --env-file-if-exists=.env prisma/mock/run.mjs",
+    "seed:clear": "node --env-file-if-exists=.env prisma/mock/run.mjs clear",
     "prisma:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate"
   },
