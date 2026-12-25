@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SMALL_DIALOG } from "@/features/profile/ConfirmDialog";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -10,10 +11,12 @@ import { useReport } from "./api";
 export function ReportDialog({
   kind,
   targetId,
+  note,
   onClose,
 }: {
-  kind: "POST" | "COMMENT";
+  kind: "POST" | "COMMENT" | "MESSAGE";
   targetId: string;
+  note?: ReactNode;
   onClose: () => void;
 }) {
   const t = useT();
@@ -25,6 +28,11 @@ export function ReportDialog({
         className={SMALL_DIALOG}
       >
         <div className="flex flex-col gap-2 p-5">
+          {note && (
+            <p className="line-clamp-4 pb-2 text-sm break-words text-muted">
+              {note}
+            </p>
+          )}
           {Object.entries(t.interactions.reasons).map(([reason, text]) => (
             <Button
               key={reason}

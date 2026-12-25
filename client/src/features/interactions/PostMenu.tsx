@@ -105,7 +105,7 @@ export function PostMenu({ post, inFeed = false }: Props) {
           <MenuItem>{t.interactions.cancel}</MenuItem>
         </MenuContent>
       </Menu>
-      {dialog === "share" && <ShareDialog postId={post.id} onClose={close} />}
+      {dialog === "share" && <ShareDialog post={post} onClose={close} />}
       {dialog === "report" && (
         <ReportDialog kind="POST" targetId={post.id} onClose={close} />
       )}

@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
+import { useLive } from "@/features/direct/live";
 import { useUnreadUpdates } from "@/features/notifications/useNotifications";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
@@ -36,25 +37,38 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isWide =
     "username" in params ||
     /^\/(settings|accounts|archive\/stories)(\/|$)/.test(pathname);
+  // Direct тамоми экранро мегирад: рӯйхат ва чат. Дар телефон чати кушода меню надорад.
+  const isDirect = /^\/direct(\/|$)/.test(pathname);
+  const isChat = pathname.startsWith("/direct/t/");
   const setNotifications = usePanel((state) => state.setNotifications);
   useUnreadUpdates();
+  useLive();
   useEffect(() => setNotifications(false), [pathname, setNotifications]);
   return (
     <>
       <SideMenu />
-      <TopBar />
-      <div className="mx-auto flex justify-center gap-16 max-md:pt-13 max-md:pb-12.5 md:pl-18">
+      {!isDirect && <TopBar />}
+      <div
+        className={cn(
+          "mx-auto flex justify-center gap-16 md:pl-18",
+          !isDirect && "max-md:pt-13 max-md:pb-12.5",
+        )}
+      >
         <main
           className={cn(
             "w-full min-w-0",
-            isWide ? "max-w-[1064px]" : "max-w-[680px]",
+            isDirect
+              ? "md:border-l md:border-line"
+              : isWide
+                ? "max-w-[1064px]"
+                : "max-w-[680px]",
           )}
         >
           {children}
         </main>
         {pathname === "/" && <RightPanel />}
       </div>
-      <BottomMenu />
+      {!isChat && <BottomMenu />}
       <NotificationsPanel />
       <CreateDialog />
       <Composer />

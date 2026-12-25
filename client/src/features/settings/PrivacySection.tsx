@@ -7,6 +7,7 @@ import { LoadError } from "@/features/profile/LoadError";
 import { PeopleDialog } from "@/features/profile/PeopleDialog";
 import { PrivacyToggle } from "@/features/profile/PrivacyToggle";
 import { useProfile } from "@/features/profile/useProfile";
+import { ActiveStatus } from "./ActiveStatus";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Skeleton } from "@/shared/ui/skeleton";
 
@@ -28,6 +29,7 @@ export function PrivacySection() {
   return (
     <div className="flex flex-col gap-6">
       <PrivacyToggle profile={profile} />
+      <ActiveStatus />
       <button
         type="button"
         onClick={() => setBlocked(true)}

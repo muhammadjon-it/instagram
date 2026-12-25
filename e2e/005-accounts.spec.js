@@ -83,7 +83,7 @@ test("[005-AC37] [005-AC38] add an account with 2FA, switch back, other tabs fol
 
   const tab = await context.newPage();
   await tab.goto("/settings/privacy");
-  await expect(tab.getByRole("switch")).toBeVisible();
+  await expect(tab.getByRole("switch").first()).toBeVisible();
   await more(page);
   await item(page, "Switch accounts").click();
   await expect(

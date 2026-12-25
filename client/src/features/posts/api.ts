@@ -40,6 +40,7 @@ export type Post = {
   likeCount: number | null;
   commentCount: number | null;
   repostCount: number;
+  shareCount: number;
   likesHidden: boolean;
   commentsOff: boolean;
   canRepost: boolean;

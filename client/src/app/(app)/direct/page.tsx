@@ -1,5 +1,5 @@
-import { NotReady } from "@/shared/ui/NotReady";
+import { NoChat } from "@/features/direct/DirectLayout";
 
 export default function DirectPage() {
-  return <NotReady backTo="/" />;
+  return <NoChat />;
 }

@@ -29,6 +29,8 @@ export const KINDS = [
   "FOLLOW_ACCEPTED",
   "STORY_LIKE",
   "STORY_MENTION",
+  "MESSAGE",
+  "STORY_REPLY",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -44,6 +46,7 @@ export type Notification = {
   };
   post: { id: string; media: Media | null } | null;
   story: { id: string; username: string; media: Media | null } | null;
+  conversationId: string | null; // паём ва ҷавоб ба Story
   available: boolean;
   text: string | null;
   createdAt: string;
@@ -67,7 +70,7 @@ export const useNotifications = (filter: Filter) =>
     staleTime: 0,
   });
 
-// Шумораи нохонда ҳар 30 сония ва ҳангоми баргаштан ба саҳифа нав мешавад (007, D4). Канали зинда бо 009 меояд.
+// Шумораи нохонда ҳар 30 сония ва ҳангоми баргаштан ба саҳифа нав мешавад (007, D4). Паёми нав онро фавран нав мекунад (direct/live.ts).
 export const useUnreadUpdates = () =>
   useQuery({
     queryKey: SESSION_KEY,

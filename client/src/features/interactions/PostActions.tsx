@@ -68,6 +68,17 @@ export function PostActions({
         >
           <MessagesIcon />
         </Button>
+        {post.shareCount > 0 && (
+          <span
+            className="-ml-1.5 pr-1 font-semibold"
+            aria-label={t.direct.share.count(
+              formatCount(post.shareCount, locale),
+            )}
+            role="img"
+          >
+            {formatCount(post.shareCount, locale)}
+          </span>
+        )}
         <SaveButton post={post} />
       </div>
       {likes &&
@@ -91,7 +102,7 @@ export function PostActions({
           {t.interactions.allComments(formatCount(commentCount!, locale))}
         </button>
       )}
-      {dialog === "share" && <ShareDialog postId={post.id} onClose={close} />}
+      {dialog === "share" && <ShareDialog post={post} onClose={close} />}
       {dialog === "likers" && <LikersDialog postId={post.id} onClose={close} />}
       {dialog === "comments" && <CommentsDialog post={post} onClose={close} />}
     </div>

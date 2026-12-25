@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "./button";
 
-const EMOJI =
+export const EMOJI =
   "😀 😂 🤣 😊 😍 😘 😎 🤩 🥰 😇 🙂 😉 😜 🤔 😴 😭 😢 😡 😱 🥳 🤗 🙄 😅 🤝 👍 👎 👏 🙏 💪 👌 ✌️ 👋 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 🔥 ✨ 🎉 💯 ⭐ 🌹 ☀️ 🌙".split(
     " ",
   );

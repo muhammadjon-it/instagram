@@ -21,10 +21,13 @@ import {
   useState,
 } from "react";
 import { useMe } from "@/features/auth/session";
+import { SharePanel } from "@/features/direct/SharePanel";
+import { StoryReply } from "@/features/direct/StoryReply";
 import { useFail } from "@/features/interactions/api";
 import { useCopyLink } from "@/features/interactions/copyLink";
 import { flip } from "@/features/interactions/switches";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
+import { MessagesIcon } from "@/features/shell/NavIcons";
 import { api, type ApiError } from "@/shared/api/client";
 import { formatAgo, formatDateTime } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -60,7 +63,12 @@ const SHOWN = 5000; // акс ва корти пост (008-AC24)
 const HOLD = 250;
 const control = "text-white hover:bg-white/15 [&_svg]:drop-shadow";
 type Panel =
-  "insights" | "delete" | "highlight" | "edit-highlight" | "delete-highlight";
+  | "insights"
+  | "delete"
+  | "highlight"
+  | "edit-highlight"
+  | "delete-highlight"
+  | "share";
 
 type Props = {
   story: Story;
@@ -530,28 +538,56 @@ export function StoryScreen(props: Props) {
             </Button>
           ) : (
             active && (
+              <StoryReply
+                storyId={story.id}
+                username={author.username}
+                onTyping={(typing) => pause("reply", typing)}
+                onError={onError}
+              />
+            )
+          )}
+          {active && (
+            <div className="ml-auto flex shrink-0 [&_svg]:size-6">
+              {!isOwn && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={control}
+                  aria-label={t.stories.viewer.like}
+                  aria-pressed={story.viewer.liked}
+                  onClick={like}
+                >
+                  <Heart
+                    className={cn(
+                      "size-7",
+                      story.viewer.liked && "fill-[#ff3040] text-[#ff3040]",
+                    )}
+                    aria-hidden="true"
+                  />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
-                className={cn(control, "ml-auto")}
-                aria-label={t.stories.viewer.like}
-                aria-pressed={story.viewer.liked}
-                onClick={like}
+                className={cn(control, "[&_svg]:stroke-white")}
+                aria-label={t.direct.story.share}
+                onClick={() => setPanel("share")}
               >
-                <Heart
-                  className={cn(
-                    "size-7",
-                    story.viewer.liked && "fill-[#ff3040] text-[#ff3040]",
-                  )}
-                  aria-hidden="true"
-                />
+                <MessagesIcon />
               </Button>
-            )
+            </div>
           )}
         </div>
       )}
 
       {link.dialog}
+      {panel === "share" && (
+        <SharePanel
+          card={{ kind: "STORY", id: story.id }}
+          path={`/stories/${author.username}/${story.id}`}
+          onClose={close}
+        />
+      )}
       {panel === "insights" && <Insights story={story} onClose={close} />}
       {panel === "highlight" && (
         <AddToHighlight story={story} onClose={close} />

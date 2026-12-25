@@ -195,12 +195,10 @@ test("[002-AC34] unfinished sections say so and lead back", async ({
   page,
 }) => {
   await open(page, 1300);
-  for (const path of ["/reels", "/direct"]) {
-    await page.goto(path);
-    await expect(page.getByText("Not ready yet")).toBeVisible();
-    await page.getByRole("link", { name: "Back" }).click();
-    await expect(page).toHaveURL("/");
-  }
+  await page.goto("/reels");
+  await expect(page.getByText("Not ready yet")).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL("/");
 });
 
 test("[002-AC24] [002-AC16] More on three widths saves the language", async ({

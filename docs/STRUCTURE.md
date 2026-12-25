@@ -46,7 +46,7 @@ prisma/                     база (муштарак)
 | `settings`                     | 005      | танзимот, 2FA, парол, More     | `/api/settings, /api/security`             | `settings`             |
 | `notifications`                | 007      | огоҳиномаҳо                    | `/api/notifications`                       | `notifications`        |
 | `search`                       | 007      | ҷустуҷӯ, ҳештег, ҷой           | `/api/search`                              | `search, tags, places` |
-| `direct`                       | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages`        | `direct`               |
+| `direct`                       | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages, /api/shares`        | `direct`               |
 | `business`                     | 011      | Business ва омор               | `/api/business, /api/insights`             | `business`             |
 | `live` (дар 015 сохта мешавад) | 015      | прямой эфир                    | `/api/live`                                | `live/[id]`            |
 

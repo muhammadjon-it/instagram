@@ -14,6 +14,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useOpenChat } from "@/features/direct/NewMessage";
 import { LogoutDialog } from "@/features/settings/LogoutDialog";
 import { useLeave } from "@/features/settings/MoreItems";
 import { EDIT_PROFILE } from "@/features/settings/sections";
@@ -42,6 +43,7 @@ const ROW = "h-12.5";
 export function ProfileHeader({ profile }: { profile: Profile }) {
   const t = useT();
   const restrict = useRestrict();
+  const message = useOpenChat();
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const { leave, pending: leaving } = useLeave(() => setOpen("logout"));
@@ -187,14 +189,15 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
         ) : (
           <ProfileFollowButton profile={profile} />
         )}
-        {!isOwner && (
+        {!isOwner && !blocked && (
           <Button
             size="profile"
             variant="secondary"
             className={WIDE}
-            onClick={() => setOpen("share")}
+            pending={message.isPending}
+            onClick={() => message.mutate(id)}
           >
-            {t.profile.share}
+            {t.direct.message}
           </Button>
         )}
       </div>
@@ -214,6 +217,7 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
 
       {(open === "share" || open === "qr") && (
         <ShareDialog
+          id={id}
           username={username}
           qrOnly={open === "qr"}
           onClose={close}

@@ -215,7 +215,7 @@ test("[005-AC32] [007-AC15] kinds are switched off in Settings and stay so", asy
   await signIn(page, me.username);
   await page.goto("/settings/notifications");
   const toggle = (name) => page.getByRole("switch", { name, exact: true });
-  await expect(page.getByRole("switch")).toHaveCount(11);
+  await expect(page.getByRole("switch")).toHaveCount(13);
   await toggle("Likes").click();
   await toggle("Reposts").click();
   const muted = async () =>

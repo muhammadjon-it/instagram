@@ -201,7 +201,10 @@ export const useAbout = (accountId: string) =>
       }>(`/accounts/${accountId}/about`),
   });
 
-export const useReport = (kind: "POST" | "COMMENT", targetId: string) =>
+export const useReport = (
+  kind: "POST" | "COMMENT" | "MESSAGE",
+  targetId: string,
+) =>
   useMutation({
     mutationFn: (reason: string) =>
       api("/reports", { method: "POST", body: { kind, targetId, reason } }),

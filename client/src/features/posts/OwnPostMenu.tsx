@@ -144,7 +144,7 @@ export function OwnPostMenu({
         </MenuContent>
       </Menu>
       {link.dialog}
-      {dialog === "share" && <ShareDialog postId={id} onClose={close} />}
+      {dialog === "share" && <ShareDialog post={post} onClose={close} />}
       {dialog === "edit" && <EditCaption post={post} onClose={close} />}
       {dialog === "delete" && (
         <DeletePost
