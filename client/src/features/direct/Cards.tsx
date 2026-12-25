@@ -4,38 +4,13 @@ import { cn } from "cn";
 import { Images, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
-import type { Media } from "@/features/posts/api";
+import { postPath } from "@/features/posts/api";
+import { Thumb } from "@/features/posts/Thumb";
 import { openViewer } from "@/features/stories/viewerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { Card, Message } from "./api";
-
-export function Thumb({
-  media,
-  className,
-}: {
-  media: Media;
-  className?: string;
-}) {
-  const isVideo = media.mimeType.startsWith("video/");
-  return isVideo ? (
-    <video
-      src={`${media.url}#t=0.1`}
-      muted
-      playsInline
-      preload="metadata"
-      className={cn("object-cover", className)}
-    />
-  ) : (
-    <img
-      src={media.url}
-      alt=""
-      loading="lazy"
-      className={cn("object-cover", className)}
-    />
-  );
-}
 
 const Unavailable = ({ children }: { children: ReactNode }) => (
   <p className="max-w-59 rounded-[18px] border border-line px-4 py-3 text-sm text-muted">
@@ -56,11 +31,15 @@ export function MessageCard({
   const me = useMe();
   if (!card.available)
     return <Unavailable>{t.direct.card[card.kind]}</Unavailable>;
-  if (card.kind === "POST")
+  if (card.kind === "POST" || card.kind === "REEL")
     return (
       <SafeLink
-        href={`/p/${card.id}`}
-        aria-label={t.direct.card.openPost(card.author.username)}
+        href={postPath(card)}
+        aria-label={
+          card.kind === "REEL"
+            ? t.reels.by(card.author.username)
+            : t.direct.card.openPost(card.author.username)
+        }
         className={BOX}
       >
         <span className="flex h-14 items-center gap-2 px-3 text-sm font-semibold">
@@ -73,7 +52,13 @@ export function MessageCard({
         </span>
         {card.media && (
           <span className="relative block">
-            <Thumb media={card.media} className="block aspect-4/5 w-full" />
+            <Thumb
+              media={card.media}
+              className={cn(
+                "block w-full",
+                card.kind === "REEL" ? "aspect-9/16" : "aspect-4/5",
+              )}
+            />
             {card.media.mimeType.startsWith("video/") ? (
               <Play className="absolute top-3 right-3 size-5 fill-white text-white drop-shadow" />
             ) : (

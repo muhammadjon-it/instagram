@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useMe } from "@/features/auth/session";
 import { Comments } from "@/features/interactions/Comments";
@@ -7,10 +8,11 @@ import { PostMenu } from "@/features/interactions/PostMenu";
 import { FollowButton } from "@/features/profile/FollowButton";
 import { LoadError } from "@/features/profile/LoadError";
 import { useProfile } from "@/features/profile/useProfile";
+import { ReelSkeleton } from "@/features/reels/ReelSlide";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
-import { usePost, type Post } from "./api";
+import { postPath, usePost, type Post } from "./api";
 import { OwnPostMenu } from "./OwnPostMenu";
 import { PostCard } from "./PostCard";
 import { PostSkeleton } from "./PostSkeleton";
@@ -31,10 +33,17 @@ export function PostPage({ id }: { id: string }) {
   const me = useMe();
   const t = useT();
   const desktop = useDesktop();
+  const router = useRouter();
   const section = useRef<HTMLElement>(null);
   const { data: post, error, isFetching, refetch } = usePost(id);
   // Пеш аз data: баъди қатъи обуна ё Block нусхаи дар хотира буда набояд монад.
+  const isReel = !error && post?.kind === "REEL";
+  // Огоҳинома, таърихи ҷустуҷӯ ва пайвандҳои кӯҳна навъи нашрро намедонанд.
+  useEffect(() => {
+    if (isReel) router.replace(postPath({ id, kind: "REEL" }));
+  }, [isReel, id, router]);
   if (error?.status === 403 || error?.status === 404) return <Unavailable />;
+  if (isReel) return <ReelSkeleton />;
   return (
     <div className="mx-auto w-full max-w-[470px] md:pt-6">
       {post ? (

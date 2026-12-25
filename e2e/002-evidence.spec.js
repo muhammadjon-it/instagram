@@ -156,9 +156,7 @@ test("sign-up states", async ({ page }) => {
 });
 
 test("session states", async ({ page, context }) => {
-  await context.addCookies([
-    { name: "ig_lang", value: "ru", url: WEB },
-  ]);
+  await context.addCookies([{ name: "ig_lang", value: "ru", url: WEB }]);
   await page.goto("/reels");
   await expect(page).toHaveURL("/login");
   await shot(page, 14);
@@ -186,6 +184,8 @@ test("menu, panels and states", async ({ page, context }) => {
   await page.waitForTimeout(300);
   await shot(page, 38, 46);
   await nav(page).getByRole("link", { name: "Reels" }).click();
+  await expect(page).toHaveURL(/\/reels/);
+  await page.goto("/create/live");
   await expect(page.getByText("Not ready yet")).toBeVisible();
   await page.mouse.move(900, 500);
   await shot(page, 21, 34);

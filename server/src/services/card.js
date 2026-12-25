@@ -4,7 +4,7 @@ import { postInclude, toMedia, toPostDto } from "./publication.js";
 import { notBlocked } from "./relations.js";
 import { activeStories } from "./storyAccess.js";
 
-export const CARD_KINDS = ["POST", "STORY", "PROFILE"];
+export const CARD_KINDS = ["POST", "REEL", "STORY", "PROFILE"];
 
 const toPerson = (row) => ({
   id: row.id,
@@ -13,24 +13,30 @@ const toPerson = (row) => ({
   avatarMediaId: row.profile?.avatarMediaId ?? null,
 });
 
+const publications = (kind) => async (db, viewerId, ids) => {
+  const rows = await db.post.findMany({
+    where: {
+      AND: [
+        { id: { in: ids }, kind, state: "PUBLISHED" },
+        viewablePosts(viewerId),
+      ],
+    },
+    include: postInclude,
+  });
+  return rows.map(toPostDto).map((post) => ({
+    id: post.id,
+    author: post.author,
+    caption: post.caption,
+    aspect: post.aspect,
+    media: post.media[0] ?? null,
+    mediaCount: post.media.length,
+  }));
+};
+
 // Дар паём танҳо навъ ва ID ҳаст. Мазмун ҳар дафъа бо ҳуқуқи ҷории бинанда хонда мешавад (R-044, 009-AC26).
 const readers = {
-  async POST(db, viewerId, ids) {
-    const rows = await db.post.findMany({
-      where: {
-        AND: [{ id: { in: ids }, state: "PUBLISHED" }, viewablePosts(viewerId)],
-      },
-      include: postInclude,
-    });
-    return rows.map(toPostDto).map((post) => ({
-      id: post.id,
-      author: post.author,
-      caption: post.caption,
-      aspect: post.aspect,
-      media: post.media[0] ?? null,
-      mediaCount: post.media.length,
-    }));
-  },
+  POST: publications("POST"),
+  REEL: publications("REEL"),
   // Баъди 24 соат корти Story барои ҳама баста мешавад, ҳатто агар он дар Highlight бошад (009-AC28).
   async STORY(db, viewerId, ids) {
     const rows = await db.story.findMany({

@@ -1,6 +1,6 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden } from "../utils/errors.js";
-import { canViewAccount } from "./access.js";
+import { canViewAccount, remixOpen } from "./access.js";
 import { readText } from "./caption.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { notify, withdraw } from "./notify.js";
@@ -20,7 +20,7 @@ export function createRepostService(db) {
         input.note === undefined || input.note === null
           ? null
           : readText(input.note, "note", MAX_NOTE);
-      const post = await readPublication(db, "post", postId, accountId);
+      const post = await readPublication(db, postId, accountId);
       if (!post.canRepost) throw forbidden();
       await withTransaction(db, async (tx) => {
         await tx.repost.upsert({
@@ -51,6 +51,7 @@ export function createRepostService(db) {
         where: {
           accountId,
           post: {
+            ...remixOpen(viewerId),
             state: "PUBLISHED",
             author: { visibility: "PUBLIC", ...notBlocked(viewerId) },
           },

@@ -26,7 +26,8 @@ import {
   type Message,
   type Reply,
 } from "./api";
-import { MessageCard, Thumb } from "./Cards";
+import { Thumb } from "@/features/posts/Thumb";
+import { MessageCard } from "./Cards";
 import { MediaViewer } from "./MediaViewer";
 import { dropSent, retry, type Pending } from "./outbox";
 import { PersonAvatar, usePersonName } from "./people";

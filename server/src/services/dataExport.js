@@ -71,7 +71,11 @@ async function readData(db, accountId) {
       select: { status: true, createdAt: true, following: name },
       ...order,
     }),
-    db.post.findMany({ where: own, include: { media: files }, ...order }),
+    db.post.findMany({
+      where: { ...own, kind: "POST" },
+      include: { media: files },
+      ...order,
+    }),
     db.story.findMany({
       where: own,
       include: {
@@ -82,7 +86,11 @@ async function readData(db, accountId) {
       },
       ...order,
     }),
-    db.reel.findMany({ where: own, include: { media: files }, ...order }),
+    db.post.findMany({
+      where: { ...own, kind: "REEL" },
+      include: { media: files },
+      ...order,
+    }),
     db.like.findMany({
       where: { accountId },
       select: { postId: true, createdAt: true },

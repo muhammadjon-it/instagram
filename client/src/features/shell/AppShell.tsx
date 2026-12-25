@@ -8,6 +8,7 @@ import { useLive } from "@/features/direct/live";
 import { useUnreadUpdates } from "@/features/notifications/useNotifications";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
+import { CreateReel } from "@/features/reels/create/CreateReel";
 import { Composer } from "@/features/stories/Composer";
 import { StoryViewer } from "@/features/stories/StoryViewer";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -40,6 +41,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Direct тамоми экранро мегирад: рӯйхат ва чат. Дар телефон чати кушода меню надорад.
   const isDirect = /^\/direct(\/|$)/.test(pathname);
   const isChat = pathname.startsWith("/direct/t/");
+  // Reels дар телефон тамоми экранро мегирад, дар компютер видео дар марказ аст.
+  const isReels = /^\/reels(\/|$)/.test(pathname);
   const setNotifications = usePanel((state) => state.setNotifications);
   useUnreadUpdates();
   useLive();
@@ -47,11 +50,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <SideMenu />
-      {!isDirect && <TopBar />}
+      {!isDirect && !isReels && <TopBar />}
       <div
         className={cn(
           "mx-auto flex justify-center gap-16 md:pl-18",
-          !isDirect && "max-md:pt-13 max-md:pb-12.5",
+          !isDirect && !isReels && "max-md:pt-13 max-md:pb-12.5",
         )}
       >
         <main
@@ -59,9 +62,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             "w-full min-w-0",
             isDirect
               ? "md:border-l md:border-line"
-              : isWide
-                ? "max-w-[1064px]"
-                : "max-w-[680px]",
+              : isReels
+                ? "max-w-none"
+                : isWide
+                  ? "max-w-[1064px]"
+                  : "max-w-[680px]",
           )}
         >
           {children}
@@ -71,6 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!isChat && <BottomMenu />}
       <NotificationsPanel />
       <CreateDialog />
+      <CreateReel />
       <Composer />
       <StoryViewer />
     </>

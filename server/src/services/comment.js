@@ -31,7 +31,7 @@ const listed = (post, viewerId) => ({
 
 // Пости дастнорас ё шарҳҳои хомӯш: на хондан ва на навиштан.
 async function openPost(db, postId, viewerId) {
-  const post = await readPublication(db, "post", postId, viewerId);
+  const post = await readPublication(db, postId, viewerId);
   if (post.commentsOff) throw appError(403, "COMMENTS_OFF");
   return post;
 }

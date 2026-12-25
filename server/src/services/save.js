@@ -49,7 +49,7 @@ export function createSaveService(db) {
       };
     },
     async add(postId, accountId) {
-      await readPublication(db, "post", postId, accountId);
+      await readPublication(db, postId, accountId);
       await db.save.createMany({
         data: [{ postId, accountId }],
         skipDuplicates: true,

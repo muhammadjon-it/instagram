@@ -120,7 +120,7 @@ export async function clearMock(db, mediaRoot) {
     async (tx) => {
       const owned = await tx.media.findMany({
         where: { OR: [{ id: mock }, { ownerId: mock }] },
-        select: { objectKey: true, displayKey: true },
+        select: { objectKey: true, displayKey: true, posterKey: true },
       });
       // Чати худи корбар бо ҳисоби намоишӣ низ меравад, вагарна он бе ҳамсуҳбат мемонад.
       await tx.conversation.deleteMany({
@@ -135,7 +135,6 @@ export async function clearMock(db, mediaRoot) {
         "conversation",
         "highlight",
         "story",
-        "reel",
         "like",
         "follow",
         "comment",
@@ -152,8 +151,8 @@ export async function clearMock(db, mediaRoot) {
     },
     { timeout: 60_000, maxWait: 10_000 },
   );
-  for (const { objectKey, displayKey } of files)
-    for (const key of [objectKey, displayKey])
+  for (const { objectKey, displayKey, posterKey } of files)
+    for (const key of [objectKey, displayKey, posterKey])
       if (key) await rm(path.resolve(mediaRoot, key), { force: true });
   return removed;
 }

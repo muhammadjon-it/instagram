@@ -1,3 +1,4 @@
+import { remixOpen } from "./access.js";
 import { visibleAccount } from "./accountState.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
 import { withExtras } from "./postExtras.js";
@@ -8,7 +9,10 @@ const DATE = "publishedAt";
 
 // Лентаи Following (R-007): обунаи қабулшуда, бе муаллифоне, ки постҳояшон хомӯш карда шудаанд (R-123).
 // Block обунаро мебардорад, пас онро алоҳида санҷидан лозим нест.
+// Reel танҳо бо Share to Feed меояд (010-AC23).
 const visibleTo = (accountId) => ({
+  ...remixOpen(accountId),
+  inFeed: true,
   state: "PUBLISHED",
   publishedAt: { not: null },
   authorId: { not: accountId },

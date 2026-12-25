@@ -90,7 +90,7 @@ test("[009-AC23] [009-AC25] everybody gets an own message, a repeat adds nothing
     { accountIds: [me] },
     { accountIds: many },
     { key: "" },
-    { card: { kind: "REEL", id: post.id } },
+    { card: { kind: "LIVE", id: post.id } },
   ])
     assert.equal(
       await w.status(me, "POST", "/shares", { ...body, key: "z", ...bad }),

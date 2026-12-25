@@ -11,7 +11,9 @@ const GRID = 24;
 const TOP = 5;
 const MAX_QUERY = 100;
 const MAX_OFFSET = 10_000;
-const TYPES = ["top", "accounts", "posts", "tags"];
+// Филтри Posts ва Reels: навъи нашр.
+const KINDS = { posts: "POST", reels: "REEL" };
+const TYPES = ["top", "accounts", "posts", "reels", "tags"];
 
 // "@ali" ва "#сафар" бе аломати аввал ҷуста мешаванд.
 function readQuery(value) {
@@ -177,8 +179,13 @@ export function createSearchService(db) {
       if (!TYPES.includes(type)) throw invalid("type");
       const text = readQuery(q);
       if (!text) return { accounts: [], posts: [], tags: [], nextCursor: null };
-      if (type === "posts")
-        return posts(inCaption(text), viewerId, cursor, GRID);
+      if (Object.hasOwn(KINDS, type))
+        return posts(
+          { ...inCaption(text), kind: KINDS[type] },
+          viewerId,
+          cursor,
+          GRID,
+        );
       const offset = readOffset(cursor);
       if (type === "accounts")
         return numbered(

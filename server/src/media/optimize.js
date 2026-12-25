@@ -13,7 +13,7 @@ import {
 } from "./probe.js";
 
 const run = promisify(execFile);
-const SCALE =
+export const SCALE =
   "scale=w='if(gt(iw,ih),trunc(min(1280,iw)/2)*2,-2)':h='if(gt(iw,ih),-2,trunc(min(1280,ih)/2)*2)'";
 
 // Самти EXIF → филтрҳои FFmpeg, то акс рост истад.
@@ -27,7 +27,7 @@ const TURN = {
   8: "transpose=2",
 };
 
-async function optimizeImage(input, output, crop) {
+export async function optimizeImage(input, output, crop) {
   const format = await imageFormat(input);
   const source = format && (await probeImage(input, format));
   if (!source) throw new Error("OPTIMIZED_MEDIA_MISMATCH");

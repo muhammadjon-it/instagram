@@ -22,7 +22,7 @@ import {
   useFiles,
   type ChatData,
 } from "./api";
-import { Thumb } from "./Cards";
+import { Thumb } from "@/features/posts/Thumb";
 import { MediaViewer } from "./MediaViewer";
 import { PersonAvatar, usePersonName, useSnippet } from "./people";
 

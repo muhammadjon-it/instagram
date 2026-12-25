@@ -41,6 +41,10 @@ export default {
         title: "Намуд",
         hint: "Равшан, торик ё мисли дастгоҳ",
       },
+      history: {
+        title: "Таърихи тамошо",
+        hint: "Reels, ки шумо дидед",
+      },
       data: {
         title: "Маълумоти шумо",
         hint: "Боргирии архиви ZIP",
@@ -210,6 +214,10 @@ export default {
         title: "Оформление",
         hint: "Светлое, тёмное или как в системе",
       },
+      history: {
+        title: "История просмотров",
+        hint: "Видео Reels, которые вы смотрели",
+      },
       data: {
         title: "Ваши данные",
         hint: "Скачать архив ZIP",
@@ -378,6 +386,10 @@ export default {
       appearance: {
         title: "Appearance",
         hint: "Light, dark or same as device",
+      },
+      history: {
+        title: "Watch history",
+        hint: "Reels you have watched",
       },
       data: {
         title: "Your data",

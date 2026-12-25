@@ -4,7 +4,8 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Copy, Heart, MessageCircle, Pin, Repeat2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { Post } from "@/features/posts/api";
+import { postPath, type Post } from "@/features/posts/api";
+import { Thumb } from "@/features/posts/Thumb";
 import { formatCount } from "@/features/profile/format";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
@@ -29,25 +30,28 @@ export function PostGrid({
 }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = (id: string) => {
+  const open = ({ id, isReel }: ContentItem) => {
     onOpen?.(id);
-    if (matchMedia("(min-width: 48rem)").matches) return setOpenId(id);
-    startProgress(`/p/${id}`);
-    router.push(`/p/${id}`);
+    // Reel ҳамеша дар плеери худ кушода мешавад (010-AC9).
+    if (!isReel && matchMedia("(min-width: 48rem)").matches)
+      return setOpenId(id);
+    const path = postPath({ id, kind: isReel ? "REEL" : "POST" });
+    startProgress(path);
+    router.push(path);
   };
   return (
     <>
       <ul className={PROFILE_GRID}>
         {items.map((item, index) => (
           <li key={item.id}>
-            <Tile item={item} index={index + 1} onOpen={() => open(item.id)} />
+            <Tile item={item} index={index + 1} onOpen={() => open(item)} />
           </li>
         ))}
       </ul>
       {openId && (
         <PostDialog
           id={openId}
-          ids={items.map((item) => item.id)}
+          ids={items.filter((item) => !item.isReel).map((item) => item.id)}
           onChange={setOpenId}
           onClose={() => setOpenId(null)}
         />
@@ -94,23 +98,8 @@ export function Tile({
       className="group relative block aspect-3/4 w-full overflow-hidden bg-surface focus-visible:z-10"
     >
       <span className="sr-only">{t.profile.openPost(index)}</span>
-      {isVideo ? (
-        <video
-          src={`${cover.url}#t=0.1`}
-          muted
-          playsInline
-          preload="metadata"
-          className="size-full object-cover"
-        />
-      ) : (
-        cover && (
-          <img
-            src={cover.url}
-            alt={item.caption ?? ""}
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        )
+      {cover && (
+        <Thumb media={cover} alt={item.caption ?? ""} className="size-full" />
       )}
       <span className="absolute top-2 right-2 flex gap-1.5 text-white">
         {item.pinned && (

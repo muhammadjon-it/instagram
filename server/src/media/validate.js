@@ -14,6 +14,8 @@ export const mediaRules = {
   reel: { maxBytes: 300_000_000, maxDurationMs: 180_000, types: VIDEO },
   avatar: { maxBytes: 5_000_000, types: IMAGE },
   audio: { maxBytes: 20_000_000, maxDurationMs: 180_000, types: AUDIO },
+  // Акси худи муаллиф ба ҷойи кадр (010-AC20)
+  "reel-cover": { maxBytes: 20_000_000, types: IMAGE },
   // Файли Direct (R-098)
   "message-image": { maxBytes: 20_000_000, types: IMAGE },
   "message-video": {
@@ -56,7 +58,7 @@ export function validateMedia(input) {
   // Браузер на ҳар видеоро мехонад: бе давомнокӣ сервер онро баъди гирифтани файл худаш чен мекунад.
   const unknown =
     input.durationMs === undefined &&
-    ["post-video", "message-video"].includes(input.kind);
+    ["post-video", "message-video", "reel", "audio"].includes(input.kind);
   if (!input.mimeType.startsWith("image/") && !unknown) {
     if (!Number.isInteger(input.durationMs) || input.durationMs < 1)
       return fail("MEDIA_INVALID", "durationMs", { code: "INVALID" });

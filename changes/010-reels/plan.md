@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "010"
 spec: changes/010-reels/spec.md
 created: 2026-12-25
@@ -54,20 +54,20 @@ created: 2026-12-25
 
 ## Tasks
 
-- [ ] T1 — Migration: `Post.kind`, кӯчонидани `Reel`, ҷадвалҳои нав, ADR-0038 · AC: 010-AC37 · files: prisma/, docs/adr/, server/tests/integration/010-schema.test.js
-- [ ] T2 — Reel ҳамчун пост дар ҳамаи хизматҳо: профил, лента, маҳкам, шумора, экспорт, ҳазфи ҳисоб, маълумоти намоишӣ · AC: 010-AC23, 010-AC27, 010-AC36 · files: server/src/services/, prisma/mock/, server/tests/integration/010-posts.test.js
-- [ ] T3 — Коркард: буридан, Cover, омехтани садо, Retry · AC: 010-AC20, 010-AC21, 010-AC25, 010-AC26 · files: server/src/media/, server/tests/integration/010-render.test.js
-- [ ] T4 — Create, таҳрир, Draft ва танзимҳо дар сервер · AC: 010-AC19, 010-AC22, 010-AC24, 010-AC28 · files: server/src/services/reel.js, server/tests/integration/010-create.test.js
-- [ ] T5 — Аудио: саҳифа, захира, боргузорӣ, садои аслӣ · AC: 010-AC16–AC18 · files: server/src/services/audio.js, server/tests/integration/010-audio.test.js
-- [ ] T6 — Remix ва мӯҳлати 24 соат · AC: 010-AC29, 010-AC30 · files: server/src/services/reel.js, server/src/media/reelRender.js, server/tests/integration/010-remix.test.js
-- [ ] T7 — Тамошо, таърих, танзими тавсия ва хол · AC: 010-AC31–AC35 · files: server/src/services/{view,preference,interest}.js, server/tests/integration/010-interest.test.js
-- [ ] T8 — Following, Friends ва For You, Download, корт, ҷустуҷӯ · AC: 010-AC2, 010-AC3, 010-AC8, 010-AC12, 010-AC13, 010-AC31, 010-AC38 · files: server/src/services/reelFeed.js, server/tests/integration/010-feed.test.js
-- [ ] T9 — Плеер дар браузер: гузаштан, клавиатура, ангушт, садо, пешакӣ омода кардан · AC: 010-AC1, 010-AC4–AC9 · files: client/src/features/reels/, client/src/app/(app)/reels/, e2e/010-player.spec.js
-- [ ] T10 — Тугмаҳо, шарҳҳо, менюҳо, Share, Follow · AC: 010-AC10–AC15, 010-AC27, 010-AC28 · files: client/src/features/{reels,interactions,direct}/, e2e/010-actions.spec.js
-- [ ] T11 — Create Reel ва Draft дар браузер · AC: 010-AC19–AC26 · files: client/src/features/reels/create/, e2e/010-create.spec.js
-- [ ] T12 — Саҳифаи аудио, Use Audio ва Remix дар браузер · AC: 010-AC16–AC18, 010-AC29 · files: client/src/features/reels/, client/src/app/(app)/audio/, e2e/010-audio.spec.js
-- [ ] T13 — Watch History, Reels дар профил, Saved, бойгонӣ ва ҷустуҷӯ · AC: 010-AC23, 010-AC34, 010-AC38 · files: client/src/features/{settings,profile,interactions,search}/, e2e/010-history.spec.js
-- [ ] T14 — 360 ва 1440 px, се забон, торик, клавиатура, роҳи пурраи ду ҳисоб, specs ва evidence · AC: 010-AC39 · files: e2e/010-{layout,path}.spec.js, specs/reels.md, changes/010-reels/evidence.md
+- [x] T1 — Migration: `Post.kind`, кӯчонидани `Reel`, ҷадвалҳои нав, ADR-0038 · AC: 010-AC37 · files: prisma/, docs/adr/, server/tests/integration/010-schema.test.js
+- [x] T2 — Reel ҳамчун пост дар ҳамаи хизматҳо: профил, лента, маҳкам, шумора, экспорт, ҳазфи ҳисоб, маълумоти намоишӣ · AC: 010-AC23, 010-AC27, 010-AC36 · files: server/src/services/, prisma/mock/, server/tests/integration/010-posts.test.js
+- [x] T3 — Коркард: буридан, Cover, омехтани садо, Retry · AC: 010-AC20, 010-AC21, 010-AC25, 010-AC26 · files: server/src/media/, server/tests/integration/010-render.test.js
+- [x] T4 — Create, таҳрир, Draft ва танзимҳо дар сервер · AC: 010-AC19, 010-AC22, 010-AC24, 010-AC28 · files: server/src/services/reel.js, server/tests/integration/010-create.test.js
+- [x] T5 — Аудио: саҳифа, захира, боргузорӣ, садои аслӣ · AC: 010-AC16–AC18 · files: server/src/services/audio.js, server/tests/integration/010-audio.test.js
+- [x] T6 — Remix ва мӯҳлати 24 соат · AC: 010-AC29, 010-AC30 · files: server/src/services/reel.js, server/src/media/reelRender.js, server/tests/integration/010-remix.test.js
+- [x] T7 — Тамошо, таърих, танзими тавсия ва хол · AC: 010-AC31–AC35 · files: server/src/services/{view,preference,interest}.js, server/tests/integration/010-interest.test.js
+- [x] T8 — Following, Friends ва For You, Download, корт, ҷустуҷӯ · AC: 010-AC2, 010-AC3, 010-AC8, 010-AC12, 010-AC13, 010-AC31, 010-AC38 · files: server/src/services/reelFeed.js, server/tests/integration/010-feed.test.js
+- [x] T9 — Плеер дар браузер: гузаштан, клавиатура, ангушт, садо, пешакӣ омода кардан · AC: 010-AC1, 010-AC4–AC9 · files: client/src/features/reels/, client/src/app/(app)/reels/, e2e/010-player.spec.js
+- [x] T10 — Тугмаҳо, шарҳҳо, менюҳо, Share, Follow · AC: 010-AC10–AC15, 010-AC27, 010-AC28 · files: client/src/features/{reels,interactions,direct}/, e2e/010-actions.spec.js
+- [x] T11 — Create Reel ва Draft дар браузер · AC: 010-AC19–AC26 · files: client/src/features/reels/create/, e2e/010-create.spec.js
+- [x] T12 — Саҳифаи аудио, Use Audio ва Remix дар браузер · AC: 010-AC16–AC18, 010-AC29 · files: client/src/features/reels/, client/src/app/(app)/audio/, e2e/010-audio.spec.js
+- [x] T13 — Watch History, Reels дар профил, Saved, бойгонӣ ва ҷустуҷӯ · AC: 010-AC23, 010-AC34, 010-AC38 · files: client/src/features/{settings,profile,interactions,search}/, e2e/010-history.spec.js
+- [x] T14 — 360 ва 1440 px, се забон, торик, клавиатура, роҳи пурраи ду ҳисоб, specs ва evidence · AC: 010-AC39 · files: e2e/010-{layout,path}.spec.js, specs/reels.md, changes/010-reels/evidence.md
 
 ## Coverage
 
@@ -97,3 +97,9 @@ created: 2026-12-25
 ## Log
 
 - 2026-12-25 — навишта шуд, тасдиқро интизор аст.
+- 2026-12-25 — Ваҳоб spec ва нақшаро тасдиқ кард, аз ҷумла нест кардани ҷадвали кӯҳнаи `Reel` баъди кӯчонидан.
+- 2026-12-25 — T1–T8 (сервер) тайёр, тестҳои `server/tests/integration/010-*.test.js` гузаштанд. `npm test`-и пурра ҳанӯз иҷро нашудааст.
+- 2026-12-25 — T9–T13 дар браузер навишта шуданд, typecheck ва build гузаштанд, вале тестҳояшон пурра нестанд, барои ҳамин қайд нашудаанд. Кор бо хоҳиши Ваҳоб ин ҷо истод. Давомаш дар `PROGRESS.md`.
+- 2026-12-25 — T9–T14 тайёр: плеер, тугмаҳо, Create Reel, садо, Remix, таърих, ҷустуҷӯ, `specs/reels.md`, `evidence.md`.
+- 2026-12-25 — ҳангоми санҷиши пурра ду хато ёфт ва ислоҳ шуд: рӯйхатҳои For You дар хотираи сервер бармаҳал нест мешуданд (`reelFeed.js`); рӯйхати «Likes», ки дарҳол баъди лайк кушода шавад, холӣ мемонд (`interactions/api.ts`).
+- 2026-12-25 — тестҳои 005, 007 филтри Reels ва бахши таърихро дар бар гирифтанд. Тестҳои migration-и 009 ва 010 вақти зиёдтар гирифтанд: дар санҷиши пурра 60 сония намерасид.

@@ -8,8 +8,10 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { SESSION_KEY, type Session } from "@/features/auth/session";
+import type { FollowStatus } from "@/features/profile/useProfile";
 import type { Ring } from "@/features/stories/api";
 import { api, toError, type ApiError } from "@/shared/api/client";
+import type { Topic } from "@/shared/i18n/topics";
 
 export type Media = {
   id: string;
@@ -19,9 +21,38 @@ export type Media = {
   width: number | null;
   height: number | null;
   durationMs: number | null;
+  poster?: string; // Cover-и Reel
+};
+export type Audio = {
+  id: string;
+  kind: "ORIGINAL" | "UPLOAD";
+  title: string | null; // null: садои аслии Reel
+  owner: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarMediaId: string | null;
+  };
+  durationMs: number;
+  url: string;
+};
+// Он чи танҳо Reel дорад (сервер: services/reelExtras.js).
+export type ReelInfo = {
+  inFeed: boolean;
+  allowDownload: boolean;
+  allowRemix: boolean;
+  canDownload: boolean;
+  canRemix: boolean;
+  remixOf: { id: string; author: { id: string; username: string } } | null;
+  audio: Audio | null;
+  audioLost: boolean;
+  topics: Topic[];
+  preference: "INTERESTED" | "NOT_INTERESTED" | null;
 };
 export type Post = {
   id: string;
+  kind: "POST" | "REEL";
+  reel?: ReelInfo;
   authorId: string;
   author: {
     id: string;
@@ -29,8 +60,9 @@ export type Post = {
     displayName: string | null;
     avatarMediaId: string | null;
     ring?: Ring; // ҳалқаи Story
+    followStatus?: FollowStatus; // танҳо дар Reel
   };
-  state: "PROCESSING" | "PUBLISHED" | "FAILED" | "ARCHIVED";
+  state: "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED" | "ARCHIVED";
   caption: string | null;
   aspect: number | null;
   createdAt: string;
@@ -47,6 +79,10 @@ export type Post = {
   pinned: boolean;
   viewer: { liked: boolean; saved: boolean; reposted: boolean };
 };
+// Reel дар плеери худ кушода мешавад.
+export const postPath = ({ id, kind }: Pick<Post, "id" | "kind">) =>
+  kind === "REEL" ? `/reels/${id}` : `/p/${id}`;
+
 type FeedPage = {
   posts: Post[];
   nextCursor: string | null;

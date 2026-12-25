@@ -8,6 +8,9 @@ import { useCopyLink } from "@/features/interactions/copyLink";
 import { ShareDialog } from "@/features/interactions/SharePost";
 import { patchPost } from "@/features/interactions/patchPost";
 import { usePin } from "@/features/profile/useProfile";
+import type { Reel } from "@/features/reels/api";
+import { CoverDialog } from "@/features/reels/CoverDialog";
+import { OwnReelItems } from "@/features/reels/OwnReelItems";
 import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -20,7 +23,7 @@ import {
 import { showToast } from "@/shared/ui/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { startProgress } from "@/shared/ui/NavProgress";
-import type { Post } from "./api";
+import { postPath, type Post } from "./api";
 import { DeletePost } from "./DeletePost";
 import { EditCaption } from "./EditCaption";
 
@@ -28,21 +31,24 @@ import { EditCaption } from "./EditCaption";
 export function OwnPostMenu({
   post,
   onDeleted,
+  triggerClassName,
 }: {
   post: Post;
   onDeleted?: () => void;
+  triggerClassName?: string;
 }) {
-  const onPage = usePathname() === `/p/${post.id}`;
+  const path = postPath(post);
+  const onPage = usePathname() === path;
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
-  const [dialog, setDialog] = useState<"edit" | "delete" | "share" | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    "edit" | "delete" | "share" | "cover" | null
+  >(null);
   const settings = usePostSettings(post.id);
   const archive = useArchivePost(post.id);
   const pin = usePin(post.authorId);
-  const link = useCopyLink(`/p/${post.id}`);
+  const link = useCopyLink(path);
   const close = () => setDialog(null);
   const { id, state, pinned, likesHidden, commentsOff } = post;
   const published = state === "PUBLISHED";
@@ -50,7 +56,12 @@ export function OwnPostMenu({
     <>
       <Menu>
         <MenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={t.posts.options}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={triggerClassName}
+            aria-label={t.posts.options}
+          >
             <Ellipsis aria-hidden />
           </Button>
         </MenuTrigger>
@@ -66,14 +77,19 @@ export function OwnPostMenu({
               {t.posts.edit}
             </MenuItem>
           )}
+          {published && post.reel && (
+            <MenuItem onSelect={() => setDialog("cover")}>
+              {t.reels.changeCover}
+            </MenuItem>
+          )}
           {published && (
             <>
               {onPage || (
                 <MenuItem
                   onSelect={() => {
                     if (!navigator.onLine) return;
-                    startProgress(`/p/${id}`);
-                    router.push(`/p/${id}`);
+                    startProgress(path);
+                    router.push(path);
                   }}
                 >
                   {t.interactions.goToPost}
@@ -91,7 +107,11 @@ export function OwnPostMenu({
               <MenuItem
                 onSelect={() =>
                   pin.mutate(
-                    { ...post, kind: "posts", likeCount: undefined },
+                    {
+                      ...post,
+                      kind: post.kind === "REEL" ? "reels" : "posts",
+                      likeCount: undefined,
+                    },
                     {
                       onSuccess: () =>
                         patchPost(client, id, (old) => ({
@@ -118,6 +138,7 @@ export function OwnPostMenu({
                   ? t.interactions.turnCommentsOn
                   : t.interactions.turnCommentsOff}
               </MenuItem>
+              {post.reel && <OwnReelItems reel={post as Reel} />}
               <MenuItem
                 onSelect={() =>
                   archive.mutate(true, {
@@ -145,6 +166,9 @@ export function OwnPostMenu({
       </Menu>
       {link.dialog}
       {dialog === "share" && <ShareDialog post={post} onClose={close} />}
+      {dialog === "cover" && (
+        <CoverDialog reel={post as Reel} onClose={close} />
+      )}
       {dialog === "edit" && <EditCaption post={post} onClose={close} />}
       {dialog === "delete" && (
         <DeletePost

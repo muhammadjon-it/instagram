@@ -69,12 +69,14 @@ async function addPost(owner, data = {}) {
   });
 }
 const addReel = async (owner, data = {}) =>
-  s.db.reel.create({
+  s.db.post.create({
     data: {
       authorId: owner.id,
+      kind: "REEL",
+      inFeed: false,
       state: "PUBLISHED",
       createdAt: new Date((clock += 1000)),
-      mediaId: (await file(owner, "reel")).id,
+      media: { connect: { id: (await file(owner, "reel")).id } },
       ...data,
     },
   });

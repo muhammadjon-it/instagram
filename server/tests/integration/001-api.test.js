@@ -418,9 +418,19 @@ test("[001-AC7] creating without a key is refused, and a double click creates on
       url,
     );
   }
-  for (const [model, url] of [
-    ["story", "/api/stories"],
-    ["reel", "/api/reels"],
+  for (const [model, url, data, where] of [
+    [
+      "story",
+      "/api/stories",
+      { state: "PUBLISHED", queuedAt: new Date() },
+      (mediaId) => ({ mediaId }),
+    ],
+    [
+      "reel",
+      "/api/reels",
+      { durationMs: 2000 },
+      (id) => ({ media: { some: { id } } }),
+    ],
   ]) {
     const kind = await s.db.media.create({
       data: {
@@ -429,8 +439,7 @@ test("[001-AC7] creating without a key is refused, and a double click creates on
         mimeType: "video/mp4",
         byteSize: 1,
         objectKey: `k-${model}`,
-        state: "PUBLISHED",
-        queuedAt: new Date(),
+        ...data,
       },
     });
     const twice = () =>
@@ -445,7 +454,8 @@ test("[001-AC7] creating without a key is refused, and a double click creates on
       (await Promise.all([twice(), twice()])).map((r) => r.status),
       [201, 201],
     );
-    assert.equal(await s.db[model].count({ where: { mediaId: kind.id } }), 1);
+    const table = model === "reel" ? s.db.post : s.db.story;
+    assert.equal(await table.count({ where: where(kind.id) }), 1);
   }
   const init = () =>
     s.call(

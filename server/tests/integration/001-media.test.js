@@ -254,7 +254,8 @@ test("[001-AC8] story and reel move from processing to published", async () => {
       "-pix_fmt",
       "yuv420p",
     ]);
-    const init = await s.upload(
+    // Story файли ба навбат гузошташударо мегирад, Reel онро худаш мегузорад (010).
+    const init = await s[kind === "reel" ? "put" : "upload"](
       ali.id,
       kind,
       "video/mp4",

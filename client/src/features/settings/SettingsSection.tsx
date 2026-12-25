@@ -2,6 +2,7 @@
 
 import type { ComponentType } from "react";
 import { EditProfile } from "@/features/profile/EditProfile";
+import { WatchHistory } from "@/features/reels/WatchHistory";
 import { CloseFriends } from "@/features/stories/CloseFriends";
 import { AccountSection } from "./AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
@@ -22,6 +23,7 @@ const screens: Record<SectionId, ComponentType> = {
   privacy: PrivacySection,
   "close-friends": CloseFriends,
   notifications: NotificationsSection,
+  history: WatchHistory,
   language: LanguageSection,
   appearance: AppearanceSection,
   data: DataSection,

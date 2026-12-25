@@ -93,6 +93,7 @@ test("[007-AC19] [007-AC20] [007-AC21] filters keep the text; account row and fo
     "Top",
     "Accounts",
     "Posts",
+    "Reels",
     "Tags",
   ]);
   await expect(page.locator("main h2")).toHaveText([

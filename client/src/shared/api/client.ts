@@ -2,6 +2,7 @@ type ApiOptions = {
   method?: string;
   body?: unknown;
   headers?: Record<string, string>;
+  keepalive?: boolean; // дархост ҳангоми бастани саҳифа ҳам меравад
 };
 
 // Хатои сервер ва рамзи HTTP. status 0: алоқа нест.
@@ -32,10 +33,11 @@ export function endSession() {
 
 export async function api<T = unknown>(
   path: string,
-  { method = "GET", body, headers }: ApiOptions = {},
+  { method = "GET", body, headers, keepalive }: ApiOptions = {},
 ): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
+    keepalive,
     headers: {
       ...(body ? { "content-type": "application/json" } : {}),
       ...headers,

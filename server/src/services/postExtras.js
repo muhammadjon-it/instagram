@@ -1,4 +1,5 @@
 import { countedComments, notBlocked } from "./relations.js";
+import { readReelExtras } from "./reelExtras.js";
 import { readRings } from "./storyAccess.js";
 
 const counter = (rows) => {
@@ -23,29 +24,35 @@ export async function withExtras(db, viewerId, posts) {
       select: { postId: true },
     });
   const others = { account: notBlocked(viewerId) };
-  const [rings, rows, likes, comments, reposts, ...mine] = await Promise.all([
-    readRings(
-      db,
-      viewerId,
-      posts.map((post) => post.authorId),
-    ),
-    db.post.findMany({
-      where: { id: postId },
-      select: {
-        id: true,
-        state: true,
-        likesHidden: true,
-        commentsOff: true,
-        author: { select: { visibility: true } },
-      },
-    }),
-    count("like", others),
-    count("comment", countedComments(viewerId)),
-    count("repost", others),
-    own("like"),
-    own("save"),
-    own("repost"),
-  ]);
+  const [reels, rings, rows, likes, comments, reposts, ...mine] =
+    await Promise.all([
+      readReelExtras(
+        db,
+        viewerId,
+        posts.filter((post) => post.kind === "REEL").map((post) => post.id),
+      ),
+      readRings(
+        db,
+        viewerId,
+        posts.map((post) => post.authorId),
+      ),
+      db.post.findMany({
+        where: { id: postId },
+        select: {
+          id: true,
+          state: true,
+          likesHidden: true,
+          commentsOff: true,
+          author: { select: { visibility: true } },
+        },
+      }),
+      count("like", others),
+      count("comment", countedComments(viewerId)),
+      count("repost", others),
+      own("like"),
+      own("save"),
+      own("repost"),
+    ]);
   const settings = new Map(rows.map((row) => [row.id, row]));
   const [likeCount, commentCount, repostCount] = [likes, comments, reposts].map(
     counter,
@@ -56,9 +63,15 @@ export async function withExtras(db, viewerId, posts) {
   return posts.map((post) => {
     const { id, authorId } = post;
     const { state, likesHidden, commentsOff, author } = settings.get(id);
+    const extra = reels.get(id);
     return {
       ...post,
-      author: { ...post.author, ring: rings(authorId) },
+      author: {
+        ...post.author,
+        ring: rings(authorId),
+        ...(extra && { followStatus: extra.followStatus }),
+      },
+      ...(extra && { reel: extra.reel }),
       likesHidden,
       commentsOff,
       canRepost: state === "PUBLISHED" && author.visibility === "PUBLIC",

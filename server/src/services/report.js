@@ -6,7 +6,7 @@ import { readPublication } from "./publication.js";
 const REASONS = ["SPAM", "NUDITY", "HATE", "VIOLENCE", "FALSE_INFO", "OTHER"];
 const authorOf = {
   POST: async (db, id, viewerId) =>
-    (await readPublication(db, "post", id, viewerId)).authorId,
+    (await readPublication(db, id, viewerId)).authorId,
   COMMENT: async (db, id, viewerId) =>
     (await openComment(db, id, viewerId)).comment.authorId,
   MESSAGE: async (db, id, viewerId) =>

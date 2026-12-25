@@ -1,5 +1,5 @@
-import { NotReady } from "@/shared/ui/NotReady";
+import { ReelsScreen } from "@/features/reels/ReelsScreen";
 
 export default function ReelsPage() {
-  return <NotReady backTo="/" />;
+  return <ReelsScreen />;
 }

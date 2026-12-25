@@ -164,7 +164,7 @@ test("[007-AC19] posts are found by caption, in any letter case", async () => {
       q,
     );
   assert.deepEqual((await find("1%0", "posts")).posts, []);
-  const bad = await s.call(me, "GET", "/api/search?q=a&type=reels");
+  const bad = await s.call(me, "GET", "/api/search?q=a&type=places");
   assert.equal(bad.status, 400);
   for (const q of ["", "%20%20", "a".repeat(101)])
     assert.equal((await s.call(me, "GET", `/api/search?q=${q}`)).status, 400);

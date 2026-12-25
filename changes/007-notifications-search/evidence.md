@@ -23,7 +23,7 @@
 | 007-AC17 | ✅    | `e2e/007-search.spec.js`                                                                                                                       |
 | 007-AC18 | ✅    | `e2e/007-search.spec.js`                                                                                                                       |
 | 007-AC19 | ✅    | `integration/007-search.test.js`, `e2e/007-search.spec.js`; скриншот: `evidence/007-top-1280.png`                                              |
-| 007-AC20 | ⏳    | Reels бо 010, ҷой ва аудио бо 017. То он вақт филтрҳояшон намоён нестанд                                                                       |
+| 007-AC20 | ⏳ | Филтри Reels тайёр: `integration/010-feed.test.js`, `e2e/010-history.spec.js` (`[010-AC38]`). Ҷой ва аудио бо 017, то он вақт филтрҳояшон намоён нестанд |
 | 007-AC21 | ✅    | `integration/007-search.test.js`, `e2e/007-search.spec.js`                                                                                     |
 | 007-AC22 | ✅    | `integration/007-search.test.js`                                                                                                               |
 | 007-AC23 | ✅    | `integration/007-search.test.js`, `e2e/007-search.spec.js`                                                                                     |

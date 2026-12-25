@@ -70,6 +70,7 @@ const tg = {
     VIDEO: "Видео",
     VOICE: "Паёми овозӣ",
     POST: "Пост",
+    REEL: "Reel",
     STORY: "Story",
     PROFILE: "Профил",
   },
@@ -100,6 +101,7 @@ const tg = {
   },
   card: {
     POST: "Пост дастрас нест",
+    REEL: "Reel дастрас нест",
     STORY: "Story дастрас нест",
     PROFILE: "Профил дастрас нест",
     openPost: (name: string) => `Пости ${name}`,
@@ -210,6 +212,7 @@ const ru: typeof tg = {
     VIDEO: "Видео",
     VOICE: "Голосовое сообщение",
     POST: "Публикация",
+    REEL: "Видео Reels",
     STORY: "История",
     PROFILE: "Профиль",
   },
@@ -240,6 +243,7 @@ const ru: typeof tg = {
   },
   card: {
     POST: "Публикация недоступна",
+    REEL: "Видео Reels недоступно",
     STORY: "История недоступна",
     PROFILE: "Профиль недоступен",
     openPost: (name) => `Публикация ${name}`,
@@ -349,6 +353,7 @@ const en: typeof tg = {
     VIDEO: "Video",
     VOICE: "Voice message",
     POST: "Post",
+    REEL: "Reel",
     STORY: "Story",
     PROFILE: "Profile",
   },
@@ -379,6 +384,7 @@ const en: typeof tg = {
   },
   card: {
     POST: "Post unavailable",
+    REEL: "Reel unavailable",
     STORY: "Story unavailable",
     PROFILE: "Profile unavailable",
     openPost: (name) => `Post by ${name}`,

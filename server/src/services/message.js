@@ -5,6 +5,7 @@ import { readCards, requireCard } from "./card.js";
 import { lockChat, readChat } from "./chatRows.js";
 import { notifyMessage, withdrawMessages } from "./notify.js";
 import { toMedia } from "./publication.js";
+import { markShare } from "./shareMark.js";
 
 export const MAX_BODY = 1000;
 export const EDIT_MS = 15 * 60_000;
@@ -225,11 +226,8 @@ export function createMessageService(
           where: { conversationId, accountId: senderId, acceptedAt: null },
           data: { acceptedAt: now() },
         });
-        if (shared.cardKind === "POST")
-          await tx.post.update({
-            where: { id: shared.cardId },
-            data: { shareCount: { increment: 1 } },
-          });
+        if (["POST", "REEL"].includes(shared.cardKind))
+          await markShare(tx, senderId, shared.cardId);
         const theirs = await readChat(tx, chat.otherId, conversationId);
         if (
           theirs.folder === "CHATS" &&

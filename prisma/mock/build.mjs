@@ -43,7 +43,6 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
     follow: [],
     post: [],
     postTag: [],
-    reel: [],
     like: [],
     comment: [],
     commentLike: [],
@@ -358,14 +357,17 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
     });
     item.reels.forEach((ref, index) => {
       const id = `mock_reel_${slug(item.username)}_${index}`;
-      const createdAt = ago((1 + random(id) * 110) * DAY);
-      rows.reel.push({
+      const publishedAt = ago((1 + random(id) * 110) * DAY);
+      rows.post.push({
         id,
         authorId,
-        mediaId: addMedia(ref, authorId, "reel", createdAt),
+        kind: "REEL",
+        inFeed: false,
         state: "PUBLISHED",
-        createdAt,
+        createdAt: publishedAt,
+        publishedAt,
       });
+      addMedia(ref, authorId, "reel", publishedAt, { postId: id, position: 0 });
     });
     item.stories.forEach((ref, index) => {
       const id = `mock_story_live_${slug(item.username)}_${index}`;

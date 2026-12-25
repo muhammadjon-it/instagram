@@ -124,91 +124,96 @@ test("[009-AC1] demo chats join a chat that already exists, and clear leaves no 
 });
 
 // База дар ҳолати пеш аз 009 сохта мешавад, баъд migration-и нав меояд.
-test("[009-AC1] [009-AC2] old chats of a pair become one, with order and acceptance", async () => {
-  const url = new URL(testDatabaseUrl());
-  url.pathname = url.pathname.replace(/_test$/, "_old_test");
-  const folder = await mkdtemp(path.join(os.tmpdir(), "prisma-old-"));
-  const deploy = (schema) =>
-    run(
-      process.execPath,
-      [
-        "node_modules/prisma/build/index.js",
-        "migrate",
-        "deploy",
-        "--schema",
-        schema,
-      ],
-      { env: { ...process.env, DATABASE_URL: url.href } },
-    );
-  const old = new PrismaClient({ datasources: { db: { url: url.href } } });
-  const drop = () =>
-    db.$executeRawUnsafe(
-      `DROP DATABASE IF EXISTS "${url.pathname.slice(1)}" WITH (FORCE)`,
-    );
-  try {
-    await drop();
-    await cp("prisma/schema.prisma", path.join(folder, "schema.prisma"));
-    await cp("prisma/migrations", path.join(folder, "migrations"), {
-      recursive: true,
-    });
-    for (const name of await readdir("prisma/migrations"))
-      if (/^\d/.test(name) && name >= MIGRATION)
-        await rm(path.join(folder, "migrations", name), { recursive: true });
-    await deploy(path.join(folder, "schema.prisma"));
+// Ду бор ҳамаи migration-ҳо: дар санҷиши пурра, бо FFmpeg-и файлҳои дигар, 60 сония намерасад.
+test(
+  "[009-AC1] [009-AC2] old chats of a pair become one, with order and acceptance",
+  { timeout: 180_000 },
+  async () => {
+    const url = new URL(testDatabaseUrl());
+    url.pathname = url.pathname.replace(/_test$/, "_old_test");
+    const folder = await mkdtemp(path.join(os.tmpdir(), "prisma-old-"));
+    const deploy = (schema) =>
+      run(
+        process.execPath,
+        [
+          "node_modules/prisma/build/index.js",
+          "migrate",
+          "deploy",
+          "--schema",
+          schema,
+        ],
+        { env: { ...process.env, DATABASE_URL: url.href } },
+      );
+    const old = new PrismaClient({ datasources: { db: { url: url.href } } });
+    const drop = () =>
+      db.$executeRawUnsafe(
+        `DROP DATABASE IF EXISTS "${url.pathname.slice(1)}" WITH (FORCE)`,
+      );
+    try {
+      await drop();
+      await cp("prisma/schema.prisma", path.join(folder, "schema.prisma"));
+      await cp("prisma/migrations", path.join(folder, "migrations"), {
+        recursive: true,
+      });
+      for (const name of await readdir("prisma/migrations"))
+        if (/^\d/.test(name) && name >= MIGRATION)
+          await rm(path.join(folder, "migrations", name), { recursive: true });
+      await deploy(path.join(folder, "schema.prisma"));
 
-    const sql = (text) => old.$executeRawUnsafe(text);
-    await sql(`INSERT INTO "Account" ("id","username","email","passwordHash")
+      const sql = (text) => old.$executeRawUnsafe(text);
+      await sql(`INSERT INTO "Account" ("id","username","email","passwordHash")
       SELECT x, x, x || '@example.test', 'x' FROM unnest(ARRAY['b','c']) x`);
-    await sql(`INSERT INTO "Conversation" ("id","createdAt") VALUES
+      await sql(`INSERT INTO "Conversation" ("id","createdAt") VALUES
       ('newer','2026-02-01'), ('older','2026-01-01'), ('group','2026-01-01')`);
-    await sql(`INSERT INTO "ConversationParticipant" ("conversationId","accountId") VALUES
+      await sql(`INSERT INTO "ConversationParticipant" ("conversationId","accountId") VALUES
       ('newer','b'), ('newer','c'), ('older','c'), ('older','b'), ('group','b')`);
-    // Ҳамон clientMessageId дар ду чат ва сатрҳо на бо тартиби вақт.
-    await sql(`INSERT INTO "Message" ("id","conversationId","senderId","clientMessageId","body","createdAt") VALUES
+      // Ҳамон clientMessageId дар ду чат ва сатрҳо на бо тартиби вақт.
+      await sql(`INSERT INTO "Message" ("id","conversationId","senderId","clientMessageId","body","createdAt") VALUES
       ('m3','newer','b','same','се','2026-02-03'),
       ('m1','older','b','same','як','2026-01-02'),
       ('m2','older','b','other','ду','2026-01-03')`);
-    await deploy("prisma/schema.prisma");
+      await deploy("prisma/schema.prisma");
 
-    const chats = await old.conversation.findMany({
-      orderBy: { id: "asc" },
-      include: { participants: true },
-    });
-    assert.deepEqual(
-      chats.map(({ id, pairKey: key }) => [id, key]),
-      [
-        ["group", null],
-        ["older", "b:c"],
-      ],
-    );
-    const messages = await old.message.findMany({ orderBy: { seq: "asc" } });
-    assert.deepEqual(
-      messages.map((m) => [m.body, m.conversationId]),
-      [
-        ["як", "older"],
-        ["ду", "older"],
-        ["се", "older"],
-      ],
-    );
-    const accepted = Object.fromEntries(
-      chats[1].participants.map((p) => [p.accountId, p.acceptedAt]),
-    );
-    assert.ok(accepted.b, "who wrote has accepted");
-    assert.equal(accepted.c, null, "who only received has not");
-    // Рақами нав баъди ҳамаи рақамҳои пешина меояд.
-    const next = await old.message.create({
-      data: {
-        conversationId: "older",
-        senderId: "c",
-        clientMessageId: "n",
-        body: "чор",
-      },
-    });
-    assert.ok(next.seq > messages.at(-1).seq);
-    assert.ok(next.version > messages.at(-1).version);
-  } finally {
-    await old.$disconnect();
-    await drop();
-    await rm(folder, { recursive: true, force: true });
-  }
-});
+      const chats = await old.conversation.findMany({
+        orderBy: { id: "asc" },
+        include: { participants: true },
+      });
+      assert.deepEqual(
+        chats.map(({ id, pairKey: key }) => [id, key]),
+        [
+          ["group", null],
+          ["older", "b:c"],
+        ],
+      );
+      const messages = await old.message.findMany({ orderBy: { seq: "asc" } });
+      assert.deepEqual(
+        messages.map((m) => [m.body, m.conversationId]),
+        [
+          ["як", "older"],
+          ["ду", "older"],
+          ["се", "older"],
+        ],
+      );
+      const accepted = Object.fromEntries(
+        chats[1].participants.map((p) => [p.accountId, p.acceptedAt]),
+      );
+      assert.ok(accepted.b, "who wrote has accepted");
+      assert.equal(accepted.c, null, "who only received has not");
+      // Рақами нав баъди ҳамаи рақамҳои пешина меояд.
+      const next = await old.message.create({
+        data: {
+          conversationId: "older",
+          senderId: "c",
+          clientMessageId: "n",
+          body: "чор",
+        },
+      });
+      assert.ok(next.seq > messages.at(-1).seq);
+      assert.ok(next.version > messages.at(-1).version);
+    } finally {
+      await old.$disconnect();
+      await drop();
+      await rm(folder, { recursive: true, force: true });
+    }
+  },
+);

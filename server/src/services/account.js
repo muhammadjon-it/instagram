@@ -83,9 +83,17 @@ export function createAccountService(db) {
       if (!["PUBLIC", "PRIVATE"].includes(visibility))
         throw invalid("visibility");
       return withTransaction(db, async (tx) => {
+        // Вақти Private: Remix-ҳои маводи ӯ баъди 24 соат нест мешаванд (R-085).
+        const { privateSince } = await tx.account.findUniqueOrThrow({
+          where: { id },
+        });
         const row = await tx.account.update({
           where: { id },
-          data: { visibility },
+          data: {
+            visibility,
+            privateSince:
+              visibility === "PRIVATE" ? (privateSince ?? new Date()) : null,
+          },
           include: { profile: true },
         });
         // Ҳисоби Business танҳо Public аст (ТЗ боби 4).

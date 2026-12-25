@@ -1,4 +1,5 @@
 import { forbidden, invalid, notFound } from "../utils/errors.js";
+import { remixOpen } from "./access.js";
 import { isVisible, visibleAccount } from "./accountState.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { toRestriction } from "./restriction.js";
@@ -111,36 +112,39 @@ export function createProfileService(db) {
       visibility: row.visibility,
       acceptedFollower: followStatus === "ACCEPTED",
     });
-    const published = { authorId: row.id, state: "PUBLISHED" };
-    const [rings, posts, reels, followers, following, requests] =
-      await Promise.all([
-        readRings(db, viewerId, [row.id]),
-        db.post.count({ where: published }),
-        db.reel.count({ where: published }),
-        db.follow.count({
-          where: {
-            followingId: row.id,
-            status: "ACCEPTED",
-            follower: visibleAccount,
-          },
-        }),
-        db.follow.count({
-          where: {
-            followerId: row.id,
-            status: "ACCEPTED",
-            following: visibleAccount,
-          },
-        }),
-        isOwner
-          ? db.follow.count({
-              where: {
-                followingId: row.id,
-                status: "PENDING",
-                follower: visibleAccount,
-              },
-            })
-          : 0,
-      ]);
+    // Пост ва Reel якҷоя, ҳар кадом як бор (R-122).
+    const published = {
+      ...remixOpen(viewerId),
+      authorId: row.id,
+      state: "PUBLISHED",
+    };
+    const [rings, posts, followers, following, requests] = await Promise.all([
+      readRings(db, viewerId, [row.id]),
+      db.post.count({ where: published }),
+      db.follow.count({
+        where: {
+          followingId: row.id,
+          status: "ACCEPTED",
+          follower: visibleAccount,
+        },
+      }),
+      db.follow.count({
+        where: {
+          followerId: row.id,
+          status: "ACCEPTED",
+          following: visibleAccount,
+        },
+      }),
+      isOwner
+        ? db.follow.count({
+            where: {
+              followingId: row.id,
+              status: "PENDING",
+              follower: visibleAccount,
+            },
+          })
+        : 0,
+    ]);
     return {
       ...profile,
       ring: rings(row.id),
@@ -148,7 +152,7 @@ export function createProfileService(db) {
       // Дар профили пӯшида танҳо акс, ном, тавсиф ва шумораҳо намоёнанд (R-016).
       links: canView ? (row.profile?.links ?? []) : [],
       canView,
-      counts: { posts: posts + reels, followers, following },
+      counts: { posts, followers, following },
       ...(isOwner
         ? { requestCount: requests, language: row.profile?.language }
         : {}),

@@ -70,11 +70,14 @@ async function world() {
     data: { authorId: vali.id, state: "PUBLISHED", publishedAt: new Date() },
   });
   await s.db.like.create({ data: { postId: own.id, accountId: ali.id } });
-  const reel = await s.db.reel.create({
+  const reel = await s.db.post.create({
     data: {
       authorId: ali.id,
+      kind: "REEL",
+      inFeed: false,
       state: "PUBLISHED",
-      mediaId: (await media(ali, "reel")).id,
+      publishedAt: new Date(),
+      media: { connect: { id: (await media(ali, "reel")).id } },
     },
   });
   const story = await s.db.story.create({
@@ -340,7 +343,7 @@ test("[005-AC45] final deletion removes the rows and files and frees the name an
     "idempotencyRecord",
   ])
     assert.equal(await s.db[model].count(byAccount), 0, model);
-  for (const model of ["post", "reel", "story"])
+  for (const model of ["post", "story"])
     assert.equal(
       await s.db[model].count({ where: { authorId: ali.id } }),
       0,
@@ -400,5 +403,5 @@ test("[005-AC45] an account restored in time is not touched by the sweep", async
   s.wait(5 * DAY);
   await s.removal.sweep();
   assert.equal((await stateOf()).state, "ACTIVE");
-  assert.equal(await s.db.post.count({ where: { authorId: ali.id } }), 1);
+  assert.equal(await s.db.post.count({ where: { authorId: ali.id } }), 2);
 });

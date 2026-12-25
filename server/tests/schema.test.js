@@ -11,7 +11,6 @@ test("[001-AC1] schema defines durable domain models", () => {
     "Media",
     "Post",
     "Story",
-    "Reel",
     "Conversation",
     "Message",
     "Like",

@@ -2,6 +2,7 @@
 
 import { useMe } from "@/features/auth/session";
 import { openCreate } from "@/features/posts/create/createStore";
+import { openReelCreate } from "@/features/reels/create/reelStore";
 import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
@@ -43,13 +44,15 @@ export function CreateMenu({ compact }: { compact?: boolean }) {
       >
         {createKinds.map((kind) => {
           const Icon = icons[kind];
-          if (kind === "post" || kind === "story")
+          if (kind !== "live")
             return (
               <MenuItem
                 key={kind}
-                onSelect={() =>
-                  kind === "post" ? openCreate(id) : openComposer()
-                }
+                onSelect={() => {
+                  if (kind === "post") openCreate(id);
+                  else if (kind === "story") openComposer();
+                  else openReelCreate();
+                }}
               >
                 <Icon />
                 {t.shell[kind]}

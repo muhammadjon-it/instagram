@@ -1,4 +1,4 @@
-import { readableMedia } from "../services/media.js";
+import { readableMedia, readablePoster } from "../services/media.js";
 import { appError, errorBody } from "../utils/errors.js";
 
 // "bytes=a-b", "bytes=a-" ё "bytes=-n". null: сарлавҳа нест ё нофаҳмост, файл пурра меравад.
@@ -12,14 +12,18 @@ export function parseRange(header, size) {
 }
 
 // Бе Range браузер дар хатти вақти видео ҳаракат карда наметавонад.
-export async function readMedia({ db, storage, actorId, params, headers }) {
-  const { objectKey, mimeType } = await readableMedia(db, params.id, actorId);
+export async function sendFile(
+  { storage, headers },
+  { objectKey, mimeType },
+  extra = {},
+) {
   const size = await storage.size(objectKey);
   const range = parseRange(headers.range, size);
   const common = {
     "accept-ranges": "bytes",
     "cache-control": "private, no-store",
     "x-content-type-options": "nosniff",
+    ...extra,
   };
   if (range === "unsatisfiable")
     return {
@@ -41,3 +45,8 @@ export async function readMedia({ db, storage, actorId, params, headers }) {
     },
   };
 }
+
+export const readMedia = async (ctx) =>
+  sendFile(ctx, await readableMedia(ctx.db, ctx.params.id, ctx.actorId));
+export const readPoster = async (ctx) =>
+  sendFile(ctx, await readablePoster(ctx.db, ctx.params.id, ctx.actorId));

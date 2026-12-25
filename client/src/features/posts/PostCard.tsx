@@ -8,7 +8,7 @@ import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
-import type { Post } from "./api";
+import { postPath, type Post } from "./api";
 import { Caption } from "./Caption";
 import { Carousel } from "./Carousel";
 
@@ -44,7 +44,7 @@ export function PostCard({
           <span aria-hidden="true" className="text-muted">
             •
           </span>
-          <SafeLink href={`/p/${post.id}`} className="shrink-0 text-muted">
+          <SafeLink href={postPath(post)} className="shrink-0 text-muted">
             <time
               dateTime={date.toISOString()}
               title={formatDate(date, locale, timeZone)}

@@ -194,11 +194,17 @@ test("[003-AC1] grid, carousel, like, pin and reels work", async ({
 
   await page.getByRole("tab", { name: "Reels" }).click();
   await expect(tiles).toHaveCount(1);
-  await tiles.first().getByRole("button").click();
+  await tiles.first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/reels\/.+/);
   await expect
-    .poll(() => post.locator("video").evaluate((v) => v.videoWidth))
+    .poll(() =>
+      page
+        .locator("article[data-reel] video")
+        .first()
+        .evaluate((v) => v.videoWidth),
+    )
     .toBe(360);
-  await page.keyboard.press("Escape");
+  await page.goBack();
   for (const [tab, text] of [
     ["Saved", "Nothing saved yet"],
     ["Reposts", "No reposts yet"],

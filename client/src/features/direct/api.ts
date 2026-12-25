@@ -52,9 +52,9 @@ type Author = {
   avatarMediaId: string | null;
 };
 export type Card =
-  | { kind: "POST" | "STORY" | "PROFILE"; available: false }
+  | { kind: "POST" | "REEL" | "STORY" | "PROFILE"; available: false }
   | {
-      kind: "POST";
+      kind: "POST" | "REEL";
       available: true;
       id: string;
       author: Author;
@@ -363,7 +363,10 @@ export const useChatSearch = (q: string) =>
     gcTime: 0,
   });
 
-export type ShareCard = { kind: "POST" | "STORY" | "PROFILE"; id: string };
+export type ShareCard = {
+  kind: "POST" | "REEL" | "STORY" | "PROFILE";
+  id: string;
+};
 // Аввал дӯстон. Барои «Паёми нав» ва панели Share.
 export const useSharePeople = (q: string) =>
   useInfiniteQuery({

@@ -5,6 +5,9 @@ export default {
     closeFriendsEmpty: "Рӯйхати дӯстони наздик холӣ аст",
     storyEnded: "Муҳлати ин Story гузаштааст",
     highlightFull: "Дар як Highlight то 100 Story мумкин аст",
+    audioUnavailable:
+      "Садои интихобшуда дастнорас шуд. Садои дигарро интихоб кунед",
+    remixUnavailable: "Аз ин Reel Remix сохтан мумкин нест",
     badRequest: "Дархост нодуруст аст",
     bodyTooLarge: "Маълумот аз ҳад зиёд аст",
     codeAttemptsExceeded: "Кӯшишҳо тамом шуданд. Рамзи нав гиред",
@@ -56,6 +59,8 @@ export default {
     closeFriendsEmpty: "Список близких друзей пуст",
     storyEnded: "Срок этой истории истёк",
     highlightFull: "В одном Highlight может быть до 100 историй",
+    audioUnavailable: "Выбранный звук больше недоступен. Выберите другой",
+    remixUnavailable: "Из этого видео нельзя сделать ремикс",
     badRequest: "Неверный запрос",
     bodyTooLarge: "Слишком много данных",
     codeAttemptsExceeded: "Попытки закончились. Получите новый код",
@@ -107,6 +112,9 @@ export default {
     closeFriendsEmpty: "Your Close Friends list is empty",
     storyEnded: "This story has ended",
     highlightFull: "A highlight can hold up to 100 stories",
+    audioUnavailable:
+      "The chosen audio is no longer available. Pick another one",
+    remixUnavailable: "This reel cannot be remixed",
     badRequest: "The request is not valid",
     bodyTooLarge: "Too much data",
     codeAttemptsExceeded: "No attempts left. Get a new code",
@@ -131,7 +139,8 @@ export default {
     mediaInvalid: "Couldn't open this file",
     mediaNotReady: "The file is not ready yet",
     requestPending: "Accept the request first",
-    voiceNotAllowed: "Voice messages are available after the request is accepted",
+    voiceNotAllowed:
+      "Voice messages are available after the request is accepted",
     editExpired: "A message can only be edited within 15 minutes",
     mediaProcessingFailed: "Couldn't process the file",
     mediaSizeLimit: "The file is too large",

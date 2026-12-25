@@ -8,7 +8,7 @@
 | `GET /api/profiles/by-username/:username`, `GET /api/profiles/:id` | профил мувофиқи ҳуқуқи бинанда |
 | `PATCH /api/profiles/:id` | ном (64), тавсиф (150), то 5 пайванди http/https, акс, забон; танҳо соҳиб |
 | `GET /api/profiles/:id/followers`, `/following` | рӯйхат, `?q=` ҷустуҷӯ, `?cursor=` саҳифаи баъдӣ |
-| `GET /api/profiles/:id/content/posts` ё `/reels` | шабака: аввал маҳкамшудаҳо, баъд аз нав ба кӯҳна |
+| `GET /api/profiles/:id/content/posts` ё `/reels` | шабака: аввал маҳкамшудаҳо, баъд аз нав ба кӯҳна. Reel дар `/posts` танҳо бо Share to Feed (`specs/reels.md`) |
 | `PUT` ё `DELETE /api/profiles/:id/pins/:kind/:itemId` | маҳкам кардан, ҷамъан то 3 (`PIN_LIMIT`) |
 | `PATCH /api/profiles/:id/restriction` | `blocked`, `restricted`, `mutedPosts`, `mutedStories` |
 | `GET /api/profiles/blocked` | ҳисобҳои бастаи худам |

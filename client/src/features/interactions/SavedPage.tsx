@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Ellipsis, Folder } from "lucide-react";
+import { Bookmark, Ellipsis, Folder, Music2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
@@ -39,10 +39,17 @@ export function SavedPage() {
           {t.interactions.newCollection}
         </Button>
       </div>
+      <SafeLink
+        href="/saved/audio"
+        className="mx-4 mt-5 flex min-h-13 items-center gap-3 rounded-xl border border-line p-3 text-sm font-semibold hover:bg-surface md:mx-0"
+      >
+        <Music2 aria-hidden="true" className="size-6 shrink-0" />
+        {t.reels.audio.savedTitle}
+      </SafeLink>
       {Boolean(data?.collections.length) && (
         <ul
           aria-label={t.interactions.collections}
-          className="grid grid-cols-2 gap-2 px-4 pt-5 md:grid-cols-3 md:px-0"
+          className="grid grid-cols-2 gap-2 px-4 pt-2 md:grid-cols-3 md:px-0"
         >
           {data?.collections.map(({ id, name, count }) => (
             <li key={id}>
