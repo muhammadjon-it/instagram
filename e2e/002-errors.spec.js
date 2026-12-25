@@ -17,7 +17,14 @@ test("[002-AC26] broken server shows a message, retry opens the page", async ({
   let broken = true;
   const api = createServer((req, res) => {
     res.writeHead(broken ? 500 : 200, { "content-type": "application/json" });
-    const feed = { posts: [], nextCursor: null, topCursor: null };
+    // Лента ва навори Stories-и холӣ.
+    const feed = {
+      posts: [],
+      own: { ring: null },
+      accounts: [],
+      nextCursor: null,
+      topCursor: null,
+    };
     const body = req.url.startsWith("/api/auth/me") ? { account } : feed;
     res.end(JSON.stringify(broken ? {} : body));
   });

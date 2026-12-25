@@ -4,7 +4,8 @@
 
 ## Сохтан
 
-- Навъҳо: `LIKE`, `COMMENT`, `REPLY`, `COMMENT_LIKE`, `MENTION`, `REPOST`, `FOLLOW`, `FOLLOW_REQUEST`, `FOLLOW_ACCEPTED`.
+- Навъҳо: `LIKE`, `COMMENT`, `REPLY`, `COMMENT_LIKE`, `MENTION`, `REPOST`, `FOLLOW`, `FOLLOW_REQUEST`, `FOLLOW_ACCEPTED`, `STORY_LIKE`, `STORY_MENTION`.
+- Огоҳиномаи Story онро мекушояд ва баъди тамом шудани дастрасӣ дигар намоён нест. Қайд дар Story-и видео баъди коркард меравад.
 - Огоҳинома дар ҳамон транзаксияи худи амал навишта мешавад. Амали худи корбар огоҳинома намедиҳад.
 - Гиранда, кунанда, навъ ва объект якҷоя ягонаанд: лайки дубора огоҳиномаи дуюм намесозад. Амали бекоршуда огоҳиномаро пинҳон мекунад.
 - Як шарҳ ба як шахс танҳо як хабар медиҳад: ҷавоб, баъд шарҳ ба пост, баъд қайди ном.
@@ -22,5 +23,5 @@
 
 ## Барои дигарон
 
-- 008–015: навъи нав ба `NotificationKind` (Prisma), `services/notify.js`, `KINDS` (`useNotifications.ts`) ва матнҳои `notifications` ва `settings` илова мешавад.
+- 009–015: навъи нав ба `NotificationKind` (Prisma), `services/notify.js`, `KINDS` (`useNotifications.ts`) ва матнҳои `notifications` ва `settings` илова мешавад.
 - Канали зинда бо 009 меояд ва 30 сонияро иваз карда метавонад.

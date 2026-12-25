@@ -174,12 +174,12 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
   await expect(page).toHaveURL("/");
 });
 
-test("[002-AC23] [002-AC34] Create shows four choices that lead back", async ({
+test("[002-AC23] [002-AC34] Create shows four choices, the unfinished ones lead back", async ({
   page,
 }) => {
   for (const size of [1300, 400]) {
     await open(page, size);
-    for (const kind of ["Story", "Reel", "Live"]) {
+    for (const kind of ["Reel", "Live"]) {
       await visibleNav(page).getByRole("button", { name: "Create" }).click();
       await expect(page.getByRole("menuitem")).toHaveCount(4);
       await page.getByRole("menuitem", { name: kind, exact: true }).click();

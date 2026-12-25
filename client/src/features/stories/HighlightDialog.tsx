@@ -160,7 +160,7 @@ function Form({ highlight, first, onClose, onSaved }: FormProps) {
         onChange={(event) => setName(event.target.value)}
       />
       {picked.length > 0 && (
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="pb-2 text-sm font-semibold">{words.cover}</legend>
           <div className="flex gap-3 overflow-x-auto p-1">
             {picked.map((story, index) => (
@@ -181,7 +181,7 @@ function Form({ highlight, first, onClose, onSaved }: FormProps) {
           </div>
         </fieldset>
       )}
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="pb-2 text-sm font-semibold">{words.stories}</legend>
         {all.length > 0 && (
           <ul className={GRID}>

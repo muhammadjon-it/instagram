@@ -14,7 +14,7 @@
 - Иконкаҳои меню аз худи мо: `NavIcons.tsx`. Банди фаъол шакли пур дорад, ҷустуҷӯ ғафс мешавад. Дар экрани паст бандҳо ҳаракат мекунанд, лого ва More дар ҷояшон мемонанд.
 - Notifications: дар компютер панели паҳлуӣ (Esc ё ✕), дар телефон саҳифаи `/notifications`.
 - Home лентаи Following аст (`specs/feed.md`). Пахши Home ё лого дар худи Home лентаро аз аввал мекушояд.
-- Create: Post, Story, Reel, Live. Post равзанаи Create-ро дар ҳамон саҳифа мекушояд (`specs/posts.md`). More: забон, «Захирашуда», «Бойгонӣ», Settings, Light/Dark, Report a Problem, Switch Accounts ва Log Out (`specs/settings.md`); дар телефон дар саҳифаи профил (`PhoneMore`).
+- Create: Post, Story, Reel, Live. Post равзанаи Create-ро дар ҳамон саҳифа мекушояд (`specs/posts.md`), Story низ (`specs/stories.md`). More: забон, «Захирашуда», «Бойгонӣ», Settings, Light/Dark, Report a Problem, Switch Accounts ва Log Out (`specs/settings.md`); дар телефон дар саҳифаи профил (`PhoneMore`).
 - Шумораи нохонда: `GET /api/auth/me` → `unread { messages, notifications }`. Огоҳиномаҳо кор мекунанд (`specs/notifications.md`), паёмҳоро 009 илова мекунад.
 - Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд (`NotReady`). Соҳиби вазифа онро бо саҳифаи худ иваз мекунад.
 

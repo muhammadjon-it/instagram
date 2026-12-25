@@ -61,6 +61,12 @@ for (const width of [360, 1440])
             .map((e) => e.textContent)
             .concat(
               document.documentElement.scrollWidth > innerWidth ? "page" : [],
+              [...document.querySelectorAll("[role=dialog]")]
+                .filter((e) => e.scrollWidth > e.clientWidth)
+                .map(() => "dialog"),
+              [...document.querySelectorAll("[role=dialog] time")]
+                .filter((e) => e.scrollWidth > e.clientWidth)
+                .map(() => "time"),
             ),
         ),
         name,

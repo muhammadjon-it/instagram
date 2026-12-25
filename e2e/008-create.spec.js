@@ -73,15 +73,20 @@ test("[008-AC1] [008-AC2] [008-AC4] [008-AC11] [008-AC12] a photo with elements 
 
   // Муш: ба кунҷ, аз чорчӯба берун намешавад.
   const link = element(page, "LINK");
-  const from = await link.boundingBox();
-  await page.mouse.move(from.x + 10, from.y + 10);
-  await page.mouse.down();
-  await page.mouse.move(size.x - 200, size.y - 200, { steps: 5 });
-  await page.mouse.up();
-  const moved = await link.boundingBox();
-  expect(moved.x).toBeGreaterThanOrEqual(size.x);
-  expect(moved.y).toBeGreaterThanOrEqual(size.y);
-  expect(moved.y).toBeLessThan(from.y);
+  const drag = async (toX, toY) => {
+    const from = await link.boundingBox();
+    await page.mouse.move(from.x + 10, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(toX, toY, { steps: 5 });
+    await page.mouse.up();
+    return { from, to: await link.boundingBox() };
+  };
+  const middle = await drag(size.x + 100, size.y + size.height / 2);
+  expect(middle.to.y).toBeGreaterThan(middle.from.y + 100);
+  const { to: corner } = await drag(size.x - 200, size.y - 200);
+  expect(corner.x).toBeGreaterThanOrEqual(size.x);
+  expect(corner.y).toBeGreaterThanOrEqual(size.y);
+  expect(corner.y).toBeLessThan(middle.to.y);
   // Клавиатура: тирчаҳо мегузаронанд, Delete хориҷ мекунад.
   await element(page, "POLL").focus();
   const before = await element(page, "POLL").boundingBox();

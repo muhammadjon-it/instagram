@@ -3,7 +3,7 @@
 Манбаъ: 005. Рафтори ҷории система. Код: `client/src/features/settings/`, `server/src/services/{settings,accountList,dataExport}.js`.
 
 ## Саҳифаҳо
-- `/settings` рӯйхати бахшҳо бо ҷустуҷӯ аст, ҳар бахш суроғаи худро дорад: `password`, `two-factor`, `sessions`, `privacy`, `notifications`, `language`, `appearance`, `data`, `account`. Бахши нав: `sections.ts`, `SettingsSection.tsx` ва `messages.ts`.
+- `/settings` рӯйхати бахшҳо бо ҷустуҷӯ аст, ҳар бахш суроғаи худро дорад: `password`, `two-factor`, `sessions`, `privacy`, `close-friends` (`specs/stories.md`), `notifications`, `language`, `appearance`, `data`, `account`. Бахши нав: `sections.ts`, `SettingsSection.tsx` ва `messages.ts`.
 - Аз 768px рӯйхат дар чап ва мундариҷа (610px) дар рост. Дар телефон рӯйхат, баъд саҳифаи бахш бо Бозгашт.
 - Амният: `specs/account-security.md`.
 
@@ -20,7 +20,7 @@
 - Намуд пеш аз кашидани саҳифа маълум аст: сервер `data-theme`-ро дар `<html>` менависад (ҳисоб, баъд cookie `ig_theme`). Барои ҳамин дурахши сафед нест. Аввал Light.
 - Интихоб фавран намоён мешавад. Агар сабт нашавад, ҳолати пешина бо паёми хато бармегардад.
 - Санаҳо аз рӯйи минтақаи ҳисоб: `formatDate(date, locale, timeZone)`, `formatDateTime`, `formatAgo`.
-- Архив маълумоти худи корбар ва файлҳои ӯро дорад. Матни паёми дигарон, парол, рамзҳо ва токенҳо дохил намешаванд.
+- Архив маълумоти худи корбар ва файлҳои ӯро дорад. Stories бо элементҳо, Highlights, Close Friends ва ҷавобҳои худи ӯ низ ҳастанд, номи тамошобинон не. Матни паёми дигарон, парол, рамзҳо ва токенҳо дохил намешаванд.
 
 ## More
 Забон, Settings, Light/Dark, Report a Problem, Switch Accounts, Log Out. Дар телефон дар саҳифаи профил.

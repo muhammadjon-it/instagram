@@ -415,7 +415,7 @@ export function StoryScreen(props: Props) {
           <time
             dateTime={date.toISOString()}
             title={formatDateTime(date, locale, me.timeZone)}
-            className="ml-2 min-w-0 truncate text-xs text-white/85"
+            className="ml-2 shrink-0 text-xs whitespace-nowrap text-white/85"
           >
             {formatAgo(date, locale, undefined, me.timeZone)}
           </time>

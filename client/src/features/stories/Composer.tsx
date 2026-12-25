@@ -225,7 +225,7 @@ function Workspace() {
           />
         ) : (
           <>
-            <fieldset disabled={busy} className="flex flex-col gap-3">
+            <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
               <legend className="pb-2 font-semibold">{words.elements}</legend>
               <div className="flex flex-wrap gap-2">
                 {(
@@ -288,7 +288,7 @@ function Workspace() {
               )}
             </fieldset>
 
-            <fieldset disabled={busy} className="flex flex-col">
+            <fieldset disabled={busy} className="flex min-w-0 flex-col">
               <legend className="pb-1 font-semibold">{words.audience}</legend>
               {(
                 [
