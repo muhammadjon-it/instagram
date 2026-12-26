@@ -64,8 +64,8 @@ export const patchReel = async (ctx) => {
       cover,
       async (video, image, atMs) => {
         await renderPoster({
-          video: storage.pathOf(video),
-          image: image && storage.pathOf(image),
+          video: await storage.local(video),
+          image: image && (await storage.local(image)),
           output: file,
           atMs,
         });

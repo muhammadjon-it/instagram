@@ -23,6 +23,8 @@ export function loadConfig(env = process.env) {
     port: Number(env.PORT || 4000),
     nodeEnv: env.NODE_ENV || "development",
     mediaRoot: env.MEDIA_ROOT || "./var/media",
+    // "database": файлҳо дар база низ нусха доранд (docs/deploy.md).
+    fileStore: env.FILE_STORE || "disk",
     smtpUrl: env.SMTP_URL,
     from: env.MAIL_FROM,
     // Zud SMS (docs/database-setup.md). Бе калид SMS ба outbox навишта мешавад.

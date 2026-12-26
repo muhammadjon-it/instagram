@@ -19,6 +19,8 @@
     "seed": "node --env-file-if-exists=.env prisma/mock/run.mjs",
     "seed:clear": "node --env-file-if-exists=.env prisma/mock/run.mjs clear",
     "prisma:deploy": "prisma migrate deploy",
+    "deploy:build": "npm ci --include=dev && npm ci --include=dev --prefix client && npm run build:client && node deploy/prepare.mjs",
+    "deploy:start": "node deploy/start.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {

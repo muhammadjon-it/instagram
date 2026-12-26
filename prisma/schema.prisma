@@ -1722,3 +1722,12 @@ model LiveRecording {
 
   @@index([expiresAt])
 }
+
+// Нусхаи файлҳо, танҳо бо FILE_STORE=database (docs/deploy.md). Файл ба қисмҳои 1 МБ ҷудо мешавад.
+model StoredFile {
+  key   String
+  part  Int
+  bytes Bytes
+
+  @@id([key, part])
+}

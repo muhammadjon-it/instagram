@@ -23,6 +23,8 @@ export function createPrivateStorage({ root }) {
   };
   return {
     pathOf,
+    // Роҳи файли тайёр барои ffmpeg. Дар анбори база (databaseStorage.js) аввал файл ба диск меояд.
+    local: async (objectKey) => pathOf(objectKey),
     async put({ bytes, extension = "bin" }) {
       const objectKey = `${crypto.randomUUID()}.${extension.replace(/[^a-z0-9]/gi, "")}`;
       await mkdir(root, { recursive: true });

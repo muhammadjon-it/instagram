@@ -10,6 +10,7 @@ import { createMailer } from "./mail/mailer.js";
 import { createSms } from "./sms/sms.js";
 import { createSafeLogger } from "./utils/logger.js";
 import { createMediaPipeline } from "./media/pipeline.js";
+import { createDatabaseStorage } from "./media/databaseStorage.js";
 import { createPrivateStorage } from "./media/storage.js";
 import { createUploadService } from "./media/uploads.js";
 import { createAccountRemoval } from "./services/accountRemoval.js";
@@ -43,7 +44,9 @@ export function createStack({
   sms = createSms(config),
 } = {}) {
   const logger = createSafeLogger(write);
-  const storage = createPrivateStorage({ root: config.mediaRoot });
+  const files = createPrivateStorage({ root: config.mediaRoot });
+  const storage =
+    config.fileStore === "database" ? createDatabaseStorage(files, db) : files;
   const pipeline = createMediaPipeline({
     db,
     storage,
