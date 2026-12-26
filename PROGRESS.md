@@ -27,8 +27,9 @@
 ## Муҳаммадҷон · branch `muhammadjon`
 
 - **017** (`changes/017-create-extras/`): дар кор, T1 тайёр (база, китобхонаи оҳангҳои худамон). **Ба Ваҳоб гуфтан:** migration-ҳои нав `20261226100000_create_extras` ва `20261226110000_library_file`: баъди merge `npm run db:local` ва `npx prisma generate`; `Audio.ownerId` ва `mediaId` метавонанд холӣ бошанд.
+- **2026-12-26, merge-и `vahob` (042, SMS) ба `muhammadjon`:** бе conflict, typecheck ва build гузаштанд, `npm run db:local` иҷро шуд. Тестҳо иҷро нашуданд. Розигии Муҳаммадҷон ба Zud SMS (хидмати пулакӣ) мондааст.
 - **013 ва 014 (2026-12-26):** ҳамаи код навишта шуд, typecheck ва build гузаштанд. **Тестҳо навишта, вале иҷро нашудаанд** (Муҳаммадҷон гуфт, то фармони ӯ тест накунем), пас ин ду вазифа ҳанӯз исбот нестанд. Тавсиф: `specs/{direct,notes,instants,calls}.md`, фарқ аз нақша дар Log-и `changes/{013-direct-extras,014-groups-calls}/plan.md`.
-  - Қадами баъдӣ: «утверждаю 013 ва 014» аз Муҳаммадҷон, баъди фармони ӯ тестҳои 017, 013, 014, баъд push.
+  - Қадами баъдӣ: «утверждаю 013 ва 014» аз Муҳаммадҷон, баъди фармони ӯ тестҳои 017, 013, 014, 042. Код аллакай push шудааст.
   - Занг: ҳолаташ дар хотираи сервер аст; байни шабакаҳои гуногун `ICE_SERVERS` ва HTTPS лозим (`docs/database-setup.md`).
   - **Ба Ваҳоб гуфтан:** 013 дар ин ҷо сохта шуд, ӯ онро сар накунад. Migration-ҳои нав `20261226130000_direct_extras` ва `20261226140000_groups_calls`: баъди merge `npm run db:local` ва `npx prisma generate`. `Chat.other` ва `otherId` акнун метавонанд `null` бошанд (гурӯҳ). Дар файлҳои ӯ иваз шуд: `features/direct/` (қариб ҳама), `features/profile/{ProfileHeader.tsx,useProfile.ts}`, `globals.css`, `shared/i18n/{errors,messages}.ts`; сервер `live.js`, `server.js`, `config.js`, `services/{chatRows,conversation,message,chatEvents,share,report,security,accountRemoval,dataExport,media,translation}.js`.
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
