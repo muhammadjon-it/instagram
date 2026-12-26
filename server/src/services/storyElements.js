@@ -3,6 +3,7 @@ import { readRequired } from "./caption.js";
 import { readLink } from "./profile.js";
 import { notBlocked } from "./relations.js";
 import { readChain } from "./storyChain.js";
+import { requireTaggable } from "./tagPolicy.js";
 
 const MAX_QUESTION = 80;
 const MAX_CHOICE = 24;
@@ -188,6 +189,12 @@ export async function readElements(db, authorId, input = [], old = []) {
       where: { AND: [{ id: { in: [...ids] } }, notBlocked(authorId)] },
     });
     if (found !== ids.size) throw invalid("elements");
+    const known = new Set(old.map((one) => one.accountId));
+    await requireTaggable(
+      db,
+      authorId,
+      [...ids].filter((id) => !known.has(id)),
+    );
   }
   for (const [index, element] of elements.entries()) {
     if (element.kind !== "ADD_YOURS") continue;

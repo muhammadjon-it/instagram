@@ -18,6 +18,8 @@ export async function updateStory({ db, actorId, params, body }) {
       : await stories.label(params.id, actorId, body.aiLabel),
   );
 }
+export const untagStory = async ({ db, actorId, params }) =>
+  ok(await createStoryService(db).untag(actorId, params.id));
 export const watchStory = async ({ db, actorId, params, body }) =>
   ok(await createStoryService(db).watch(actorId, params.id, body.percent));
 export const getChain = async ({ db, actorId, params, query }) =>

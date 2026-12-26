@@ -9,7 +9,7 @@ import {
   SquareUser,
 } from "lucide-react";
 import { Tabs } from "radix-ui";
-import type { ElementType, ReactNode } from "react";
+import { useState, type ElementType, type ReactNode } from "react";
 import {
   PostGrid,
   PROFILE_GRID,
@@ -21,6 +21,8 @@ import { ReelsIcon } from "@/features/shell/NavIcons";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@/shared/ui/button";
+import { ArrangeDialog } from "./ArrangeDialog";
 import { formatCount } from "./format";
 import { LoadError } from "./LoadError";
 import { LoadMore } from "./LoadMore";
@@ -66,7 +68,7 @@ export function ProfileTabs({ profile }: { profile: Profile }) {
           ) : name === "reposts" ? (
             <RepostGrid accountId={profile.id} />
           ) : (
-            <TaggedGrid accountId={profile.id} />
+            <TaggedGrid accountId={profile.id} isOwner={profile.isOwner} />
           )}
         </Tabs.Content>
       ))}
@@ -84,6 +86,7 @@ function ContentGrid({
   const t = useT();
   const content = useContent(profile.id, kind);
   const { locale } = useLocale();
+  const [arranging, setArranging] = useState(false);
   if (content.isPending) return <GridSkeleton />;
   if (content.isError && !content.data)
     return (
@@ -115,6 +118,16 @@ function ContentGrid({
     );
   return (
     <>
+      {kind === "posts" && profile.isOwner && items.length > 1 && (
+        <div className="flex justify-end px-2 py-1">
+          <Button variant="ghost" onClick={() => setArranging(true)}>
+            {t.profileExtras.arrange}
+          </Button>
+        </div>
+      )}
+      {arranging && (
+        <ArrangeDialog profile={profile} onClose={() => setArranging(false)} />
+      )}
       {kind === "posts" ? (
         <PostGrid items={items} />
       ) : (

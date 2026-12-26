@@ -13,6 +13,7 @@ import { SESSION_KEY } from "@/features/auth/session";
 import type { PublicBusiness } from "@/features/business/api";
 import type { Note } from "@/features/notes/api";
 import type { Ring } from "@/features/stories/api";
+import type { Song } from "./ProfileSong";
 import { patchFollow } from "@/features/interactions/patchPost";
 import { api, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
@@ -36,6 +37,8 @@ export type Profile = {
   avatarMediaId: string | null;
   ring?: Ring; // ҳалқаи Story
   note?: Note | null; // null: нест ё барои ман нест (R-153)
+  song?: Song | null; // R-155
+  arranged?: boolean; // соҳиб тӯрро дастӣ чидааст
   links: string[];
   business: PublicBusiness | null; // null: Personal
   verified?: boolean;
@@ -273,6 +276,7 @@ export type ProfileInput = {
   bio?: string | null;
   links?: string[];
   avatarMediaId?: string | null;
+  song?: { id: string; startMs: number } | null;
 };
 const refreshSession = (client: QueryClient) =>
   client.invalidateQueries({ queryKey: SESSION_KEY });

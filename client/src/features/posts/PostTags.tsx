@@ -5,6 +5,7 @@ import { UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { useFail } from "@/features/interactions/api";
+import { useTagAction } from "@/features/profile/TaggedGrid";
 import { api, type ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -35,6 +36,7 @@ export function PostTags({ post, mediaId }: { post: Post; mediaId: string }) {
     },
     onError: fail,
   });
+  const tag = useTagAction();
   if (!people.length) return null;
   const placed = people.filter((one) => one.mediaId);
   const listed = people.filter((one) => !one.mediaId);
@@ -43,6 +45,17 @@ export function PostTags({ post, mediaId }: { post: Post; mediaId: string }) {
       <SafeLink href={`/${one.username}`} className="px-2 py-1.5">
         {one.username}
       </SafeLink>
+      {one.accountId === me && (
+        <button
+          type="button"
+          className="min-h-7 px-1.5 underline"
+          onClick={() =>
+            tag.mutate({ id: post.id, change: { onGrid: !one.onGrid } })
+          }
+        >
+          {one.onGrid ? t.profileExtras.offGrid : t.profileExtras.toGrid}
+        </button>
+      )}
       {one.accountId === me && (
         <button
           type="button"

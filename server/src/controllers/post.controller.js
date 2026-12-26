@@ -10,7 +10,7 @@ import {
   scheduledPosts,
 } from "../services/post.js";
 import { answerCollab } from "../services/collab.js";
-import { removeMyTag } from "../services/postDetails.js";
+import { removeMyTag, updateMyTag } from "../services/postDetails.js";
 import { translateCaption } from "../services/translation.js";
 import { ok } from "../utils/respond.js";
 
@@ -22,6 +22,8 @@ export const createPostHandler = async (ctx) => {
   enqueue(post, ctx);
   return ok(post, 201);
 };
+export const updateTag = async ({ db, actorId, params, body }) =>
+  ok(await updateMyTag(db, actorId, params.id, body));
 export const untagMe = async ({ db, actorId, params }) =>
   ok(await removeMyTag(db, actorId, params.id));
 export const translate = async ({ db, actorId, params, body }) =>

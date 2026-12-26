@@ -19,6 +19,7 @@ export const NOTIFICATION_KINDS = [
   "COLLAB_INVITE",
   "COLLAB_ACCEPTED",
   "COLLECTION_INVITE",
+  "SAVE_REMINDER",
   "COUNTDOWN",
 ];
 
@@ -26,10 +27,16 @@ const keyOf = ({ targetKey, commentId, postId, storyId, collectionId }) =>
   targetKey ?? commentId ?? postId ?? storyId ?? collectionId ?? "";
 
 // Дар ҳамон транзаксияи худи амал даъват мешавад. Такрори амал сатри нав намесозад, танҳо пинҳоншударо бармегардонад.
-export async function notify(tx, recipients, { kind, actorId, ...target }) {
+export async function notify(
+  tx,
+  recipients,
+  { kind, actorId, toSelf, ...target },
+) {
   const people = await tx.profile.findMany({
     where: {
-      accountId: { in: [recipients].flat().filter((id) => id !== actorId) },
+      accountId: {
+        in: [recipients].flat().filter((id) => toSelf || id !== actorId),
+      },
       NOT: { mutedNotifications: { has: kind } },
     },
     select: { accountId: true },

@@ -12,6 +12,7 @@ import {
   retryPostHandler,
   translate,
   untagMe,
+  updateTag,
   updatePost,
 } from "../controllers/post.controller.js";
 import {
@@ -37,6 +38,7 @@ postRoutes.put("/:id/collaboration", handle(answerCollaboration(true)));
 postRoutes.delete("/:id/collaboration", handle(answerCollaboration(false)));
 postRoutes.post("/:id/retry", handle(retryPostHandler));
 postRoutes.post("/:id/views", handle(viewPost));
+postRoutes.patch("/:id/people/me", handle(updateTag));
 postRoutes.delete("/:id/people/me", handle(untagMe));
 postRoutes.post("/:id/translation", handle(translate));
 postRoutes.put("/:id/preference", handle(setPreference));

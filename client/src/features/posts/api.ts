@@ -59,6 +59,9 @@ export type TaggedPerson = {
   mediaId: string | null;
   x: number | null;
   y: number | null;
+  // Танҳо дар қайди худам (R-156)
+  approved?: boolean;
+  onGrid?: boolean;
 };
 export type Post = {
   id: string;

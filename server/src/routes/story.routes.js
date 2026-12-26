@@ -17,6 +17,7 @@ import {
   replyStory,
   seeStory,
   unlikeStory,
+  untagStory,
   updateStory,
   watchStory,
 } from "../controllers/story.controller.js";
@@ -34,6 +35,7 @@ storyRoutes.get("/:id", handle(getStory));
 storyRoutes.patch("/:id", handle(updateStory));
 storyRoutes.delete("/:id", handle(removeStory));
 storyRoutes.put("/:id/view", handle(seeStory));
+storyRoutes.delete("/:id/mentions/me", handle(untagStory));
 storyRoutes.post("/:id/watch", handle(watchStory, { idempotent: false }));
 storyRoutes.put("/:id/like", handle(likeStory));
 storyRoutes.delete("/:id/like", handle(unlikeStory));

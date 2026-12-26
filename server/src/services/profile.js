@@ -9,7 +9,9 @@ import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { remixOpen } from "./access.js";
 import { inProfile } from "./collab.js";
 import { isVisible, visibleAccount } from "./accountState.js";
+import { audioInclude, toAudio, usableAudio } from "./audioAccess.js";
 import { readNote } from "./note.js";
+import { readMusic } from "./postDetails.js";
 import { publicBusiness } from "./business.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { toRestriction } from "./restriction.js";
@@ -67,20 +69,45 @@ async function readAvatar(db, value, accountId) {
 }
 
 // Постҳое, ки дар онҳо ин ҳисоб қайд шудааст ва бинанда онҳоро мебинад (017-AC7).
-const taggedPosts = (accountId, viewerId) => ({
+const taggedPosts = (accountId, viewerId, state = { approved: true }) => ({
   AND: [
-    { state: "PUBLISHED", people: { some: { accountId } } },
+    { state: "PUBLISHED", people: { some: { accountId, ...state } } },
     viewablePosts(viewerId),
   ],
 });
 const TAGGED_PAGE = 24;
 
-export async function taggedContent(db, accountId, viewerId, cursor) {
+// Порчаи мусиқии профил, агар садо барои бинанда кушода бошад (R-155).
+export const SONG_MS = 30_000;
+async function readSong(db, profile, viewerId) {
+  if (!profile?.songId) return null;
+  const row = await db.audio.findFirst({
+    where: { AND: [{ id: profile.songId }, usableAudio(viewerId)] },
+    include: audioInclude,
+  });
+  if (!row) return null;
+  const startMs = profile.songStartMs;
+  const audio = toAudio(row);
+  return {
+    audio,
+    startMs,
+    endMs: Math.min(startMs + SONG_MS, audio.durationMs ?? Infinity),
+  };
+}
+
+// waiting: қайдҳое, ки иҷозати соҳибро интизоранд, танҳо барои худи ӯ.
+export async function taggedContent(
+  db,
+  accountId,
+  viewerId,
+  { cursor, waiting },
+) {
+  if (waiting && accountId !== viewerId) throw forbidden();
   if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
   const rows = await db.post.findMany({
     where: {
       AND: [
-        taggedPosts(accountId, viewerId),
+        taggedPosts(accountId, viewerId, { approved: !waiting }),
         afterCursor(cursor, "id", "publishedAt"),
       ],
     },
@@ -148,6 +175,7 @@ export function createProfileService(db) {
         ...profile,
         ring: null,
         note: null,
+        song: null,
         bio: null,
         links: [],
         business: null,
@@ -174,9 +202,14 @@ export function createProfileService(db) {
       followers,
       following,
       requests,
+      song,
     ] = await Promise.all([
       canView &&
-        db.post.count({ where: taggedPosts(row.id, viewerId), take: 1 }),
+        db.post.count({
+          // Ба соҳиб қайди мунтазири иҷозат низ бахшро мекушояд.
+          where: taggedPosts(row.id, viewerId, isOwner ? {} : undefined),
+          take: 1,
+        }),
       readRings(db, viewerId, [row.id]),
       readNote(db, row.id, viewerId),
       canView && hasReposts(db, row.id, viewerId),
@@ -204,11 +237,13 @@ export function createProfileService(db) {
             },
           })
         : 0,
+      canView && readSong(db, row.profile, viewerId),
     ]);
     return {
       ...profile,
       ring: rings(row.id),
       note,
+      song: song || null,
       // Дар телефон бахши холӣ намебарояд (R-122). Қайди одамон дар пост ҳанӯз дар база нест.
       hasReposts: reposted,
       hasTagged: tagged > 0,
@@ -220,7 +255,11 @@ export function createProfileService(db) {
       canView,
       counts: { posts, followers, following },
       ...(isOwner
-        ? { requestCount: requests, language: row.profile?.language }
+        ? {
+            requestCount: requests,
+            language: row.profile?.language,
+            arranged: Boolean(row.profile?.gridOrder.length),
+          }
         : {}),
     };
   }
@@ -247,6 +286,16 @@ export function createProfileService(db) {
           input.avatarMediaId,
           accountId,
         );
+      // { id, startMs } ё null
+      if (input.song !== undefined) {
+        const { audioId, audioStartMs } = await readMusic(
+          db,
+          accountId,
+          input.song,
+        );
+        data.songId = audioId;
+        data.songStartMs = audioStartMs;
+      }
       if (input.language !== undefined) {
         if (!LANGUAGES.has(input.language)) throw invalid("language");
         data.language = input.language;

@@ -34,3 +34,9 @@
 ## Барои қисмҳои дигар
 - Ҷадвали `Restriction`: Restrict-ро 006 (шарҳ) ва 009 (паём), Mute-ро 004 (лента) ва 008 (навори Stories) мехонанд.
 - `<Avatar name mediaId>` акси профилро нишон медиҳад.
+
+## Тӯр, мусиқӣ ва қайдҳо (019)
+- `PUT /api/profiles/:id/grid {ids}` тартиби дастии бахши Posts, `DELETE` ба тартиби сана бармегардонад. Маҳкамшудаҳо ҳамеша аввал. Пости нав то ҷобаҷо кардан болои тартиби дастӣ меояд. Сана ва лентаҳо тағйир намеёбанд (`Profile.gridOrder`).
+- `PATCH /api/profiles/:id {song: {id, startMs} | null}`: порча то 30 сония, танҳо баъди пахш. Садои дастнорас дар профил нишон дода намешавад.
+- `tagPolicy` (`EVERYONE`, `FOLLOWING`, `NOBODY`) ва `tagApproval` дар `/api/settings`. Қайди беиҷозат 409 `TAG_NOT_ALLOWED`, @mention дар матн бе огоҳинома мемонад. Қоида танҳо дар `services/tagPolicy.js`.
+- `GET /api/profiles/:id/tagged?waiting=1` танҳо барои соҳиб. `PATCH /api/posts/:id/people/me {approved, onGrid}`, `DELETE` қайдро мегирад, `DELETE /api/stories/:id/mentions/me` аз Story.

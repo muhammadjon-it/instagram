@@ -578,6 +578,21 @@ export function StoryScreen(props: Props) {
                       {t.stories.highlight.add}
                     </MenuItem>
                   )}
+                  {!isOwn &&
+                    story.elements.some(
+                      (one) =>
+                        one.kind === "MENTION" && one.account.id === me.id,
+                    ) && (
+                      <MenuItem
+                        onSelect={() =>
+                          api<Story>(`/stories/${story.id}/mentions/me`, {
+                            method: "DELETE",
+                          }).then(onChange, onError)
+                        }
+                      >
+                        {t.profileExtras.untag}
+                      </MenuItem>
+                    )}
                   {active && (
                     <MenuItem onSelect={link.copy}>
                       {t.stories.viewer.copyLink}

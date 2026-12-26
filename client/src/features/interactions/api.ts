@@ -148,24 +148,29 @@ export type Collection = {
   role: "OWNER" | "MEMBER" | "INVITED";
   memberCount: number;
 };
+export type SavedItem = {
+  postId: string;
+  savedAt: string;
+  canRemove: boolean;
+  post: Post | null;
+  // Танҳо захираи худам ёддошт дорад (R-190)
+  saved: boolean;
+  note: string | null;
+  remindAt: string | null;
+};
 type SavedPage = {
-  items: {
-    postId: string;
-    savedAt: string;
-    canRemove: boolean;
-    post: Post | null;
-  }[];
+  items: SavedItem[];
   nextCursor: string | null;
 };
 const SAVES = ["saves"];
 const COLLECTIONS = ["collections"];
 
-export const useSaves = (collectionId?: string) =>
+export const useSaves = (collectionId?: string, q = "") =>
   useInfiniteQuery({
-    queryKey: [...SAVES, collectionId],
+    queryKey: [...SAVES, collectionId, q],
     queryFn: ({ pageParam }) =>
       api<SavedPage>(
-        `/saves?${collectionId ? `collectionId=${collectionId}&` : ""}${after(pageParam)}`,
+        `/saves?${collectionId ? `collectionId=${collectionId}&` : ""}${q ? `q=${encodeURIComponent(q)}&` : ""}${after(pageParam)}`,
       ),
     ...fresh,
   });

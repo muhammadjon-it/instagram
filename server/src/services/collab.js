@@ -17,6 +17,13 @@ export const inProfile = (accountId, viewerId) => ({
         viewablePosts(viewerId),
       ],
     },
+    // Пости қайдшуда, ки соҳиби профил ба тӯри худ гузошт (R-156).
+    {
+      AND: [
+        { people: { some: { accountId, approved: true, onGrid: true } } },
+        viewablePosts(viewerId),
+      ],
+    },
   ],
 });
 

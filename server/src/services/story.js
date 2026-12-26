@@ -284,6 +284,22 @@ export function createStoryService(db) {
         return one(tx, authorId, id);
       });
     },
+    // Қайди худро аз Story-и дигарон гирифтан (R-156).
+    async untag(accountId, id) {
+      const { authorId } = await requireStory(db, id, accountId);
+      await withTransaction(db, async (tx) => {
+        await tx.storyElement.deleteMany({
+          where: { storyId: id, kind: "MENTION", accountId },
+        });
+        await withdraw(tx, {
+          kind: "STORY_MENTION",
+          actorId: authorId,
+          recipientId: accountId,
+          storyId: id,
+        });
+      });
+      return one(db, accountId, id);
+    },
     // Ҳиссаи дидашуда, танҳо барои муаллиф (R-164).
     async watch(viewerId, id, percent) {
       if (!Number.isInteger(percent) || percent < 0 || percent > 100)

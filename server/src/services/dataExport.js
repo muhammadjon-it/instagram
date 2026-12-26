@@ -62,6 +62,7 @@ async function readData(db, accountId) {
     scheduled,
     instants,
     groups,
+    saved,
   ] = await Promise.all([
     db.favorite.findMany(listed),
     db.suggestionBlock.findMany(listed),
@@ -168,6 +169,10 @@ async function readData(db, accountId) {
       },
       orderBy: { joinedAt: "asc" },
     }),
+    db.save.findMany({
+      ...chosen,
+      select: { ...chosen.select, note: true, remindAt: true },
+    }),
   ]);
   const person = (key) => (row) => ({
     username: row[key].username,
@@ -221,6 +226,7 @@ async function readData(db, accountId) {
       tagged: row.people.map(({ account }) => account.username),
     })),
     drafts,
+    saved,
     taggedIn: taggedIn.map(({ postId }) => postId),
     stories: stories.map((row) => ({
       ...item(row),

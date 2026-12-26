@@ -34,6 +34,7 @@ import { ConfirmDialog, SMALL_DIALOG } from "./ConfirmDialog";
 import { ProfileFollowButton } from "./FollowButton";
 import { formatCount, linkLabel } from "./format";
 import { PeopleDialog } from "./PeopleDialog";
+import { ProfileSong } from "./ProfileSong";
 import { ShareDialog } from "./ShareDialog";
 import { useRestrict, type PeopleKind, type Profile } from "./useProfile";
 
@@ -176,6 +177,9 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           </div>
         </div>
       </div>
+      {profile.song && (
+        <ProfileSong key={profile.song.audio.id} song={profile.song} />
+      )}
       <div className="empty:hidden md:hidden">
         <About profile={profile} onLinks={() => setOpen("links")} />
       </div>

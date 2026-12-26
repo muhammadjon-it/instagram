@@ -122,6 +122,7 @@ enum NotificationKind {
   COLLAB_INVITE
   COLLAB_ACCEPTED
   COLLECTION_INVITE
+  SAVE_REMINDER
   COUNTDOWN
 }
 
@@ -276,6 +277,12 @@ model Account {
   @@index([state, deleteAt])
 }
 
+enum TagPolicy {
+  EVERYONE
+  FOLLOWING
+  NOBODY
+}
+
 model Profile {
   id                 String   @id @default(cuid())
   accountId          String   @unique
@@ -293,6 +300,17 @@ model Profile {
   activeStatus       Boolean  @default(true)
   // Навъҳои NotificationKind, ки корбар хомӯш кардааст (005-AC32)
   mutedNotifications String[] @default([])
+  // Кӣ маро қайд ё @mention карда метавонад ва оё тасдиқи дастӣ лозим аст (R-156)
+  tagPolicy          TagPolicy @default(EVERYONE)
+  tagApproval        Boolean  @default(false)
+  // Тартиби дастии тӯр: ID-и нашрҳо. Навтарҳое, ки дар ин ҷо нестанд, аввал меоянд (R-154)
+  gridOrder          String[] @default([])
+  // Мусиқии профил (R-155)
+  songId             String?
+  songStartMs        Int      @default(0)
+  song               Audio?   @relation("profileSong", fields: [songId], references: [id], onDelete: SetNull)
+
+  @@index([songId])
 }
 
 model Follow {
@@ -505,6 +523,9 @@ model Save {
   accountId String
   postId    String
   createdAt DateTime         @default(now())
+  // Қайди шахсӣ ва ёдраскунӣ, танҳо барои соҳиб (R-190)
+  note      String?
+  remindAt  DateTime?
   account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
   post      Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
   items     CollectionItem[]
@@ -512,6 +533,7 @@ model Save {
   @@id([accountId, postId])
   @@index([accountId, createdAt])
   @@index([postId])
+  @@index([remindAt])
 }
 
 model Collection {
@@ -1052,6 +1074,7 @@ model Audio {
   file         String?
   durationMs   Int?
   stories      Story[]      @relation("storyAudio")
+  profiles     Profile[]    @relation("profileSong")
 
   @@index([ownerId])
 }
@@ -1253,6 +1276,10 @@ model PostPerson {
   x         Float?
   y         Float?
   createdAt DateTime @default(now())
+  // false: соҳиб ҳанӯз иҷозат надодааст, дар Tagged нест (R-156)
+  approved  Boolean  @default(true)
+  // Соҳиб онро ба тӯри худ илова кард
+  onGrid    Boolean  @default(false)
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
 

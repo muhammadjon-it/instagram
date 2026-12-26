@@ -1,6 +1,7 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    tagNotAllowed: "Ин корбар қайд карданро маҳдуд кардааст",
     editTimeOver:
       "Story-ро танҳо дар 15 дақиқаи аввал таҳрир кардан мумкин аст",
     elementAnswered:
@@ -76,6 +77,7 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    tagNotAllowed: "Этот пользователь ограничил отметки",
     editTimeOver: "Историю можно изменить только в первые 15 минут",
     elementAnswered: "На этот стикер уже ответили, его нельзя изменить",
     countdownEnded: "Время этого события уже пришло",
@@ -148,6 +150,7 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    tagNotAllowed: "This person limits who can tag them",
     editTimeOver: "A story can be edited only in the first 15 minutes",
     elementAnswered:
       "People have already answered this sticker, it can't be changed",
