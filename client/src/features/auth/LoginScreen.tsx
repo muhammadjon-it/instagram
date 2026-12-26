@@ -24,8 +24,11 @@ export function LoginScreen() {
           <LoginNotice />
           <LoginFlow />
         </div>
-        <footer className="mt-8 flex justify-center">
+        <footer className="mt-8 flex flex-col items-center gap-4">
           <LanguageSelect />
+          <p className="text-center text-xs text-muted">
+            {t.explore.info.about.text[1]}
+          </p>
         </footer>
       </section>
     </main>

@@ -11,7 +11,11 @@ import { pickTheme, THEME_COOKIE } from "@/shared/theme";
 import { LOCALE_COOKIE, pickLocale } from "@/shared/i18n/locale";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Instagram" };
+// Лоиҳаи таълимӣ: дар ҷустуҷӯи Google бо сайти расмӣ омехта нашавад.
+export const metadata: Metadata = {
+  title: "Instagram",
+  robots: { index: false, follow: false },
+};
 
 // Интихоби ҳисоб аз cookie навтар аст: он метавонад дар дастгоҳи дигар иваз шуда бошад.
 // Барои он сервери API-и сустро зиёда аз 1 сония интизор намешавем.
