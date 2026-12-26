@@ -9,6 +9,8 @@ import { closeFriendsRoutes } from "./closeFriends.routes.js";
 import { collectionRoutes } from "./collection.routes.js";
 import { commentRoutes } from "./comment.routes.js";
 import { conversationRoutes } from "./conversation.routes.js";
+import { draftRoutes } from "./draft.routes.js";
+import { placeRoutes } from "./place.routes.js";
 import {
   exploreRoutes,
   favoriteRoutes,
@@ -18,7 +20,9 @@ import {
 import { feedRoutes } from "./feed.routes.js";
 import { followRoutes } from "./follow.routes.js";
 import { hiddenPostRoutes } from "./hiddenPost.routes.js";
+import { groupRoutes } from "./group.routes.js";
 import { highlightRoutes } from "./highlight.routes.js";
+import { instantRoutes } from "./instant.routes.js";
 import { likeRoutes } from "./like.routes.js";
 import { mediaRoutes } from "./media.routes.js";
 import { messageRoutes } from "./message.routes.js";
@@ -30,6 +34,7 @@ import { reelRoutes } from "./reel.routes.js";
 import { reportRoutes } from "./report.routes.js";
 import { repostRoutes } from "./repost.routes.js";
 import { saveRoutes } from "./save.routes.js";
+import { scheduledRoutes } from "./scheduled.routes.js";
 import { searchRoutes } from "./search.routes.js";
 import { shareRoutes } from "./share.routes.js";
 import { securityRoutes } from "./security.routes.js";
@@ -73,9 +78,14 @@ apiRoutes.use("/hidden-posts", hiddenPostRoutes);
 apiRoutes.use("/notifications", notificationRoutes);
 apiRoutes.use("/notes", noteRoutes);
 apiRoutes.use("/search", searchRoutes);
+apiRoutes.use("/drafts", draftRoutes);
+apiRoutes.use("/places", placeRoutes);
 apiRoutes.use("/media", mediaRoutes);
 apiRoutes.use("/conversations", conversationRoutes);
+apiRoutes.use("/groups", groupRoutes);
 apiRoutes.use("/messages", messageRoutes);
+apiRoutes.use("/scheduled", scheduledRoutes);
+apiRoutes.use("/instants", instantRoutes);
 apiRoutes.use("/shares", shareRoutes);
 apiRoutes.use("/settings", settingsRoutes);
 apiRoutes.use("/security", securityRoutes);

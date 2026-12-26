@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Archive, ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
+import { InstantArchive } from "@/features/instants/InstantArchive";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { Empty, GridSkeleton } from "@/features/profile/ProfileTabs";
@@ -17,14 +18,15 @@ import { PostTile, TILES } from "./PostTile";
 const TABS = [
   ["stories", "/archive/stories"],
   ["posts", "/archive"],
+  ["instants", "/archive/instants"],
 ] as const;
 
-// Сарлавҳаи ду саҳифаи Бойгонӣ. Ҳар таб суроғаи худро дорад.
+// Сарлавҳаи се саҳифаи Бойгонӣ. Ҳар таб суроғаи худро дорад.
 function ArchiveFrame({
   tab,
   children,
 }: {
-  tab: "stories" | "posts";
+  tab: "stories" | "posts" | "instants";
   children: ReactNode;
 }) {
   const t = useT();
@@ -57,7 +59,7 @@ function ArchiveFrame({
                 : "border-transparent text-muted hover:text-ink",
             )}
           >
-            {t.stories.archive[name]}
+            {name === "instants" ? t.instants.archive : t.stories.archive[name]}
           </SafeLink>
         ))}
       </nav>
@@ -74,6 +76,14 @@ export function StoryArchivePage() {
         {t.stories.archive.onlyYou}
       </p>
       <StoryArchive />
+    </ArchiveFrame>
+  );
+}
+
+export function InstantArchivePage() {
+  return (
+    <ArchiveFrame tab="instants">
+      <InstantArchive />
     </ArchiveFrame>
   );
 }

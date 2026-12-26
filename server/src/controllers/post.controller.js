@@ -7,6 +7,8 @@ import {
   pendingPosts,
   retryPost,
 } from "../services/post.js";
+import { removeMyTag } from "../services/postDetails.js";
+import { translateCaption } from "../services/translation.js";
 import { ok } from "../utils/respond.js";
 
 const enqueue = (post, { pipeline, afterCommit }) =>
@@ -17,6 +19,10 @@ export const createPostHandler = async (ctx) => {
   enqueue(post, ctx);
   return ok(post, 201);
 };
+export const untagMe = async ({ db, actorId, params }) =>
+  ok(await removeMyTag(db, actorId, params.id));
+export const translate = async ({ db, actorId, params, body }) =>
+  ok(await translateCaption(db, actorId, params.id, body.language));
 export const getPendingPosts = async ({ db, actorId }) =>
   ok(await pendingPosts(db, actorId));
 export const getArchivedPosts = async ({ db, actorId, query }) =>

@@ -1,4 +1,5 @@
 import { countedComments, notBlocked } from "./relations.js";
+import { readDetails } from "./postDetails.js";
 import { readReelExtras } from "./reelExtras.js";
 import { readRings } from "./storyAccess.js";
 
@@ -24,42 +25,56 @@ export async function withExtras(db, viewerId, posts) {
       select: { postId: true },
     });
   const others = { account: notBlocked(viewerId) };
-  const [reels, follows, rings, rows, likes, comments, reposts, ...mine] =
-    await Promise.all([
-      readReelExtras(
-        db,
-        viewerId,
-        posts.filter((post) => post.kind === "REEL").map((post) => post.id),
-      ),
-      db.follow.findMany({
-        where: {
-          followerId: viewerId,
-          followingId: { in: posts.map((post) => post.authorId) },
-        },
-        select: { followingId: true, status: true },
-      }),
-      readRings(
-        db,
-        viewerId,
-        posts.map((post) => post.authorId),
-      ),
-      db.post.findMany({
-        where: { id: postId },
-        select: {
-          id: true,
-          state: true,
-          likesHidden: true,
-          commentsOff: true,
-          author: { select: { visibility: true } },
-        },
-      }),
-      count("like", others),
-      count("comment", countedComments(viewerId)),
-      count("repost", others),
-      own("like"),
-      own("save"),
-      own("repost"),
-    ]);
+  const [
+    details,
+    reels,
+    follows,
+    rings,
+    rows,
+    likes,
+    comments,
+    reposts,
+    ...mine
+  ] = await Promise.all([
+    readDetails(
+      db,
+      viewerId,
+      posts.map((post) => post.id),
+    ),
+    readReelExtras(
+      db,
+      viewerId,
+      posts.filter((post) => post.kind === "REEL").map((post) => post.id),
+    ),
+    db.follow.findMany({
+      where: {
+        followerId: viewerId,
+        followingId: { in: posts.map((post) => post.authorId) },
+      },
+      select: { followingId: true, status: true },
+    }),
+    readRings(
+      db,
+      viewerId,
+      posts.map((post) => post.authorId),
+    ),
+    db.post.findMany({
+      where: { id: postId },
+      select: {
+        id: true,
+        state: true,
+        likesHidden: true,
+        commentsOff: true,
+        author: { select: { visibility: true } },
+      },
+    }),
+    count("like", others),
+    count("comment", countedComments(viewerId)),
+    count("repost", others),
+    own("like"),
+    own("save"),
+    own("repost"),
+  ]);
   const settings = new Map(rows.map((row) => [row.id, row]));
   const statuses = new Map(follows.map((row) => [row.followingId, row.status]));
   const [likeCount, commentCount, repostCount] = [likes, comments, reposts].map(
@@ -74,6 +89,9 @@ export async function withExtras(db, viewerId, posts) {
     const extra = reels.get(id);
     return {
       ...post,
+      ...details.get(id),
+      // Тарҷума танҳо барои матни ҳисоби кушода (017-AC16).
+      translatable: Boolean(post.caption) && author.visibility === "PUBLIC",
       author: {
         ...post.author,
         ring: rings(authorId),

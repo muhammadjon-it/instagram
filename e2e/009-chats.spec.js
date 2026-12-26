@@ -187,12 +187,12 @@ test("[009-AC9] a chat is deleted from the list, the open one is closed", async 
   // Аз рӯйхат, бе кушодани чат.
   await one.goto("/direct");
   const row = list(one).getByRole("link", { name: /Bobur/ });
-  const more = button(list(one), /Actions for the chat with Bobur/);
+  const more = button(list(one), /Chat actions: Bobur/);
   await expect(row).toBeVisible();
   await one.mouse.move(0, 0);
-  await expect(more).toHaveCSS("opacity", "0");
+  await expect(more.locator("..")).toHaveCSS("opacity", "0");
   await row.hover();
-  await expect(more).toHaveCSS("opacity", "1");
+  await expect(more.locator("..")).toHaveCSS("opacity", "1");
   await shot(one, "009-AC9-row-menu");
   await more.click();
   const ask = async () => {

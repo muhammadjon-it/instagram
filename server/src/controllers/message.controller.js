@@ -1,4 +1,5 @@
 import { createMessageService } from "../services/message.js";
+import { translateMessage } from "../services/translation.js";
 import { ok } from "../utils/respond.js";
 
 export const sender = ({ db, now, live }) =>
@@ -33,6 +34,9 @@ export const sendMessage = async (ctx) =>
         ctx.body.clientMessageId ?? ctx.headers["idempotency-key"],
     }),
   );
+
+export const translate = async ({ db, actorId, params, body }) =>
+  ok(await translateMessage(db, actorId, params.id, body.language));
 
 async function changed({ db, actorId, params, chatEvents, afterCommit }) {
   afterCommit(() => chatEvents.message(params.id, "message:changed"));

@@ -101,7 +101,7 @@ async function readAudio(tx, authorId, audio) {
         audio.startMs,
         "audio",
         0,
-        Math.max(0, row.media.durationMs - 1),
+        Math.max(0, (row.media?.durationMs ?? row.durationMs) - 1),
         0,
       ),
     },

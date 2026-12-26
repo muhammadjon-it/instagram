@@ -6,6 +6,7 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { CaptionField } from "../CaptionField";
 import { setCaption, useCreate } from "./createStore";
+import { Details } from "./Details";
 import { LookPreview } from "./LookPreview";
 
 export function CaptionStep() {
@@ -29,6 +30,7 @@ export function CaptionStep() {
           topics={topics}
           onChange={(topics) => useCreate.setState({ topics })}
         />
+        <Details />
       </div>
     </div>
   );

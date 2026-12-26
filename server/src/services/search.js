@@ -1,3 +1,5 @@
+import { audioInclude, toAudio, usableAudio } from "./audioAccess.js";
+import { placeNames } from "./place.js";
 import { Prisma } from "@prisma/client";
 import { invalid } from "../utils/errors.js";
 import { viewablePosts } from "./access.js";
@@ -13,7 +15,7 @@ const MAX_QUERY = 100;
 const MAX_OFFSET = 10_000;
 // Филтри Posts ва Reels: навъи нашр.
 const KINDS = { posts: "POST", reels: "REEL" };
-const TYPES = ["top", "accounts", "posts", "reels", "tags"];
+const TYPES = ["top", "accounts", "posts", "reels", "tags", "places", "audio"];
 
 // "@ali" ва "#сафар" бе аломати аввал ҷуста мешаванд.
 function readQuery(value) {
@@ -41,7 +43,7 @@ function readOffset(cursor) {
 }
 
 // Дар LIKE аломатҳои % ва _ маънои махсус доранд.
-const literal = (text) => text.replace(/[\\%_]/g, "\\$&");
+export const literal = (text) => text.replace(/[\\%_]/g, "\\$&");
 
 const shownPosts = (viewerId, where) => ({
   AND: [
@@ -75,7 +77,8 @@ export function createSearchService(db) {
       WITH q AS (SELECT search_case(${text}) AS plain, search_key(${text}) AS key),
       m AS (
         SELECT a."id", a."username", a."visibility"::text AS "visibility",
-          p."displayName", p."avatarMediaId", q.plain, q.key,
+          p."displayName", p."avatarMediaId", a."verifiedAt" IS NOT NULL AS "verified",
+          q.plain, q.key,
           search_key(a."username") AS ukey,
           search_case(coalesce(p."displayName", '')) AS nplain,
           search_key(coalesce(p."displayName", '')) AS nkey,
@@ -102,7 +105,7 @@ export function createSearchService(db) {
         FROM m WHERE NOT ${blocked(own)}
       )
       SELECT "id", "username", "visibility", "displayName", "avatarMediaId",
-        "followStatus", "followerCount", friends
+        "followStatus", "followerCount", friends, "verified"
       FROM r
       ORDER BY
         CASE WHEN "username" = plain THEN 0 WHEN ukey = key THEN 1 ELSE 2 END,
@@ -169,6 +172,21 @@ export function createSearchService(db) {
     ].slice(0, limit + 1);
   }
 
+  const tracks = async (text, viewerId) =>
+    (
+      await db.audio.findMany({
+        where: {
+          AND: [
+            { title: { contains: literal(text), mode: "insensitive" } },
+            usableAudio(viewerId),
+          ],
+        },
+        include: audioInclude,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: PAGE,
+      })
+    ).map(toAudio);
+
   const numbered = (name, rows, offset) => ({
     [name]: rows.slice(0, PAGE),
     nextCursor: rows.length > PAGE ? String(offset + PAGE) : null,
@@ -179,6 +197,13 @@ export function createSearchService(db) {
       if (!TYPES.includes(type)) throw invalid("type");
       const text = readQuery(q);
       if (!text) return { accounts: [], posts: [], tags: [], nextCursor: null };
+      if (type === "places")
+        return {
+          places: await placeNames(db, viewerId, text),
+          nextCursor: null,
+        };
+      if (type === "audio")
+        return { audio: await tracks(text, viewerId), nextCursor: null };
       if (Object.hasOwn(KINDS, type))
         return posts(
           { ...inCaption(text), kind: KINDS[type] },

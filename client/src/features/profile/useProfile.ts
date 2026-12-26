@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-query";
 import { SESSION_KEY } from "@/features/auth/session";
 import type { PublicBusiness } from "@/features/business/api";
+import type { Note } from "@/features/notes/api";
 import type { Ring } from "@/features/stories/api";
 import { patchFollow } from "@/features/interactions/patchPost";
 import { api, type ApiError } from "@/shared/api/client";
@@ -34,8 +35,11 @@ export type Profile = {
   bio: string | null;
   avatarMediaId: string | null;
   ring?: Ring; // ҳалқаи Story
+  note?: Note | null; // null: нест ё барои ман нест (R-153)
   links: string[];
   business: PublicBusiness | null; // null: Personal
+  verified?: boolean;
+  hasTagged?: boolean;
   isOwner: boolean;
   canView: boolean;
   followStatus: FollowStatus;
@@ -48,6 +52,7 @@ export type Profile = {
 };
 export type Person = {
   id: string;
+  verified?: boolean;
   username: string;
   displayName: string | null;
   avatarMediaId: string | null;
@@ -295,14 +300,17 @@ export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const AVATAR_BYTES = 5_000_000;
 
 // Файл бор мешавад, сервер онро месанҷад ва хурд мекунад, баъд он акси профил мешавад.
-async function uploadAvatar(file: File) {
+export async function uploadAvatar(file: File) {
   if (!AVATAR_TYPES.includes(file.type))
     throw fail("errors.mediaTypeUnsupported");
   if (file.size > AVATAR_BYTES) throw fail("errors.mediaSizeLimit");
+  return uploadImage(file, "avatar");
+}
+export async function uploadImage(file: File, kind: "avatar" | "instant") {
   const { id } = await api<{ id: string }>("/uploads/init", {
     method: "POST",
     headers: { "idempotency-key": crypto.randomUUID() },
-    body: { kind: "avatar", mimeType: file.type, byteSize: file.size },
+    body: { kind, mimeType: file.type, byteSize: file.size },
   });
   const sent = await fetch(`/api/uploads/${id}/content`, {
     method: "PUT",

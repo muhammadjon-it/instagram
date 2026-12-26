@@ -83,10 +83,11 @@ enum Topic {
   NATURE
 }
 
-// LIBRARY (мусиқии ройгон) бо 017 илова мешавад
+// LIBRARY: оҳангҳои худи лоиҳа, бе соҳиб (ADR-0041)
 enum AudioKind {
   ORIGINAL
   UPLOAD
+  LIBRARY
 }
 
 enum PreferenceKind {
@@ -117,6 +118,7 @@ enum NotificationKind {
   STORY_MENTION
   MESSAGE
   STORY_REPLY
+  POST_TAG
 }
 
 enum StoryAudience {
@@ -136,6 +138,7 @@ enum StoryElementKind {
   SLIDER
   LINK
   MENTION
+  STICKER
 }
 
 enum SearchKind {
@@ -234,7 +237,14 @@ model Account {
   favorites          Favorite[]                @relation("favoriteOwner")
   favoriteOf         Favorite[]                @relation("favoriteTarget")
   hiddenWords        HiddenWord[]
+  // Нишонаи тасдиқро танҳо даста дар база мегузорад (R-036)
+  verifiedAt         DateTime?
+  drafts             Draft[]
+  taggedIn           PostPerson[]
   note               Note?
+  scheduledMessages  ScheduledMessage[]
+  instants           Instant[]
+  receivedInstants   InstantRecipient[]
 
   @@index([state, deleteAt])
 }
@@ -320,8 +330,17 @@ model Media {
   messages        Message[]
   coverOfReels    ReelEdit[]
   audio           Audio?
+  instant         Instant?
+  groupPhotos     Conversation[]
+  // Файли Draft: ҳанӯз коркард намешавад
+  draftId         String?
+  // Муқоваи интихобшудаи видеои пост: лаҳзаи кадр ё акси худи муаллиф
+  coverAtMs       Int?
+  coverImageId    String?
+  draft           Draft?           @relation(fields: [draftId], references: [id], onDelete: SetNull)
 
   @@unique([postId, position])
+  @@index([draftId])
   @@index([ownerId])
   @@index([state, queuedAt])
 }
@@ -375,7 +394,11 @@ model Post {
   stories       Story[]
 
   notifications Notification[]
+  place         String?
+  audioStartMs  Int            @default(0)
+  people        PostPerson[]
 
+  @@index([place])
   @@index([authorId, createdAt])
   @@index([authorId, publishedAt, id])
   @@index([kind, state, publishedAt, id])
@@ -580,7 +603,11 @@ model Story {
   highlightItems HighlightItem[]
   coverOf        Highlight[]
   notifications  Notification[]
+  audioId        String?
+  audioStartMs   Int              @default(0)
+  audio          Audio?           @relation("storyAudio", fields: [audioId], references: [id], onDelete: SetNull)
 
+  @@index([audioId])
   @@index([authorId, expiresAt])
   @@index([mediaId])
   @@index([postId])
@@ -699,11 +726,21 @@ model HighlightItem {
 
 // pairKey: калиди ҷуфт дар чати дунафара, холӣ дар гурӯҳ (ADR-0037)
 model Conversation {
-  id           String                    @id @default(cuid())
-  pairKey      String?                   @unique
-  createdAt    DateTime                  @default(now())
-  messages     Message[]
-  participants ConversationParticipant[]
+  id            String                    @id @default(cuid())
+  pairKey       String?                   @unique
+  createdAt     DateTime                  @default(now())
+  messages      Message[]
+  participants  ConversationParticipant[]
+  scheduled     ScheduledMessage[]
+  // Гурӯҳ (R-111): pairKey надорад. title холӣ: номҳои иштирокчиён
+  isGroup       Boolean                   @default(false)
+  title         String?
+  avatarMediaId String?
+  adminId       String?
+  avatar        Media?                    @relation(fields: [avatarMediaId], references: [id], onDelete: SetNull)
+
+  @@index([avatarMediaId])
+  @@index([adminId])
 }
 
 // clearedSeq: паёмҳои то ин рақам барои ин шахс ҳазф шудаанд. Папка сабт намешавад, ҳангоми хондан ҳисоб мешавад
@@ -715,6 +752,15 @@ model ConversationParticipant {
   clearedSeq     Int          @default(0)
   deliveredSeq   Int          @default(0)
   seenSeq        Int          @default(0)
+  // Танҳо барои худи корбар (R-103, R-116)
+  pinnedAt       DateTime?
+  mutedUntil     DateTime?
+  archivedAt     DateTime?
+  // null: мисли барнома
+  theme          ChatTheme?
+  // Гурӯҳ: кӣ илова кард ва то кадом паём мебинад, агар баромада ё хориҷ шуда бошад
+  addedById      String?
+  leftSeq        Int?
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   account        Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
@@ -740,6 +786,8 @@ model Message {
   unsentAt        DateTime?
   // Калимаи Hidden Words-и қабулкунанда дорад: дархосташ ба папкаи пинҳон меравад (R-127)
   flagged         Boolean           @default(false)
+  // Сатри хурди гурӯҳ ё занг: { kind, ... } (014, D4)
+  event           Json?
   createdAt       DateTime          @default(now())
   replyTo         Message?          @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies         Message[]         @relation("replies")
@@ -900,15 +948,19 @@ model Audio {
   id           String       @id @default(cuid())
   kind         AudioKind
   title        String?
-  ownerId      String
-  mediaId      String       @unique
+  ownerId      String?
+  mediaId      String?      @unique
   sourcePostId String?      @unique
   createdAt    DateTime     @default(now())
-  owner        Account      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  media        Media        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  owner        Account?     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  media        Media?       @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   sourcePost   Post?        @relation("sourcePost", fields: [sourcePostId], references: [id], onDelete: Cascade)
   posts        Post[]       @relation("usedAudio")
   savedBy      SavedAudio[]
+  // Танҳо LIBRARY: файли client/public/library ва давомнокии он
+  file         String?
+  durationMs   Int?
+  stories      Story[]      @relation("storyAudio")
 
   @@index([ownerId])
 }
@@ -1067,4 +1119,94 @@ model ProfileView {
 
   @@index([profileId, createdAt])
   @@index([viewerId])
+}
+
+enum DraftKind {
+  POST
+  STORY
+}
+
+// Интихобҳои Create пеш аз нашр. Танҳо соҳиб мебинад (ADR-0041)
+model Draft {
+  id        String    @id @default(cuid())
+  accountId String
+  kind      DraftKind
+  data      Json
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  media     Media[]
+
+  @@index([accountId, updatedAt])
+}
+
+// Одамони қайдшудаи пост. PostTag ҳештег аст
+model PostPerson {
+  postId    String
+  accountId String
+  // Танҳо барои акс: файл ва ҷойи нуқта
+  mediaId   String?
+  x         Float?
+  y         Float?
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([postId, accountId])
+  @@index([accountId, createdAt])
+}
+
+enum ChatTheme {
+  LIGHT
+  DARK
+}
+
+enum ScheduledState {
+  WAITING
+  FAILED
+}
+
+// Паёми ба вақт мондашуда (R-105). Ҷадвали алоҳида: то ирсол ҳеҷ рӯйхати чат онро намебинад.
+model ScheduledMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  sendAt         DateTime
+  state          ScheduledState @default(WAITING)
+  createdAt      DateTime       @default(now())
+  conversation   Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         Account        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([state, sendAt])
+  @@index([senderId, conversationId])
+  @@index([conversationId])
+}
+
+// Акс аз камера, ки ҳар қабулкунанда як бор мебинад (R-136). Соҳиб нусхаро 1 сол дорад.
+model Instant {
+  id         String             @id @default(cuid())
+  accountId  String
+  mediaId    String             @unique
+  caption    String?
+  audience   NoteAudience       @default(FRIENDS)
+  createdAt  DateTime           @default(now())
+  expiresAt  DateTime
+  account    Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  media      Media              @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  recipients InstantRecipient[]
+
+  @@index([accountId, createdAt])
+  @@index([createdAt])
+}
+
+model InstantRecipient {
+  instantId String
+  accountId String
+  openedAt  DateTime?
+  instant   Instant   @relation(fields: [instantId], references: [id], onDelete: Cascade)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([instantId, accountId])
+  @@index([accountId, openedAt])
 }

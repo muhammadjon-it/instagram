@@ -6,6 +6,8 @@ import {
   type FileInfo,
   type FileProblem,
 } from "@/features/posts/create/files";
+import type { Music } from "@/features/posts/create/MusicPicker";
+import { deleteDraft } from "@/features/posts/create/drafts";
 import { api, endSession, type ApiError } from "@/shared/api/client";
 import { sendFile } from "@/shared/api/upload";
 import {
@@ -31,6 +33,9 @@ const empty = () => ({
   reading: false,
   problem: null as FileProblem | null,
   elements: [] as Placed[],
+  music: null as Music | null,
+  draftId: null as string | null,
+  draftMediaId: null as string | null,
   audience: "ALL" as Audience,
   progress: 0,
   uploadId: null as string | null,
@@ -151,11 +156,12 @@ export async function publishStory(client: QueryClient, onDone: () => void) {
     await answered();
     if (signal.aborted) return;
     set({ phase: "creating" });
-    const { post, uploadId, audience, elements } = get();
+    const { post, uploadId, audience, elements, music, draftId } = get();
     const body = {
       ...(post ? { postId: post.id } : { mediaId: uploadId }),
       audience,
       elements: elements.map(({ element }) => element),
+      audio: music ? { id: music.audio.id, startMs: music.startMs } : undefined,
     };
     const text = JSON.stringify(body);
     if (text !== lastBody) {
@@ -168,6 +174,7 @@ export async function publishStory(client: QueryClient, onDone: () => void) {
       body,
     });
     lastBody = "";
+    if (draftId) await deleteDraft(draftId).catch(() => {});
     if (story.state === "PUBLISHED") {
       resetComposer();
       onDone();

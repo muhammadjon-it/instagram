@@ -1,6 +1,7 @@
 // Матнҳои ҳар feature зери номи худаш: messages.tg.profile.title
 import auth from "@/features/auth/messages";
 import posts from "@/features/posts/messages";
+import extras from "@/features/posts/extraMessages";
 import interactions from "@/features/interactions/messages";
 import stories from "@/features/stories/messages";
 import reels from "@/features/reels/messages";
@@ -13,6 +14,9 @@ import settings from "@/features/settings/messages";
 import notifications from "@/features/notifications/messages";
 import search from "@/features/search/messages";
 import direct from "@/features/direct/messages";
+import chatExtras from "@/features/direct/extraMessages";
+import notes from "@/features/notes/messages";
+import instants from "@/features/instants/messages";
 import business from "@/features/business/messages";
 import common from "./common";
 import errors from "./errors";
@@ -25,6 +29,7 @@ const parts = {
   topics,
   auth,
   posts,
+  extras,
   interactions,
   stories,
   reels,
@@ -37,6 +42,9 @@ const parts = {
   notifications,
   search,
   direct,
+  chatExtras,
+  notes,
+  instants,
   business,
 };
 

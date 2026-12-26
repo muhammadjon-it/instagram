@@ -6,9 +6,11 @@ import { readRequired } from "./caption.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { withExtras } from "./postExtras.js";
 import { postInclude, toPostDto } from "./publication.js";
+import { literal } from "./search.js";
 
 const PAGE = 24;
 const MAX_TITLE = 100;
+const MAX_UPLOADS = 20;
 
 export function createAudioService(db) {
   const open = async (id, viewerId) => {
@@ -22,13 +24,36 @@ export function createAudioService(db) {
   // Reel-ҳо бо ин садо, ки бинанда мебинад.
   const uses = (id, viewerId) => ({
     AND: [
-      { kind: "REEL", state: "PUBLISHED" },
+      { state: "PUBLISHED" },
       { OR: [{ audioId: id }, { ownAudio: { id } }] },
       { hiddenFor: { none: { accountId: viewerId } } },
       viewablePosts(viewerId),
     ],
   });
   return {
+    // Барои интихоби мусиқӣ: китобхонаи лоиҳа ва файлҳои худи корбар (017-AC11).
+    async list(viewerId, q = "") {
+      const text = typeof q === "string" ? q.trim().slice(0, MAX_TITLE) : "";
+      const title = text
+        ? { title: { contains: literal(text), mode: "insensitive" } }
+        : {};
+      const find = (where, rest) =>
+        db.audio.findMany({
+          where: { AND: [where, title] },
+          include: audioInclude,
+          ...rest,
+        });
+      const [library, own] = await Promise.all([
+        find({ kind: "LIBRARY" }, { orderBy: { title: "asc" } }),
+        find(
+          {
+            AND: [{ kind: "UPLOAD", ownerId: viewerId }, usableAudio(viewerId)],
+          },
+          { orderBy: { createdAt: "desc" }, take: MAX_UPLOADS },
+        ),
+      ]);
+      return { library: library.map(toAudio), own: own.map(toAudio) };
+    },
     async get(id, viewerId) {
       const row = await open(id, viewerId);
       const [reelCount, saved] = await Promise.all([

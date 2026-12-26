@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { Image as ImageIcon, Mic, X } from "lucide-react";
+import { Clock, Image as ImageIcon, Mic, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ACCEPT, readFile, type FileInfo } from "@/features/posts/create/files";
 import { api } from "@/shared/api/client";
@@ -22,6 +22,7 @@ import { sendMessage } from "./outbox";
 import { useMe } from "@/features/auth/session";
 import { usePersonName } from "./people";
 import { Recorder } from "./Recorder";
+import { ScheduleDialog } from "./Scheduled";
 
 const MAX = 1000;
 const draftKey = (me: string, id: string) => `ig_draft:${me}:${id}`;
@@ -61,6 +62,7 @@ export function Composer({
   const [edited, setEdited] = useState("");
   const [file, setFile] = useState<FileInfo | null>(null);
   const [recording, setRecording] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const text = editing ? edited : draft;
@@ -177,7 +179,7 @@ export function Composer({
                 ? t.direct.editing
                 : replyTo!.senderId === me.id
                   ? t.direct.replyYou
-                  : t.direct.replyTo(nameOf(chat.other))}
+                  : t.direct.replyTo(nameOf(replyTo!.sender))}
             </p>
             <p className="truncate text-muted">
               {bar.body ?? t.direct.content[bar.content]}
@@ -241,6 +243,17 @@ export function Composer({
             }}
             className="max-h-30 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 outline-none placeholder:text-muted md:text-[15px]"
           />
+          {/* Танҳо матн ба вақт монда мешавад (R-105). */}
+          {ready && hasText && !file && !bar && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t.chatExtras.schedule}
+              onClick={() => setScheduling(true)}
+            >
+              <Clock aria-hidden="true" />
+            </Button>
+          )}
           {ready || hasText || editing ? (
             <button
               type="submit"
@@ -284,6 +297,17 @@ export function Composer({
           {t.direct.tooLong(left)}
         </p>
       )}
+      {scheduling && (
+        <ScheduleDialog
+          chatId={chat.id}
+          body={draft}
+          onDone={() => {
+            stopTyping();
+            setText("");
+          }}
+          onClose={() => setScheduling(false)}
+        />
+      )}
       <input
         ref={picker}
         type="file"
@@ -304,6 +328,7 @@ const asReply = (message: Message | null) =>
     id: message.id,
     seq: message.seq,
     senderId: message.senderId,
+    sender: message.sender,
     content: message.content,
     body: message.body,
     media: message.content === "VOICE" ? null : message.media,

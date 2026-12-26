@@ -17,10 +17,12 @@ import { showToast } from "@/shared/ui/toast";
 import {
   refreshChats,
   useSharePeople,
+  type Chat,
   type ShareCard,
   type SharePerson,
 } from "./api";
 import { useDebounced } from "./NewMessage";
+import { ChatAvatar, useChatName } from "./people";
 
 const MAX = 10;
 const MAX_TEXT = 1000;
@@ -44,6 +46,9 @@ export function SharePanel({
   const link = useCopyLink(path);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<SharePerson[]>([]);
+  const [groups, setGroups] = useState<Chat[]>([]); // гурӯҳҳои интихобшуда
+  const chatName = useChatName();
+  const total = chosen.length + groups.length;
   const [body, setBody] = useState("");
   const query = useSharePeople(useDebounced(text));
   // Як калид барои як мазмун: такрор ба касе паёми дуюм намефиристад.
@@ -53,6 +58,7 @@ export function SharePanel({
       const input = {
         card,
         accountIds: chosen.map((person) => person.id),
+        ...(groups.length && { conversationIds: groups.map(({ id }) => id) }),
         ...(body.trim() && { body }),
       };
       const text = JSON.stringify(input);
@@ -67,9 +73,12 @@ export function SharePanel({
       refreshChats(client);
       if (sent.length) onSent?.(sent.length);
       if (failed.length) {
-        const names = chosen
-          .filter((person) => failed.includes(person.id))
-          .map((person) => person.username);
+        const names = [
+          ...chosen.map(({ id, username }) => ({ id, name: username })),
+          ...groups.map((group) => ({ id: group.id, name: chatName(group) })),
+        ]
+          .filter(({ id }) => failed.includes(id))
+          .map(({ name }) => name);
         showToast(t.direct.share.failed(names.join(", ")), "error");
       } else showToast(t.direct.share.sent);
       onClose();
@@ -79,11 +88,17 @@ export function SharePanel({
   const toggle = (person: SharePerson) => {
     if (chosen.some((one) => one.id === person.id))
       return setChosen(chosen.filter((one) => one.id !== person.id));
-    if (chosen.length >= MAX)
-      return showToast(t.direct.share.limit(MAX), "error");
+    if (total >= MAX) return showToast(t.direct.share.limit(MAX), "error");
     setChosen([...chosen, person]);
   };
+  const toggleGroup = (group: Chat) => {
+    if (groups.some((one) => one.id === group.id))
+      return setGroups(groups.filter((one) => one.id !== group.id));
+    if (total >= MAX) return showToast(t.direct.share.limit(MAX), "error");
+    setGroups([...groups, group]);
+  };
   const people = query.data?.pages.flatMap((page) => page.people);
+  const chats = query.data?.pages[0].groups ?? [];
   const url = `${location.origin}${path}`;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -128,8 +143,47 @@ export function SharePanel({
                   ))}
                 </div>
               )
-            ) : people.length ? (
+            ) : people.length || chats.length ? (
               <>
+                {chats.length > 0 && (
+                  <ul
+                    aria-label={t.groups.group}
+                    className="grid grid-cols-3 md:grid-cols-4"
+                  >
+                    {chats.map((chat) => {
+                      const on = groups.some((one) => one.id === chat.id);
+                      return (
+                        <li key={chat.id}>
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            aria-label={chatName(chat)}
+                            onClick={() => toggleGroup(chat)}
+                            className="flex w-full flex-col items-center gap-2 rounded-xl px-1 py-3 text-center text-xs -outline-offset-2 hover:bg-surface"
+                          >
+                            <span className="relative">
+                              <ChatAvatar
+                                chat={chat}
+                                className="size-18 text-2xl"
+                              />
+                              {on && (
+                                <span className="absolute right-0 bottom-0 flex size-6 items-center justify-center rounded-full border-2 border-popover bg-primary text-white">
+                                  <Check
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                </span>
+                              )}
+                            </span>
+                            <span className="line-clamp-2 max-w-full break-words">
+                              {chatName(chat)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
                 <ul
                   aria-label={t.direct.share.people}
                   className="grid grid-cols-3 md:grid-cols-4"
@@ -177,7 +231,7 @@ export function SharePanel({
             )}
           </div>
           <div className="shrink-0 border-t border-line">
-            {chosen.length ? (
+            {total ? (
               <form
                 className="flex flex-col gap-3 p-4"
                 onSubmit={(event) => {
@@ -195,7 +249,7 @@ export function SharePanel({
                 />
                 <Button type="submit" size="profile" pending={send.isPending}>
                   {t.direct.share.send}
-                  {chosen.length > 1 && ` (${chosen.length})`}
+                  {total > 1 && ` (${total})`}
                 </Button>
               </form>
             ) : (

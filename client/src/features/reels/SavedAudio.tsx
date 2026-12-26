@@ -47,7 +47,7 @@ export function SavedAudio() {
                       {audio.title ?? t.reels.originalAudio}
                     </span>
                     <span className="block truncate text-muted">
-                      {audio.owner.username}
+                      {audio.owner?.username}
                     </span>
                   </SafeLink>
                 </>

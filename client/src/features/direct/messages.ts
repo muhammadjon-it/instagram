@@ -3,7 +3,6 @@ const tg = {
   newMessage: "Паёми нав",
   search: "Ҷустуҷӯ",
   clear: "Пок кардан",
-  chatMenu: (name: string) => `Амалҳо бо чати ${name}`,
   requests: "Дархостҳо",
   requestsCount: (n: number) => `Дархостҳо (${n})`,
   requestsHint:
@@ -78,6 +77,7 @@ const tg = {
     REEL: "Reel",
     STORY: "Story",
     PROFILE: "Профил",
+    EVENT: "Хабари чат",
   },
   youSent: (what: string) => `Шумо: ${what}`,
   request: (name: string) => `${name} мехоҳад ба шумо паём фиристад`,
@@ -150,7 +150,6 @@ const ru: typeof tg = {
   newMessage: "Новое сообщение",
   search: "Поиск",
   clear: "Очистить",
-  chatMenu: (name) => `Действия с чатом ${name}`,
   requests: "Запросы",
   requestsCount: (n) => `Запросы (${n})`,
   requestsHint:
@@ -225,6 +224,7 @@ const ru: typeof tg = {
     REEL: "Видео Reels",
     STORY: "История",
     PROFILE: "Профиль",
+    EVENT: "Событие чата",
   },
   youSent: (what) => `Вы: ${what}`,
   request: (name) => `${name} хочет отправить вам сообщение`,
@@ -296,7 +296,6 @@ const en: typeof tg = {
   newMessage: "New message",
   search: "Search",
   clear: "Clear",
-  chatMenu: (name) => `Actions for the chat with ${name}`,
   requests: "Requests",
   requestsCount: (n) => `Requests (${n})`,
   requestsHint:
@@ -371,6 +370,7 @@ const en: typeof tg = {
     REEL: "Reel",
     STORY: "Story",
     PROFILE: "Profile",
+    EVENT: "Chat update",
   },
   youSent: (what) => `You: ${what}`,
   request: (name) => `${name} wants to send you a message`,

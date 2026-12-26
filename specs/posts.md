@@ -52,3 +52,13 @@
 ## Барои қисмҳои дигар
 
 - 006: тугмаҳо ва шарҳҳо дар `specs/interactions.md`. 009: Share ва шумораи он дар `specs/sharing.md`. 008 ва 010: `VideoPlayer` ва `shared/api/upload.ts`.
+
+## Иловаҳои Create (017)
+
+- Муқоваи видео: кадр (`coverAtMs`) ё акси корбар (`coverImageId`); бе интихоб кадри аввал.
+- Draft: `GET|POST /api/drafts`, `PUT|DELETE /api/drafts/:id`. То 20 (`409 DRAFT_LIMIT`). Draft ва файлҳояшро танҳо соҳиб мебинад.
+- Ҷой (`place`, то 100 аломат): `GET /api/places?q=` пешниҳод медиҳад, саҳифа `/places/[name]` танҳо постҳои дастрасро нишон медиҳад. GPS истифода намешавад.
+- Қайди одамон (то 20, ҳисоби фаъол ва бе Block): огоҳиномаи `POST_TAG`, таби Tagged (`GET /api/profiles/:id/tagged`), `DELETE /api/posts/:id/people/me` қайди худро мегирад. Қайд ҳуқуқи дидан намедиҳад.
+- Мусиқӣ: китобхонаи худамон (`client/public/library/`) ё аудиои боркардаи худ; `audio: {id, startMs}`.
+- Тарҷума: `POST /api/posts/:id/translation {language}`, танҳо бо тугма, бо MyMemory. Матни ҳисоби Private ба берун намеравад. `TRANSLATE_URL=off` хизматро хомӯш мекунад.
+- Нишонаи тасдиқ: `Account.verifiedAt`, танҳо даста дар база мегузорад; API барои гирифтани он нест.

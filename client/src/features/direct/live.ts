@@ -5,12 +5,15 @@ import { useEffect } from "react";
 import { io, type Socket } from "socket.io-client";
 import { create } from "zustand";
 import { SESSION_KEY } from "@/features/auth/session";
+import { bindCalls } from "@/features/calls/session";
+import { INSTANTS_KEY } from "@/features/instants/api";
 import {
   chatKey,
   merge,
   patchChat,
   patchList,
   refreshChats,
+  SCHEDULED_KEY,
   syncChat,
   type AnyMessage,
   type Chat,
@@ -20,20 +23,22 @@ import { dropSent } from "./outbox";
 
 const TYPING = 5000; // баъди 5 сонияи хомӯшӣ гирифта мешавад (009-AC29)
 
-// Чатҳое, ки ҳамсуҳбат ҳоло дар онҳо менависад.
-export const useTyping = create<{ chats: Record<string, boolean> }>(() => ({
+// Кӣ ҳоло дар кадом чат менависад: чат → ID-и ҳисоб.
+export const useTyping = create<{
+  chats: Record<string, string | undefined>;
+}>(() => ({
   chats: {},
 }));
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
-function setTyping(id: string, on: boolean) {
+function setTyping(id: string, who?: string) {
   clearTimeout(timers.get(id));
-  if (on)
+  if (who)
     timers.set(
       id,
-      setTimeout(() => setTyping(id, false), TYPING),
+      setTimeout(() => setTyping(id), TYPING),
     );
-  if (Boolean(useTyping.getState().chats[id]) !== on)
-    useTyping.setState(({ chats }) => ({ chats: { ...chats, [id]: on } }));
+  if (useTyping.getState().chats[id] !== who)
+    useTyping.setState(({ chats }) => ({ chats: { ...chats, [id]: who } }));
 }
 
 let socket: Socket | null = null;
@@ -79,23 +84,41 @@ function onMessage(
 function connect(client: QueryClient) {
   const live = io({ path: "/api/socket", transports: ["websocket"] });
   const setSeen = (
-    { conversationId, seq }: { conversationId: string; seq: number },
+    {
+      conversationId,
+      accountId,
+      seq,
+    }: { conversationId: string; accountId: string; seq: number },
     seen: boolean,
   ) =>
-    patchChat(client, conversationId, (data) => ({
-      ...data,
-      chat: {
-        ...data.chat,
-        otherDeliveredSeq: Math.max(data.chat.otherDeliveredSeq, seq),
-        otherSeenSeq: seen
-          ? Math.max(data.chat.otherSeenSeq, seq)
-          : data.chat.otherSeenSeq,
-      },
-    }));
+    patchChat(client, conversationId, (data) => {
+      const { group, otherSeenSeq, otherDeliveredSeq } = data.chat;
+      // Гурӯҳ: рақами худи ҳамон иштирокчӣ (014-AC9).
+      const change = group
+        ? {
+            group: {
+              ...group,
+              members: group.members.map((member) =>
+                seen && member.id === accountId
+                  ? { ...member, seenSeq: Math.max(member.seenSeq, seq) }
+                  : member,
+              ),
+            },
+          }
+        : {
+            otherDeliveredSeq: Math.max(otherDeliveredSeq ?? 0, seq),
+            otherSeenSeq: seen
+              ? Math.max(otherSeenSeq ?? 0, seq)
+              : otherSeenSeq,
+          };
+      return { ...data, chat: { ...data.chat, ...change } };
+    });
   live.on("connect", () => {
     if (watched) live.emit("watch", { conversationId: watched });
     client.invalidateQueries({ queryKey: SESSION_KEY });
     refreshChats(client);
+    client.invalidateQueries({ queryKey: SCHEDULED_KEY });
+    client.invalidateQueries({ queryKey: INSTANTS_KEY });
     for (const { queryKey, state } of client
       .getQueryCache()
       .findAll({ queryKey: ["direct-chat"] }))
@@ -103,7 +126,7 @@ function connect(client: QueryClient) {
   });
   live.on("message", (payload, received) => {
     received?.(true);
-    setTyping(payload.conversation.id, false);
+    setTyping(payload.conversation.id);
     onMessage(client, payload);
     client.invalidateQueries({ queryKey: SESSION_KEY });
   });
@@ -121,8 +144,14 @@ function connect(client: QueryClient) {
   });
   live.on("seen", (event) => setSeen(event, true));
   live.on("delivered", (event) => setSeen(event, false));
-  live.on("typing", ({ conversationId }: { conversationId: string }) =>
-    setTyping(conversationId, true),
+  live.on("typing", (event: { conversationId: string; accountId: string }) =>
+    setTyping(event.conversationId, event.accountId),
+  );
+  live.on("scheduled", ({ conversationId }: { conversationId: string }) =>
+    client.invalidateQueries({ queryKey: [...SCHEDULED_KEY, conversationId] }),
+  );
+  live.on("instants", () =>
+    client.invalidateQueries({ queryKey: INSTANTS_KEY }),
   );
   live.on(
     "presence",
@@ -142,6 +171,7 @@ export function useLive() {
   useEffect(() => {
     const live = connect(client);
     socket = live;
+    const unbindCalls = bindCalls(live);
     // Браузер баргашти шабакаро зудтар аз интизории Socket.IO медонад.
     const online = () => {
       if (!live.connected) live.disconnect().connect();
@@ -154,6 +184,7 @@ export function useLive() {
     return () => {
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
+      unbindCalls();
       live.disconnect();
       if (socket === live) socket = null;
     };

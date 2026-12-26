@@ -1,6 +1,11 @@
 "use client";
 
+import { MapPin } from "lucide-react";
+import { placePath } from "@/features/posts/PostMeta";
+import { AudioButton } from "@/features/reels/AudioButton";
+import { audioTitle } from "@/features/reels/audioTitle";
 import { useT } from "@/shared/i18n/LocaleProvider";
+import { SafeLink } from "@/shared/ui/SafeLink";
 import { PostGrid } from "@/features/interactions/ProfileGrid";
 import { RowsSkeleton } from "@/features/interactions/RowsSkeleton";
 import { LoadError } from "@/features/profile/LoadError";
@@ -46,7 +51,15 @@ export function SearchResults({ q, type }: { q: string; type: SearchType }) {
     (row) => row.tag,
   );
   const posts = pages.flatMap((page) => page.posts ?? []);
-  if (!accounts.length && !tags.length && !posts.length)
+  const places = pages.flatMap((page) => page.places ?? []);
+  const tracks = pages.flatMap((page) => page.audio ?? []);
+  if (
+    !accounts.length &&
+    !tags.length &&
+    !posts.length &&
+    !places.length &&
+    !tracks.length
+  )
     return (
       <p role="status" className="px-6 py-16 text-center text-muted">
         {t.search.empty}
@@ -85,6 +98,44 @@ export function SearchResults({ q, type }: { q: string; type: SearchType }) {
             ))}
           </ul>
         </section>
+      )}
+      {places.length > 0 && (
+        <ul>
+          {places.map(({ name, postCount }) => (
+            <li key={name}>
+              <SafeLink
+                href={placePath(name)}
+                className="flex min-h-14 items-center gap-3 px-4 text-sm md:px-0"
+              >
+                <MapPin className="size-5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{name}</span>
+                  <span className="text-muted">
+                    {t.search.posts(postCount, String(postCount))}
+                  </span>
+                </span>
+              </SafeLink>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tracks.length > 0 && (
+        <ul>
+          {tracks.map((audio) => (
+            <li
+              key={audio.id}
+              className="flex min-h-14 items-center gap-3 px-4 md:px-0"
+            >
+              <AudioButton audio={audio} />
+              <SafeLink
+                href={`/audio/${audio.id}`}
+                className="min-w-0 flex-1 truncate py-2 text-sm font-semibold"
+              >
+                {audioTitle(t, audio)}
+              </SafeLink>
+            </li>
+          ))}
+        </ul>
       )}
       {posts.length > 0 && (
         <section>

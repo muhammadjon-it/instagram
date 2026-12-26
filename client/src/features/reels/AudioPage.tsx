@@ -66,12 +66,14 @@ function Head({ audio }: { audio: Page }) {
         <h1 className="text-xl font-bold break-words">
           {title ?? t.reels.originalAudio}
         </h1>
-        <SafeLink
-          href={`/${owner.username}`}
-          className="block max-w-max truncate py-1 text-sm font-semibold"
-        >
-          {owner.username}
-        </SafeLink>
+        {owner && (
+          <SafeLink
+            href={`/${owner.username}`}
+            className="block max-w-max truncate py-1 text-sm font-semibold"
+          >
+            {owner.username}
+          </SafeLink>
+        )}
         <p className="text-sm text-muted">
           {words.count(formatCount(reelCount, locale))}
         </p>
@@ -122,6 +124,7 @@ function Uses({ id }: { id: string }) {
           <li key={reel.id}>
             <ReelTile
               id={reel.id}
+              kind={reel.kind}
               username={reel.author.username}
               media={reel.media[0]}
             />

@@ -24,6 +24,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { formatCount } from "./format";
 import { LoadError } from "./LoadError";
 import { LoadMore } from "./LoadMore";
+import { TaggedGrid } from "./TaggedGrid";
 import { useContent, type ContentKind, type Profile } from "./useProfile";
 
 const TABS = [
@@ -56,7 +57,7 @@ export function ProfileTabs({ profile }: { profile: Profile }) {
           </Tabs.Trigger>
         ))}
       </Tabs.List>
-      {tabs.map(([name, Icon]) => (
+      {tabs.map(([name]) => (
         <Tabs.Content key={name} value={name} className="pt-0.5">
           {name === "posts" || name === "reels" ? (
             <ContentGrid profile={profile} kind={name} />
@@ -65,8 +66,7 @@ export function ProfileTabs({ profile }: { profile: Profile }) {
           ) : name === "reposts" ? (
             <RepostGrid accountId={profile.id} />
           ) : (
-            // Қайди одамон дар пост ҳанӯз дар база нест.
-            <Empty icon={Icon} title={t.profile.empty[name]} />
+            <TaggedGrid accountId={profile.id} />
           )}
         </Tabs.Content>
       ))}

@@ -7,6 +7,8 @@ import {
   getPendingPosts,
   removePost,
   retryPostHandler,
+  translate,
+  untagMe,
   updatePost,
 } from "../controllers/post.controller.js";
 import {
@@ -28,5 +30,7 @@ postRoutes.post("/:id/archive", handle(archive(true)));
 postRoutes.post("/:id/restore", handle(archive(false)));
 postRoutes.post("/:id/retry", handle(retryPostHandler));
 postRoutes.post("/:id/views", handle(viewPost));
+postRoutes.delete("/:id/people/me", handle(untagMe));
+postRoutes.post("/:id/translation", handle(translate));
 postRoutes.put("/:id/preference", handle(setPreference));
 postRoutes.delete("/:id/preference", handle(clearPreference));

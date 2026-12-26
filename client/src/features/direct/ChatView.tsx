@@ -1,20 +1,22 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ArrowLeft, Info } from "lucide-react";
+import { ArrowLeft, Info, Phone, Video } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { startCall } from "@/features/calls/session";
 import { useFail } from "@/features/interactions/api";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { LoadError } from "@/features/profile/LoadError";
 import { useRestrict } from "@/features/profile/useProfile";
-import type { ApiError } from "@/shared/api/client";
+import { api, type ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import {
   FOLDER_PATHS,
+  folderOf,
   loadAround,
   refreshChats,
   seeChat,
@@ -30,7 +32,13 @@ import { ChatSkeleton } from "./ChatSkeleton";
 import { Composer } from "./Composer";
 import { useTyping, watchChat } from "./live";
 import { MessageList } from "./MessageList";
-import { PersonAvatar, usePersonName, usePresenceText } from "./people";
+import {
+  ChatAvatar,
+  useChatName,
+  usePersonName,
+  usePresenceText,
+} from "./people";
+import { ScheduledBar } from "./Scheduled";
 
 export function ChatView({ id }: { id: string }) {
   const t = useT();
@@ -112,8 +120,11 @@ function OpenChat({ id, data }: { id: string; data: ChatData }) {
     message && messages.some((row) => row.id === message.id) ? message : null;
   return (
     <div className="flex h-full min-h-0">
+      {/* Мавзӯи чат рангҳои худро дорад, меню ва рӯйхат мисли барнома мемонанд (013-AC4). */}
       <section
+        data-theme={chat.theme?.toLowerCase()}
         className={cn(
+          chat.theme && "bg-bg text-ink",
           "flex min-w-0 flex-1 flex-col",
           info && "max-desktop:hidden",
         )}
@@ -132,6 +143,7 @@ function OpenChat({ id, data }: { id: string; data: ChatData }) {
             setEditing(message);
           }}
         />
+        <ScheduledBar chatId={id} />
         {chat.pending ? (
           <RequestBar chat={chat} />
         ) : chat.canSend ? (
@@ -146,7 +158,7 @@ function OpenChat({ id, data }: { id: string; data: ChatData }) {
           />
         ) : (
           <p className="shrink-0 border-t border-line p-5 text-center text-sm text-muted">
-            {t.direct.closed}
+            {chat.group?.left ? t.groups.left : t.direct.closed}
           </p>
         )}
       </section>
@@ -168,17 +180,22 @@ function Header({
   const nameOf = usePersonName();
   const presence = usePresenceText()(chat.presence);
   const typing = useTyping((state) => state.chats[chat.id]);
-  const { other } = chat;
-  const name = nameOf(other);
+  const { other, group } = chat;
+  const name = useChatName()(chat);
+  const typist = group?.members.find((member) => member.id === typing);
   const person = (
     <>
-      <PersonAvatar person={other} online={chat.presence?.online} />
+      <ChatAvatar chat={chat} online={chat.presence?.online} />
       <span className="min-w-0">
         <span className="block truncate font-semibold">{name}</span>
         <span className="block truncate text-xs text-muted" aria-live="polite">
           {typing
-            ? t.direct.typing
-            : (presence ?? (other.deleted ? null : other.username))}
+            ? typist
+              ? t.groups.typing(nameOf(typist))
+              : t.direct.typing
+            : group
+              ? t.groups.count(group.members.length)
+              : (presence ?? (other?.deleted ? null : other?.username))}
         </span>
       </span>
     </>
@@ -187,17 +204,41 @@ function Header({
   return (
     <header className="flex h-15 shrink-0 items-center gap-1 border-b border-line px-1 md:h-19 md:px-4">
       <Button asChild variant="ghost" size="icon" className="md:hidden">
-        <SafeLink href={FOLDER_PATHS[chat.folder]} aria-label={t.common.back}>
+        <SafeLink
+          href={FOLDER_PATHS[folderOf(chat)]}
+          aria-label={t.common.back}
+        >
           <ArrowLeft aria-hidden="true" />
         </SafeLink>
       </Button>
       <h1 className="sr-only">{t.direct.openChat(name)}</h1>
-      {other.deleted ? (
+      {!other || other.deleted ? (
         <div className={style}>{person}</div>
       ) : (
         <SafeLink href={`/${other.username}`} className={style}>
           {person}
         </SafeLink>
+      )}
+      {/* Занг танҳо дар чати қабулшудаи дунафара (014-AC12). */}
+      {other && chat.canSend && chat.canVoice && chat.folder === "CHATS" && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.calls.audio}
+            onClick={() => startCall(chat.id, other, false)}
+          >
+            <Phone aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.calls.video}
+            onClick={() => startCall(chat.id, other, true)}
+          >
+            <Video aria-hidden="true" />
+          </Button>
+        </>
       )}
       <Button
         variant="ghost"
@@ -223,25 +264,48 @@ function RequestBar({ chat }: { chat: Chat }) {
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
-  const name = usePersonName()(chat.other);
+  const name = useChatName()(chat);
+  const { other } = chat;
   const accept = useAccept(chat.id);
   const restrict = useRestrict();
-  const [asking, setAsking] = useState<"block" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"block" | "delete" | "leave" | null>(
+    null,
+  );
   const leave = () => router.replace("/direct/requests");
   const remove = useDeleteChat(chat.id, leave);
+  const quit = useMutation({
+    mutationFn: () =>
+      api(`/groups/${chat.id}/leave`, { method: "POST", body: {} }),
+    onSuccess: () => remove.mutate(),
+    onError: useFail(),
+  });
   const close = () => setAsking(null);
   return (
     <div className="flex shrink-0 flex-col items-center gap-1 border-t border-line p-4 text-center text-sm">
-      <p className="font-semibold">{t.direct.request(name)}</p>
-      <p className="max-w-120 text-xs text-muted">{t.direct.requestHint}</p>
+      <p className="max-w-full font-semibold break-words">
+        {other ? t.direct.request(name) : t.groups.request(name)}
+      </p>
+      <p className="max-w-120 text-xs text-muted">
+        {other ? t.direct.requestHint : t.groups.requestHint}
+      </p>
       <div className="mt-2 flex w-full max-w-120 divide-x divide-line *:min-h-11 *:flex-1">
-        <Button
-          variant="ghost"
-          className="rounded-none text-danger-ink"
-          onClick={() => setAsking("block")}
-        >
-          {t.direct.block}
-        </Button>
+        {other ? (
+          <Button
+            variant="ghost"
+            className="rounded-none text-danger-ink"
+            onClick={() => setAsking("block")}
+          >
+            {t.direct.block}
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            className="rounded-none text-danger-ink"
+            onClick={() => setAsking("leave")}
+          >
+            {t.groups.leave}
+          </Button>
+        )}
         <Button
           variant="ghost"
           className="rounded-none text-danger-ink"
@@ -269,7 +333,18 @@ function RequestBar({ chat }: { chat: Chat }) {
           onConfirm={() => remove.mutate()}
         />
       )}
-      {asking === "block" && (
+      {asking === "leave" && (
+        <ConfirmDialog
+          title={t.groups.leaveTitle}
+          text={t.groups.leaveHint}
+          action={t.groups.leave}
+          danger
+          pending={quit.isPending || remove.isPending}
+          onClose={close}
+          onConfirm={() => quit.mutate()}
+        />
+      )}
+      {asking === "block" && other && (
         <ConfirmDialog
           title={t.profile.blockTitle(name)}
           text={t.profile.blockHint}
@@ -279,7 +354,7 @@ function RequestBar({ chat }: { chat: Chat }) {
           onClose={close}
           onConfirm={() =>
             restrict.mutate(
-              { id: chat.other.id, blocked: true },
+              { id: other.id, blocked: true },
               {
                 onSuccess() {
                   refreshChats(client);

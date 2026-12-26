@@ -15,9 +15,16 @@ import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { loadOlder, type ChatData, type Message } from "./api";
 import { useTyping } from "./live";
-import { MessageRow, PendingRow } from "./MessageRow";
+import { EventRow, MessageRow, PendingRow } from "./MessageRow";
 import { useOutbox } from "./outbox";
-import { PersonAvatar, useMessageTime, usePersonName } from "./people";
+import {
+  ChatAvatar,
+  PersonAvatar,
+  useChatName,
+  useMessageTime,
+  usePersonName,
+} from "./people";
+import { seenBy } from "./SeenDialog";
 
 const GAP = 60 * 60_000; // вақт миёни паёмҳо баъди як соат хомӯшӣ
 const NEAR = 120;
@@ -118,21 +125,34 @@ export function MessageList({
     return () => clearTimeout(timer);
   }, [lit]);
 
-  const { other } = chat;
-  const lastOwn = messages.findLast((m) => m.senderId === me.id)?.id;
-  const state = (message: Message) =>
-    message.seq <= chat.otherSeenSeq
+  const { other, group } = chat;
+  const name = useChatName()(chat);
+  const typist =
+    other ?? group?.members.find((member) => member.id === typing) ?? null;
+  const lastOwn = messages.findLast(
+    (m) => m.senderId === me.id && !m.event,
+  )?.id;
+  const state = (message: Message) => {
+    if (group) {
+      const { seen, waiting } = seenBy(group, message, me.id);
+      if (!seen.length) return t.direct.states.sent;
+      return waiting.length
+        ? t.groups.seenBy(seen.map(nameOf).join(", "))
+        : t.groups.seenAll;
+    }
+    return message.seq <= (chat.otherSeenSeq ?? 0)
       ? t.direct.states.seen
-      : message.seq <= chat.otherDeliveredSeq
+      : message.seq <= (chat.otherDeliveredSeq ?? 0)
         ? t.direct.states.delivered
         : t.direct.states.sent;
+  };
   return (
     <div className="relative min-h-0 flex-1">
       <div
         ref={box}
         tabIndex={0}
         role="log"
-        aria-label={t.direct.openChat(nameOf(other))}
+        aria-label={t.direct.openChat(name)}
         className="h-full overflow-x-hidden overflow-y-auto -outline-offset-2 [overflow-anchor:none]"
         onScroll={(event) => {
           const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
@@ -162,9 +182,16 @@ export function MessageList({
             </div>
           ) : (
             <div className="flex flex-col items-center gap-1 pt-4 pb-6 text-center">
-              <PersonAvatar person={other} className="mb-2 size-24 text-4xl" />
-              <p className="text-xl font-semibold">{nameOf(other)}</p>
-              {!other.deleted && (
+              <ChatAvatar chat={chat} className="mb-2 size-24 text-4xl" />
+              <p className="max-w-full px-4 text-xl font-semibold break-words">
+                {name}
+              </p>
+              {group && (
+                <p className="text-sm text-muted">
+                  {t.groups.count(group.members.length)}
+                </p>
+              )}
+              {other && !other.deleted && (
                 <>
                   <p className="text-sm text-muted">
                     {other.username} · Instagram
@@ -198,19 +225,29 @@ export function MessageList({
                     {timeOf(message.createdAt)}
                   </time>
                 )}
-                <MessageRow
-                  chat={chat}
-                  message={message}
-                  isFirst={starts || previous?.senderId !== message.senderId}
-                  isLast={
-                    gap(message, next) || next?.senderId !== message.senderId
-                  }
-                  lit={lit === message.seq}
-                  state={message.id === lastOwn ? state(message) : null}
-                  onJump={onJump}
-                  onReply={onReply}
-                  onEdit={onEdit}
-                />
+                {message.event ? (
+                  <EventRow message={message} />
+                ) : (
+                  <MessageRow
+                    chat={chat}
+                    message={message}
+                    isFirst={
+                      starts ||
+                      previous?.senderId !== message.senderId ||
+                      Boolean(previous.event)
+                    }
+                    isLast={
+                      gap(message, next) ||
+                      next?.senderId !== message.senderId ||
+                      Boolean(next.event)
+                    }
+                    lit={lit === message.seq}
+                    state={message.id === lastOwn ? state(message) : null}
+                    onJump={onJump}
+                    onReply={onReply}
+                    onEdit={onEdit}
+                  />
+                )}
               </div>
             );
           })}
@@ -219,10 +256,16 @@ export function MessageList({
           ))}
           {typing && (
             <div className="mt-2 flex items-end gap-2">
-              <PersonAvatar person={other} className="size-7 text-xs" />
+              {typist && (
+                <PersonAvatar person={typist} className="size-7 text-xs" />
+              )}
               <span
                 role="status"
-                aria-label={t.direct.typing}
+                aria-label={
+                  group && typist
+                    ? t.groups.typing(nameOf(typist))
+                    : t.direct.typing
+                }
                 className="flex h-9 items-center gap-1 rounded-[18px] bg-secondary px-3.5"
               >
                 {[0, 150, 300].map((delay) => (

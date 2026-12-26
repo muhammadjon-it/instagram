@@ -12,10 +12,12 @@ import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
 import { createUploadService } from "./media/uploads.js";
 import { createAccountRemoval } from "./services/accountRemoval.js";
+import { createCalls } from "./services/call.js";
 import { createChatEvents } from "./services/chatEvents.js";
 import { createConversationService } from "./services/conversation.js";
 import { createMessageService } from "./services/message.js";
 import { createRankedLists } from "./services/rankedLists.js";
+import { createScheduler } from "./services/scheduled.js";
 
 // Файли 500 МБ бо интернети суст аз 5 дақиқаи пешфарзи Node зиёдтар меравад.
 const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
@@ -33,6 +35,8 @@ export function createStack({
   now = () => new Date(),
   liveCheckMs,
   liveGraceMs,
+  callRingMs,
+  callGraceMs,
   mailer = createMailer(config),
   sms = createSms(config),
 } = {}) {
@@ -60,6 +64,18 @@ export function createStack({
   });
   const chatEvents = createChatEvents({ db, live, logger });
   live.useEvents(chatEvents);
+  const calls = createCalls({
+    db,
+    live,
+    chatEvents,
+    now,
+    logger,
+    iceServers: config.iceServers,
+    ringMs: callRingMs,
+    graceMs: callGraceMs,
+  });
+  live.useCalls(calls);
+  const scheduler = createScheduler({ db, live, chatEvents, now, logger });
   const app = createApp({
     db,
     authenticate,
@@ -86,6 +102,7 @@ export function createStack({
     pipeline,
     live,
     removal,
+    scheduler,
     logger,
     services: {
       conversations: createConversationService(db),
@@ -94,6 +111,8 @@ export function createStack({
     async close() {
       pipeline.close();
       await removal.close();
+      await scheduler.close();
+      calls.close();
       live.close();
       await new Promise((resolve) => {
         server.close(resolve);
@@ -108,10 +127,14 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const config = loadConfig();
-  const { server, pipeline, removal } = createStack({ db: getDb(), config });
+  const { server, pipeline, removal, scheduler } = createStack({
+    db: getDb(),
+    config,
+  });
   server.listen(config.port, () => {
     console.log(`Instagram API listening on ${config.port}`);
     pipeline.start();
     removal.start();
+    scheduler.start();
   });
 }

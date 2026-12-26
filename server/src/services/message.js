@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
@@ -21,7 +22,7 @@ export const messageInclude = {
   media: true,
   sender: { select: senderSelect },
   reactions: { orderBy: [{ createdAt: "asc" }, { accountId: "asc" }] },
-  replyTo: { include: { media: true } },
+  replyTo: { include: { media: true, sender: { select: senderSelect } } },
 };
 // Барои ҳисоби ҳазфшуда ё пинҳон ба ҷойи ном аломати deleted меояд (R-125).
 export const toSender = (id, sender) =>
@@ -37,10 +38,12 @@ export const toSender = (id, sender) =>
 
 // Навъ барои сатри рӯйхат ва порчаи ҷавоб.
 export const contentOf = (m) =>
-  m.media
-    ? ({ "message-image": "IMAGE", "message-video": "VIDEO" }[m.media.kind] ??
-      "VOICE")
-    : (m.cardKind ?? "TEXT");
+  m.event
+    ? "EVENT"
+    : m.media
+      ? ({ "message-image": "IMAGE", "message-video": "VIDEO" }[m.media.kind] ??
+        "VOICE")
+      : (m.cardKind ?? "TEXT");
 
 const toReply = (row, clearedSeq) => {
   if (!row.replyToId) return null;
@@ -52,6 +55,7 @@ const toReply = (row, clearedSeq) => {
         id: replyTo.id,
         seq: replyTo.seq,
         senderId: replyTo.senderId,
+        sender: toSender(replyTo.senderId, replyTo.sender),
         content: contentOf(replyTo),
         body: replyTo.body,
         media:
@@ -61,6 +65,49 @@ const toReply = (row, clearedSeq) => {
       };
 };
 
+// Рақамҳое, ки ин бинанда мебинад: баъд аз таърихи ҳазфкардааш ва то баромаданаш аз гурӯҳ (014-AC5).
+export const seqRange = ({ clearedSeq, leftSeq = null }) => ({
+  gt: clearedSeq,
+  ...(leftSeq !== null && { lte: leftSeq }),
+});
+export const canSee = ({ clearedSeq, leftSeq = null }, seq) =>
+  seq > clearedSeq && (leftSeq === null || seq <= leftSeq);
+
+// Сатри хурди гурӯҳ ё занг: ба ҷойи ID-ҳо номи одамон меояд.
+export async function readEvents(db, rows) {
+  const ids = rows.flatMap((row) => row.event?.targetIds ?? []);
+  const people = ids.length
+    ? await db.account.findMany({
+        where: { id: { in: [...new Set(ids)] } },
+        select: { id: true, ...senderSelect },
+      })
+    : [];
+  return ({ event }) => {
+    if (!event) return null;
+    const { targetIds, ...rest } = event;
+    return {
+      ...rest,
+      targets: (targetIds ?? []).map((id) =>
+        toSender(
+          id,
+          people.find((row) => row.id === id),
+        ),
+      ),
+    };
+  };
+}
+// Танҳо дар дохили транзаксия ва баъди lockChat.
+export const addEvent = (tx, { conversationId, senderId, event, at }) =>
+  tx.message.create({
+    data: {
+      conversationId,
+      senderId,
+      clientMessageId: `event:${randomUUID()}`,
+      event,
+      createdAt: at,
+    },
+  });
+
 // Паёмҳо барои як бинанда. clearedSeq: таърихе, ки ӯ ҳазф кардааст.
 export async function toMessages(db, viewerId, rows, clearedSeq = 0) {
   const card = await readCards(
@@ -68,6 +115,7 @@ export async function toMessages(db, viewerId, rows, clearedSeq = 0) {
     viewerId,
     rows.filter((row) => !row.unsentAt),
   );
+  const event = await readEvents(db, rows);
   return rows.map((row) => ({
     id: row.id,
     conversationId: row.conversationId,
@@ -85,6 +133,7 @@ export async function toMessages(db, viewerId, rows, clearedSeq = 0) {
           body: row.body,
           media: row.media ? toMedia(row.media) : null,
           card: card(row),
+          event: event(row),
           replyTo: toReply(row, clearedSeq),
           reactions: row.reactions.map(({ accountId, emoji }) => ({
             accountId,
@@ -108,25 +157,72 @@ const isEmoji = (value) =>
 const touch = (tx, id) =>
   tx.$executeRaw`UPDATE "Message" SET "version" = nextval(pg_get_serial_sequence('"Message"', 'version')) WHERE "id" = ${id}`;
 
-// watching(accountId, conversationId): ҳамсуҳбат ҳамин чатро ҳоло дар экран дорад.
-export function createMessageService(
-  db,
-  { now = () => new Date(), watching = () => false } = {},
-) {
-  // Чат барои навиштан: иштирокчӣ, бе Block, ҳисоби дигар фаъол, дархост қабул шудааст.
-  async function openChat(tx, conversationId, viewerId) {
-    const chat = await readChat(tx, viewerId, conversationId);
-    if (!chat) throw forbidden();
+// Чат барои навиштан: иштирокчӣ, бе Block, ҳисоби дигар фаъол, дархост қабул шудааст.
+// Дар гурӯҳ Block монеа нест (014-AC7), танҳо баромадан.
+export async function openChat(tx, conversationId, viewerId) {
+  const chat = await readChat(tx, viewerId, conversationId);
+  if (!chat) throw forbidden();
+  if (chat.isGroup) {
+    if (chat.leftSeq !== null) throw forbidden();
+  } else {
     const other = await tx.account.findUnique({
       where: { id: chat.otherId },
       select: { state: true },
     });
     if (!isVisible(other) || chat.blocked || chat.blockedByOther)
       throw forbidden();
-    if (chat.pending) throw appError(409, "REQUEST_PENDING");
-    return chat;
   }
-  // Паёме, ки ин корбар ҳоло мебинад.
+  if (chat.pending) throw appError(409, "REQUEST_PENDING");
+  return chat;
+}
+
+// Дигар иштирокчиёни ҳозираи чат.
+export const othersOf = async (tx, chat, viewerId) =>
+  chat.isGroup
+    ? (
+        await tx.conversationParticipant.findMany({
+          where: {
+            conversationId: chat.id,
+            accountId: { not: viewerId },
+            leftSeq: null,
+          },
+          select: { accountId: true },
+        })
+      ).map((row) => row.accountId)
+    : [chat.otherId];
+
+// Огоҳинома танҳо дар Chats: на дар дархост, на ҳангоми Mute (R-103), на вақте чат дар экран аст.
+export async function tellOthers(
+  tx,
+  chat,
+  { senderId, storyId = null, at, watching },
+) {
+  for (const recipientId of await othersOf(tx, chat, senderId)) {
+    const theirs = await readChat(tx, recipientId, chat.id);
+    if (
+      theirs.folder === "CHATS" &&
+      !(theirs.mutedUntil > at) &&
+      !watching(recipientId, chat.id)
+    )
+      await notifyMessage(tx, {
+        recipientId,
+        actorId: senderId,
+        conversationId: chat.id,
+        storyId,
+        at,
+      });
+  }
+}
+// Hidden Words танҳо дархости чати дунафараро ба Hidden Requests мебарад.
+const flaggedFor = async (tx, chat, body) =>
+  chat.isGroup ? false : hasHiddenWord(tx, chat.otherId, body);
+
+// watching(accountId, conversationId): ҳамсуҳбат ҳамин чатро ҳоло дар экран дорад.
+export function createMessageService(
+  db,
+  { now = () => new Date(), watching = () => false } = {},
+) {
+  // Паёме, ки ин корбар ҳоло мебинад. Сатри гурӯҳ ё зангро иваз кардан мумкин нест.
   async function openMessage(tx, id, viewerId) {
     const found = await tx.message.findUnique({
       where: { id: String(id) },
@@ -139,7 +235,12 @@ export function createMessageService(
       where: { id },
       include: messageInclude,
     });
-    if (!chat || message.unsentAt || message.seq <= chat.clearedSeq)
+    if (
+      !chat ||
+      message.unsentAt ||
+      message.event ||
+      !canSee(chat, message.seq)
+    )
       throw forbidden();
     return { chat, message };
   }
@@ -207,7 +308,8 @@ export function createMessageService(
           if (
             target?.conversationId !== conversationId ||
             target.unsentAt ||
-            target.seq <= chat.clearedSeq
+            target.event ||
+            !canSee(chat, target.seq)
           )
             throw invalid("replyToId");
         }
@@ -217,7 +319,7 @@ export function createMessageService(
             senderId,
             clientMessageId,
             body,
-            flagged: await hasHiddenWord(tx, chat.otherId, body),
+            flagged: await flaggedFor(tx, chat, body),
             mediaId,
             replyToId,
             createdAt: now(),
@@ -230,18 +332,12 @@ export function createMessageService(
         });
         if (["POST", "REEL"].includes(shared.cardKind))
           await markShare(tx, senderId, shared.cardId);
-        const theirs = await readChat(tx, chat.otherId, conversationId);
-        if (
-          theirs.folder === "CHATS" &&
-          !watching(chat.otherId, conversationId)
-        )
-          await notifyMessage(tx, {
-            recipientId: chat.otherId,
-            actorId: senderId,
-            conversationId,
-            storyId: input.storyReply ? shared.cardId : null,
-            at: now(),
-          });
+        await tellOthers(tx, chat, {
+          senderId,
+          storyId: input.storyReply ? shared.cardId : null,
+          at: now(),
+          watching,
+        });
         return { id: message.id, duplicate: false };
       });
     },
@@ -252,7 +348,7 @@ export function createMessageService(
       });
       const chat = await readChat(db, viewerId, row.conversationId);
       // Паёми таърихи ҳазфшуда ба ин шахс дигар намеравад.
-      if (!chat || row.seq <= chat.clearedSeq) return null;
+      if (!chat || !canSee(chat, row.seq)) return null;
       return (await toMessages(db, viewerId, [row], chat.clearedSeq))[0];
     },
     async edit(id, viewerId, body) {
@@ -265,7 +361,7 @@ export function createMessageService(
         if (now() - message.createdAt > EDIT_MS)
           throw appError(409, "EDIT_EXPIRED");
         if (message.body === body) return;
-        const flagged = await hasHiddenWord(tx, chat.otherId, body);
+        const flagged = await flaggedFor(tx, chat, body);
         await tx.message.update({
           where: { id },
           data: { body, flagged, editedAt: now() },
@@ -307,8 +403,10 @@ export function createMessageService(
           },
         });
         await touch(tx, id);
-        const theirs = await readChat(tx, chat.otherId, chat.id);
-        if (!theirs.unread) await withdrawMessages(tx, chat.otherId, chat.id);
+        for (const otherId of await othersOf(tx, chat, viewerId)) {
+          const theirs = await readChat(tx, otherId, chat.id);
+          if (!theirs.unread) await withdrawMessages(tx, otherId, chat.id);
+        }
         // Файли паёми шикоятшуда мемонад (009-AC33).
         const reported = await tx.report.count({
           where: { kind: "MESSAGE", targetId: id },
@@ -323,6 +421,9 @@ export function createMessageService(
   };
 }
 
-// Ҳарду тараф чатро қабул кардаанд ё ҳамсуҳбат маро Follow мекунад.
+// Ҳарду тараф чатро қабул кардаанд ё ҳамсуҳбат маро Follow мекунад. Дар гурӯҳ қабули худи ман кифоя аст.
 export const canVoice = (chat) =>
-  !chat.pending && Boolean(chat.otherAcceptedAt || chat.followedBy);
+  !chat.pending &&
+  (chat.isGroup
+    ? chat.leftSeq === null
+    : Boolean(chat.otherAcceptedAt || chat.followedBy));

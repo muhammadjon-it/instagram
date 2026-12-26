@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Topic } from "@/shared/i18n/topics";
+import type { Music } from "./MusicPicker";
 import { CENTRE, originalAspect, type Crop } from "./crop";
 import { MAX_FILES, readFile, type FileInfo, type FileProblem } from "./files";
 import { PLAIN, type Look } from "./looks";
@@ -13,6 +14,15 @@ export type Item = FileInfo & {
   progress: number;
   status: "waiting" | "sent" | "failed" | "rejected";
   error?: string; // messageKey
+  cover?: { atMs: number } | { file: File }; // танҳо видео
+  draftMediaId?: string; // файли аслӣ дар Draft
+};
+export type Person = {
+  accountId: string;
+  username: string;
+  itemKey?: string; // танҳо акс
+  x?: number;
+  y?: number;
 };
 export type Ratio = "original" | "1:1" | "4:5" | "16:9";
 export const RATIOS: Record<Ratio, number | null> = {
@@ -40,6 +50,10 @@ const empty = () => ({
   ratio: "original" as Ratio,
   caption: "",
   topics: [] as Topic[],
+  place: "",
+  people: [] as Person[],
+  music: null as Music | null,
+  draftId: null as string | null,
   problems: [] as FileProblem[],
   tooMany: false,
   reading: false,
@@ -110,6 +124,7 @@ export function removeItem(key: string) {
   const rest = items.filter((item) => item.key !== key);
   set({
     items: rest,
+    people: get().people.filter((one) => one.itemKey !== key),
     selected: Math.max(0, Math.min(selected, rest.length - 1)),
     tooMany: false,
     ...(rest.length ? {} : { phase: "edit" as Phase }),

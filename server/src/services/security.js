@@ -2,6 +2,7 @@ import { appError, invalid, notFound, tooMany } from "../utils/errors.js";
 import { deletionDate, lockAccount } from "./accountState.js";
 import { passwordError } from "./authRules.js";
 import { readDevice } from "./device.js";
+import { passAdminships } from "./group.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { endSessions, SESSION_DAYS } from "./sessions.js";
 import { createThrottle } from "./throttle.js";
@@ -32,15 +33,22 @@ export function createSecurityService(ctx) {
   }
 
   // Ҳисобро пинҳон мекунад ва ҳамаи дастгоҳҳоро мебарорад. Маълумот дар ҷояш мемонад.
-  const hide = (accountId, data, ticket) =>
-    db.$transaction(async (tx) => {
+  // Гурӯҳҳое, ки admin-ашон ӯ буд, фавран admin-и нав мегиранд (R-111).
+  const hide = async (accountId, data, ticket) => {
+    const { ended, groups } = await db.$transaction(async (tx) => {
       const row = await lockAccount(tx, accountId);
       if (row?.state !== "ACTIVE") throw appError(409, "CONFLICT");
       if (ticket) await tickets.use(tx, ticket);
       await tx.account.update({ where: { id: accountId }, data });
       await tx.authTicket.deleteMany({ where: { accountId } });
-      return endSessions(tx, accountId);
+      return {
+        groups: await passAdminships(tx, accountId),
+        ended: await endSessions(tx, accountId),
+      };
     });
+    for (const id of groups) ctx.chatEvents?.everyone(id);
+    return ended;
+  };
 
   return {
     requirePassword,

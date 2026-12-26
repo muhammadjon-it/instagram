@@ -1,8 +1,9 @@
 import { createConversationService } from "../services/conversation.js";
 import { ok } from "../utils/respond.js";
 
-const service = ({ db, live }) =>
+const service = ({ db, live, now }) =>
   createConversationService(db, {
+    now,
     online: (id) => live?.isOnline(id) ?? false,
   });
 
@@ -27,6 +28,16 @@ export const getFiles = async (ctx) =>
 const tellMe = ({ params, actorId, chatEvents, afterCommit }) =>
   afterCommit(() => chatEvents.chat(params.id, actorId));
 
+// Маҳкам, Mute, бойгонӣ, мавзӯъ (R-103, R-116)
+export async function configureConversation(ctx) {
+  const chat = await service(ctx).configure(
+    ctx.params.id,
+    ctx.actorId,
+    ctx.body,
+  );
+  tellMe(ctx);
+  return ok(chat);
+}
 export async function acceptConversation(ctx) {
   const chat = await service(ctx).accept(ctx.params.id, ctx.actorId);
   tellMe(ctx);

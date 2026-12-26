@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { notFound } from "../utils/errors.js";
 import { bytesEntry, createZip, fileEntry } from "../utils/zip.js";
 import { isVisible, visibleAccount } from "./accountState.js";
@@ -59,6 +60,11 @@ async function readData(db, accountId) {
     saves,
     messages,
     note,
+    drafts,
+    taggedIn,
+    scheduled,
+    instants,
+    groups,
   ] = await Promise.all([
     db.favorite.findMany(listed),
     db.suggestionBlock.findMany(listed),
@@ -101,7 +107,11 @@ async function readData(db, accountId) {
     }),
     db.post.findMany({
       where: { ...own, kind: "POST" },
-      include: { media: files },
+      include: {
+        media: files,
+        topics: { select: { topic: true } },
+        people: { select: { account: { select: { username: true } } } },
+      },
       ...order,
     }),
     db.story.findMany({
@@ -144,13 +154,41 @@ async function readData(db, accountId) {
       ...order,
     }),
     db.message.findMany({
-      where: { senderId: accountId, unsentAt: null },
+      where: {
+        senderId: accountId,
+        unsentAt: null,
+        event: { equals: Prisma.DbNull },
+      },
       include: { media: files },
       ...order,
     }),
     db.note.findUnique({
       where: { accountId },
       select: { body: true, audience: true, createdAt: true },
+    }),
+    db.draft.findMany({
+      where: { accountId },
+      select: { kind: true, data: true, createdAt: true },
+      ...order,
+    }),
+    db.postPerson.findMany({
+      where: { accountId },
+      select: { postId: true },
+    }),
+    db.scheduledMessage.findMany({ where: { senderId: accountId }, ...order }),
+    db.instant.findMany({
+      where: { accountId },
+      include: { media: files },
+      ...order,
+    }),
+    db.conversationParticipant.findMany({
+      where: { accountId, leftSeq: null, conversation: { isGroup: true } },
+      select: {
+        joinedAt: true,
+        conversationId: true,
+        conversation: { select: { title: true, adminId: true } },
+      },
+      orderBy: { joinedAt: "asc" },
     }),
   ]);
   const person = (key) => (row) => ({
@@ -198,7 +236,14 @@ async function readData(db, accountId) {
     },
     followers: followers.map(person("follower")),
     following: following.map(person("following")),
-    posts: posts.map(item),
+    posts: posts.map((row) => ({
+      ...item(row),
+      place: row.place,
+      topics: row.topics.map(({ topic }) => topic),
+      tagged: row.people.map(({ account }) => account.username),
+    })),
+    drafts,
+    taggedIn: taggedIn.map(({ postId }) => postId),
     stories: stories.map((row) => ({
       ...item(row),
       audience: row.audience,
@@ -247,6 +292,24 @@ async function readData(db, accountId) {
       createdAt: row.createdAt,
       text: row.body,
       file: row.media && fileName(row.media),
+    })),
+    scheduledMessages: scheduled.map((row) => ({
+      conversationId: row.conversationId,
+      text: row.body,
+      sendAt: row.sendAt,
+      state: row.state,
+    })),
+    instants: instants.map((row) => ({
+      createdAt: row.createdAt,
+      caption: row.caption,
+      audience: row.audience,
+      file: fileName(row.media),
+    })),
+    groups: groups.map(({ conversationId, joinedAt, conversation }) => ({
+      conversationId,
+      title: conversation.title,
+      admin: conversation.adminId === accountId,
+      joinedAt,
     })),
   };
 }

@@ -6,6 +6,8 @@ import { useMe } from "@/features/auth/session";
 import { usePost, type Post } from "@/features/posts/api";
 import { Caption } from "@/features/posts/Caption";
 import { Carousel } from "@/features/posts/Carousel";
+import { PostMeta } from "@/features/posts/PostMeta";
+import { Verified } from "@/shared/ui/Verified";
 import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
 import { HeaderFollow } from "@/features/profile/FollowButton";
 import { LoadError } from "@/features/profile/LoadError";
@@ -148,6 +150,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
     return (
       <div className="flex min-h-60 w-[min(480px,calc(100vw-160px))] flex-col justify-center">
         <DialogTitle className="sr-only">{t.posts.by(username)}</DialogTitle>
+        <PostMeta post={post} />
         <PostNote post={post} />
       </div>
     );
@@ -167,13 +170,16 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
       <div ref={panel} className="flex w-(--panel) min-w-0 shrink-0 flex-col">
         <div className="flex h-15 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4">
           <AuthorAvatar author={post.author} />
-          <SafeLink
-            href={`/${username}`}
-            onNavigate={onClose}
-            className="min-w-0 flex-1 truncate text-sm font-semibold"
-          >
-            {username}
-          </SafeLink>
+          <span className="flex min-w-0 flex-1 items-center gap-1">
+            <SafeLink
+              href={`/${username}`}
+              onNavigate={onClose}
+              className="truncate text-sm font-semibold"
+            >
+              {username}
+            </SafeLink>
+            <Verified on={post.author.verified} />
+          </span>
           {post.authorId === me.id ? (
             <OwnPostMenu post={post} onDeleted={onClose} />
           ) : (
@@ -201,6 +207,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
                     username={username}
                     text={post.caption}
                     short={false}
+                    translate={post.translatable ? post.id : undefined}
                   />
                   {time}
                 </div>

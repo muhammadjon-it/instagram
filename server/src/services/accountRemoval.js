@@ -1,5 +1,7 @@
 import { lockAccount } from "./accountState.js";
 import { dropFollows } from "./followLog.js";
+import { leaveAllGroups } from "./group.js";
+import { removeOldInstants } from "./instant.js";
 import { deletePosts, keysOf, mediaKeys, postFiles } from "./postFiles.js";
 import { removeLostRemixes } from "./remixSweep.js";
 import { createThrottle } from "./throttle.js";
@@ -57,6 +59,9 @@ export function createAccountRemoval({
       });
       await tx.hiddenWord.deleteMany({ where: { ownerId: id } });
       await tx.note.deleteMany({ where: { accountId } });
+      await tx.scheduledMessage.deleteMany({ where: { senderId: id } });
+      await tx.instantRecipient.deleteMany({ where: { accountId } });
+      await leaveAllGroups(tx, id);
       await tx.like.deleteMany({ where: { accountId } });
       // Ҷавобҳои дигарон зери шарҳи ӯ низ мераванд, мисли ҳазфи худи шарҳ (006).
       await tx.commentLike.deleteMany({ where: { accountId } });
@@ -95,6 +100,8 @@ export function createAccountRemoval({
         "postView",
         "storyOpen",
         "postShare",
+        "draft",
+        "postPerson",
         "business",
         "postPreference",
         "hiddenPost",
@@ -140,6 +147,7 @@ export function createAccountRemoval({
 
   async function sweep() {
     await removeFiles(await removeLostRemixes(db, now()));
+    await removeFiles(await removeOldInstants(db, now()));
     const expired = { where: { expiresAt: { lte: now() } } };
     await db.authTicket.deleteMany(expired);
     await db.note.deleteMany(expired);

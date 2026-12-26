@@ -4,9 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   EllipsisVertical,
+  Phone,
   Play,
   Reply as ReplyIcon,
   Smile,
+  Video,
 } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState, type ReactNode } from "react";
@@ -30,7 +32,9 @@ import { Thumb } from "@/features/posts/Thumb";
 import { MessageCard } from "./Cards";
 import { MediaViewer } from "./MediaViewer";
 import { dropSent, retry, type Pending } from "./outbox";
-import { PersonAvatar, usePersonName } from "./people";
+import { PersonAvatar, useEventText, usePersonName } from "./people";
+import { SeenDialog } from "./SeenDialog";
+import { useTranslation } from "./translate";
 import { VoicePlayer } from "./VoicePlayer";
 
 const QUICK = ["❤️", "😂", "😮", "😢", "😡", "👍"];
@@ -79,16 +83,15 @@ function BodyText({
 function ReplyPreview({
   reply,
   own,
-  otherName,
   onJump,
 }: {
   reply: Reply;
   own: boolean;
-  otherName: string;
   onJump?: (seq: number) => void;
 }) {
   const t = useT();
   const me = useMe();
+  const nameOf = usePersonName();
   if (!reply.available)
     return (
       <p className="mb-1 rounded-[18px] border border-line px-3 py-2 text-sm text-muted">
@@ -109,7 +112,7 @@ function ReplyPreview({
           ? own
             ? t.direct.replyYou
             : t.direct.replyTo(t.direct.you)
-          : t.direct.replyTo(otherName)}
+          : t.direct.replyTo(nameOf(reply.sender))}
       </span>
       {reply.media ? (
         <Thumb media={reply.media} className="size-16 rounded-xl opacity-75" />
@@ -121,6 +124,23 @@ function ReplyPreview({
         </span>
       )}
     </button>
+  );
+}
+
+// Сатри хурди мобайн: гурӯҳ ё занг. Амал ва ҷавоб надорад.
+export function EventRow({ message }: { message: Message }) {
+  const text = useEventText();
+  const { event, sender } = message;
+  if (!event) return null;
+  const Icon = event.kind !== "call" ? null : event.video ? Video : Phone;
+  return (
+    <p
+      data-event={event.kind}
+      className="my-3 flex items-center justify-center gap-1.5 px-6 text-center text-xs text-muted"
+    >
+      {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
+      <span className="min-w-0 break-words">{text(event, sender)}</span>
+    </p>
   );
 }
 
@@ -147,8 +167,11 @@ export function MessageRow({
 }) {
   const t = useT();
   const me = useMe();
-  const otherName = usePersonName()(chat.other);
+  // Дар чати дунафара акс аз сарлавҳа меояд: касе, ки маро бастааст, онро пинҳон кардааст.
+  const author = chat.other ?? message.sender;
+  const authorName = usePersonName()(author);
   const own = message.senderId === me.id;
+  const translation = useTranslation(message);
   // Дар экрани ламсӣ hover нест: пахши паём амалҳоро нишон медиҳад.
   const [touched, setTouched] = useState(false);
   const [viewing, setViewing] = useState(false);
@@ -169,7 +192,7 @@ export function MessageRow({
       {!own && (
         <span className="w-7 shrink-0">
           {isLast && (
-            <PersonAvatar person={chat.other} className="size-7 text-xs" />
+            <PersonAvatar person={author} className="size-7 text-xs" />
           )}
         </span>
       )}
@@ -179,13 +202,13 @@ export function MessageRow({
           own ? "items-end" : "items-start",
         )}
       >
+        {chat.group && !own && isFirst && (
+          <p className="max-w-full truncate px-3 pb-0.5 text-xs text-muted">
+            {authorName}
+          </p>
+        )}
         {message.replyTo && (
-          <ReplyPreview
-            reply={message.replyTo}
-            own={own}
-            otherName={otherName}
-            onJump={onJump}
-          />
+          <ReplyPreview reply={message.replyTo} own={own} onJump={onJump} />
         )}
         <div
           className={cn(
@@ -201,7 +224,7 @@ export function MessageRow({
               lit && "ring-3 ring-primary/60",
             )}
           >
-            <span className="sr-only">{own ? t.direct.you : otherName}: </span>
+            <span className="sr-only">{own ? t.direct.you : authorName}: </span>
             {card && <MessageCard card={card} message={message} />}
             {media &&
               (message.content === "VOICE" ? (
@@ -253,10 +276,12 @@ export function MessageRow({
             message={message}
             own={own}
             shown={touched}
+            onTranslate={translation.start}
             onReply={onReply}
             onEdit={onEdit}
           />
         </div>
+        {translation.view}
         {(message.editedAt || state) && (
           <p
             className={cn(
@@ -312,6 +337,7 @@ function Actions({
   message,
   own,
   shown,
+  onTranslate,
   onReply,
   onEdit,
 }: {
@@ -319,6 +345,7 @@ function Actions({
   message: Message;
   own: boolean;
   shown: boolean;
+  onTranslate: (() => void) | null;
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
 }) {
@@ -326,7 +353,9 @@ function Actions({
   const me = useMe();
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
-  const [dialog, setDialog] = useState<"unsend" | "report" | null>(null);
+  const [dialog, setDialog] = useState<"unsend" | "report" | "seen" | null>(
+    null,
+  );
   const [now, setNow] = useState(0);
   const path = `/messages/${message.id}`;
   const react = useMessageAction((emoji: string | null) =>
@@ -452,6 +481,16 @@ function Actions({
             {message.body !== null && (
               <MenuItem onSelect={copy}>{t.direct.copy}</MenuItem>
             )}
+            {onTranslate && (
+              <MenuItem onSelect={onTranslate}>
+                {t.chatExtras.translate}
+              </MenuItem>
+            )}
+            {own && chat.group && !chat.group.left && (
+              <MenuItem onSelect={() => setDialog("seen")}>
+                {t.groups.whoSaw}
+              </MenuItem>
+            )}
             {own ? (
               <MenuItem
                 className="text-danger-ink"
@@ -474,6 +513,13 @@ function Actions({
         <ReportDialog
           kind="MESSAGE"
           targetId={message.id}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === "seen" && chat.group && (
+        <SeenDialog
+          group={chat.group}
+          message={message}
           onClose={() => setDialog(null)}
         />
       )}
@@ -507,7 +553,7 @@ export function PendingRow({ item }: { item: Pending }) {
           failed || "opacity-70",
         )}
       >
-        {replyTo && <ReplyPreview reply={replyTo} own otherName="" />}
+        {replyTo && <ReplyPreview reply={replyTo} own />}
         {file && (
           <span className="block overflow-hidden rounded-[18px]">
             <FileBox

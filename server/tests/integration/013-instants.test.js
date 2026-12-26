@@ -1,0 +1,175 @@
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { access } from "node:fs/promises";
+import { removeOldInstants } from "../../src/services/instant.js";
+import { startChats } from "../helpers/chats.js";
+import { makeImage } from "../helpers/env.js";
+
+const DAY = 24 * 60 * 60_000;
+let shift = 0;
+let w;
+before(async () => {
+  w = await startChats({ now: () => new Date(Date.now() + shift) });
+});
+after(() => w?.s.close());
+
+const key = () => ({ "idempotency-key": crypto.randomUUID() });
+async function circle() {
+  const [me, friend, close, fan] = await w.people(
+    "me",
+    "friend",
+    "close",
+    "fan",
+  );
+  for (const other of [friend, close]) {
+    await w.follow(me, other);
+    await w.follow(other, me);
+  }
+  await w.follow(fan, me);
+  await w.close(me, close);
+  return { me, friend, close, fan };
+}
+async function send(user, data = {}) {
+  const media = await w.media(user, { kind: "instant" });
+  const answer = await w.call(
+    user,
+    "POST",
+    "/instants",
+    { mediaId: media.id, audience: "FRIENDS", ...data },
+    key(),
+  );
+  return { ...answer, id: answer.body.id, mediaId: media.id };
+}
+const open = (user, id) =>
+  fetch(`${w.s.base}/api/instants/${id}/open`, {
+    method: "POST",
+    headers: { "x-test-user": user },
+  });
+const waiting = async (user) =>
+  (await w.ok(user, "GET", "/instants")).instants.map((row) => row.id);
+
+test("[013-AC15] only a picture of the kind instant, caption up to 100", async () => {
+  const { me } = await circle();
+  const file = await w.s.upload(
+    me,
+    "instant",
+    "image/jpeg",
+    await makeImage(300, 400),
+  );
+  assert.equal(file.status, 200);
+  const bad = await w.media(me, { kind: "post-image" });
+  assert.equal((await send(me, { mediaId: bad.id })).status, 400);
+  assert.equal((await send(me, { caption: "а".repeat(101) })).status, 400);
+  assert.equal((await send(me, { audience: "PUBLIC" })).status, 400);
+  assert.equal((await send(me, { caption: "а".repeat(100) })).status, 201);
+  const [lonely] = await w.people("lonely");
+  const none = await send(lonely);
+  assert.deepEqual([none.status, none.body.code], [409, "NO_RECIPIENTS"]);
+});
+
+test("[013-AC17] opened once, also when two windows open it together, and never by the direct link", async () => {
+  const { me, friend, fan } = await circle();
+  const { id, mediaId, body } = await send(me, { caption: "Салом 👋" });
+  assert.equal(body.sentTo, 2);
+  const list = await w.ok(friend, "GET", "/instants");
+  assert.deepEqual(Object.keys(list.instants[0]).sort(), [
+    "author",
+    "createdAt",
+    "id",
+  ]);
+  assert.equal(await w.status(friend, "GET", `/media/${mediaId}`), 403);
+  assert.equal((await open(fan, id)).status, 403);
+  const answers = await Promise.all([open(friend, id), open(friend, id)]);
+  assert.deepEqual(answers.map((res) => res.status).sort(), [200, 403]);
+  const shown = answers.find((res) => res.status === 200);
+  assert.match(shown.headers.get("cache-control"), /no-store/);
+  assert.equal(
+    decodeURIComponent(shown.headers.get("x-instant-caption")),
+    "Салом 👋",
+  );
+  assert.equal(await shown.text(), "jpg");
+  assert.deepEqual(await waiting(friend), []);
+  assert.equal((await open(friend, id)).status, 403);
+  assert.equal(await w.status(friend, "GET", `/media/${mediaId}`), 403);
+});
+
+test("[013-AC17] after 24 hours an unopened Instant is closed", async () => {
+  const { me, friend } = await circle();
+  const { id } = await send(me);
+  shift += DAY + 1000;
+  assert.deepEqual(await waiting(friend), []);
+  assert.equal((await open(friend, id)).status, 403);
+});
+
+test("[013-AC18] undo takes it back only from those who have not seen it", async () => {
+  const { me, friend, close } = await circle();
+  const { id } = await send(me);
+  assert.equal((await open(friend, id)).status, 200);
+  assert.equal(await w.status(friend, "POST", `/instants/${id}/undo`, {}), 403);
+  assert.equal((await w.ok(me, "POST", `/instants/${id}/undo`, {})).undone, 1);
+  assert.equal((await open(close, id)).status, 403);
+  const [own] = (await w.ok(me, "GET", "/instants/archive")).instants;
+  assert.deepEqual([own.id, own.sentTo, own.openedBy], [id, 1, 1]);
+});
+
+test("[013-AC19] the right is checked again on opening", async () => {
+  const { me, friend, close } = await circle();
+  const first = await send(me);
+  await w.block(me, friend);
+  assert.deepEqual(await waiting(friend), []);
+  assert.equal((await open(friend, first.id)).status, 403);
+  const second = await send(me, { audience: "CLOSE_FRIENDS" });
+  assert.equal(second.body.sentTo, 1);
+  await w.db.closeFriend.deleteMany({ where: { ownerId: me } });
+  assert.equal((await open(close, second.id)).status, 403);
+  assert.equal((await open(close, first.id)).status, 200);
+  const third = await send(me);
+  await w.db.follow.deleteMany({
+    where: { followerId: close, followingId: me },
+  });
+  assert.equal((await open(close, third.id)).status, 403);
+});
+
+test("[013-AC20] an answer is a normal Direct message, only after opening", async () => {
+  const { me, friend } = await circle();
+  const { id } = await send(me);
+  const reply = () =>
+    w.call(friend, "POST", `/instants/${id}/reply`, {
+      body: "🔥",
+      clientMessageId: "one",
+    });
+  assert.equal((await reply()).status, 403);
+  await (await open(friend, id)).arrayBuffer();
+  await reply();
+  assert.ok((await reply()).status < 300);
+  const chat = await w.open(me, friend);
+  assert.deepEqual(await w.texts(me, chat), ["🔥"]);
+});
+
+test("[013-AC21] the owner keeps it for a year and deletes it with the file", async () => {
+  const { me, friend } = await circle();
+  const first = await send(me, { caption: "якум" });
+  const second = await send(me);
+  assert.deepEqual(
+    (await w.ok(friend, "GET", "/instants/archive")).instants,
+    [],
+  );
+  assert.equal(
+    await w.status(me, "GET", `/instants/archive?cursor=${"x"}`),
+    400,
+  );
+  const { objectKey } = await w.db.media.findUniqueOrThrow({
+    where: { id: first.mediaId },
+  });
+  assert.equal(await w.status(friend, "DELETE", `/instants/${first.id}`), 403);
+  await w.ok(me, "DELETE", `/instants/${first.id}`);
+  assert.equal(await w.db.media.count({ where: { id: first.mediaId } }), 0);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await assert.rejects(access(`${w.s.root}/${objectKey}`));
+  shift += 366 * DAY;
+  assert.deepEqual((await w.ok(me, "GET", "/instants/archive")).instants, []);
+  const keys = await removeOldInstants(w.db, Date.now() + shift);
+  assert.ok(keys.length >= 1);
+  assert.equal(await w.db.instant.count({ where: { id: second.id } }), 0);
+});

@@ -1,5 +1,6 @@
 import { appError } from "../utils/errors.js";
 import { openAccount, remixOpen, viewablePosts } from "./access.js";
+import { viewableStories } from "./storyAccess.js";
 
 const shown = (viewerId) => ({
   AND: [{ state: "PUBLISHED" }, viewablePosts(viewerId)],
@@ -9,6 +10,7 @@ const shown = (viewerId) => ({
 // садои аслӣ — то даме ки худи Reel кушода аст; файли боркарда — агар он дар Reel-и кушода садо диҳад.
 export const usableAudio = (viewerId) => ({
   OR: [
+    { kind: "LIBRARY" },
     {
       ownerId: viewerId,
       OR: [{ sourcePostId: null }, { sourcePost: remixOpen(viewerId) }],
@@ -18,7 +20,10 @@ export const usableAudio = (viewerId) => ({
       kind: "UPLOAD",
       owner: openAccount(viewerId),
       media: { state: "PUBLISHED" },
-      posts: { some: shown(viewerId) },
+      OR: [
+        { posts: { some: shown(viewerId) } },
+        { stories: { some: viewableStories(viewerId) } },
+      ],
     },
   ],
 });
@@ -37,14 +42,15 @@ export const toAudio = (row) => ({
   id: row.id,
   kind: row.kind,
   title: row.title,
-  owner: {
+  // Оҳанги китобхона соҳиб ва Media надорад (ADR-0041).
+  owner: row.owner && {
     id: row.owner.id,
     username: row.owner.username,
     displayName: row.owner.profile?.displayName ?? null,
     avatarMediaId: row.owner.profile?.avatarMediaId ?? null,
   },
-  durationMs: row.media.durationMs,
-  url: `/api/media/${row.media.id}`,
+  durationMs: row.media?.durationMs ?? row.durationMs,
+  url: row.media ? `/api/media/${row.media.id}` : `/library/${row.file}`,
 });
 
 // Садои интихобшуда барои нашр. Дастнорас: 409, то корбар дигарашро интихоб кунад (R-133).

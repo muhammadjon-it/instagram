@@ -10,7 +10,10 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { DRAFTS, useDrafts } from "@/features/posts/create/drafts";
 import { ACCEPT } from "@/features/posts/create/files";
+import { MusicRow } from "@/features/posts/create/MusicPicker";
+import { useFail } from "@/features/interactions/api";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { api, sessionEnded } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
@@ -32,6 +35,7 @@ import {
   publishStory,
   removeElement,
   resetComposer,
+  saveElement,
   useComposer,
   type Placed,
 } from "./composerStore";
@@ -44,9 +48,14 @@ import {
   PostCardInStory,
   StoryFrame,
 } from "./StoryFrame";
+import { StickerPicker } from "./Stickers";
+import { deleteDraft, openStoryDraft, saveStoryDraft } from "./storyDraft";
 
 const MAX_MENTIONS = 10;
-export type Editing = { key: string | null; kind: ElementInput["kind"] };
+export type Editing = {
+  key: string | null;
+  kind: Exclude<ElementInput["kind"], "STICKER">;
+};
 
 // Дар AppShell меистад: гузариш ба саҳифаи дигар файл ва элементҳоро гум намекунад.
 export function Composer() {
@@ -55,6 +64,21 @@ export function Composer() {
   const { open, closing, phase, file, post, elements } = useComposer();
   const setClosing = (value: boolean) =>
     useComposer.setState({ closing: value });
+  const client = useQueryClient();
+  const fail = useFail();
+  const [saving, setSaving] = useState(false);
+  const saveDraft = async () => {
+    setSaving(true);
+    try {
+      await saveStoryDraft();
+      resetComposer();
+      showToast(t.extras.draftSaved);
+      client.invalidateQueries({ queryKey: DRAFTS });
+    } catch (error) {
+      fail(error as never);
+    }
+    setSaving(false);
+  };
   const unsaved = Boolean(file || elements.length) && phase !== "processing";
   useEffect(() => {
     if (!unsaved) return;
@@ -96,6 +120,13 @@ export function Composer() {
             pending={false}
             onClose={() => setClosing(false)}
             onConfirm={resetComposer}
+            extra={
+              Boolean(file) && {
+                label: t.extras.saveDraft,
+                pending: saving,
+                run: saveDraft,
+              }
+            }
           />
         )}
       </DialogContent>
@@ -146,6 +177,7 @@ function Choose() {
       >
         {words.choose}
       </Button>
+      <StoryDrafts />
     </div>
   );
 }
@@ -154,7 +186,7 @@ function Workspace() {
   const t = useT();
   const words = t.stories.create;
   const client = useQueryClient();
-  const { file, post, elements, phase, progress, error, audience } =
+  const { file, post, elements, phase, progress, error, audience, music } =
     useComposer();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [filling, setFilling] = useState(false);
@@ -166,6 +198,8 @@ function Workspace() {
   const has = (kind: ElementInput["kind"]) =>
     elements.filter(({ element }) => element.kind === kind).length;
   const percent = Math.floor(progress * 100);
+  const labelOf = (kind: ElementInput["kind"]) =>
+    kind === "STICKER" ? t.extras.sticker : words[kind];
   return (
     <div className="flex flex-col items-center gap-5 p-4 md:flex-row md:items-start md:p-6">
       <section
@@ -210,7 +244,10 @@ function Workspace() {
                 area={area}
                 disabled={busy}
                 onOpen={() =>
-                  setEditing({ key: item.key, kind: item.element.kind })
+                  setEditing({
+                    key: item.key,
+                    kind: item.element.kind as Editing["kind"],
+                  })
                 }
               />
             ))}
@@ -259,26 +296,44 @@ function Workspace() {
                       <li key={key} className="flex items-center gap-1">
                         <span className="min-w-0 flex-1 truncate text-sm">
                           <span className="font-semibold">
-                            {words[element.kind]}
+                            {labelOf(element.kind)}
                           </span>{" "}
                           {nameOf(element)}
                         </span>
-                        {element.kind !== "MENTION" && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`${words.edit}: ${words[element.kind]}`}
-                            onClick={() =>
-                              setEditing({ key, kind: element.kind })
+                        {element.kind === "STICKER" && (
+                          <input
+                            type="range"
+                            min={0.5}
+                            max={3}
+                            step={0.1}
+                            value={element.scale}
+                            aria-label={t.extras.stickerSize}
+                            className="h-11 w-24"
+                            onChange={(event) =>
+                              saveElement(key, {
+                                ...element,
+                                scale: Number(event.target.value),
+                              })
                             }
-                          >
-                            <Pencil className="size-5" aria-hidden="true" />
-                          </Button>
+                          />
                         )}
+                        {element.kind !== "MENTION" &&
+                          element.kind !== "STICKER" && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`${words.edit}: ${labelOf(element.kind)}`}
+                              onClick={() =>
+                                setEditing({ key, kind: element.kind })
+                              }
+                            >
+                              <Pencil className="size-5" aria-hidden="true" />
+                            </Button>
+                          )}
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`${words.removeElement}: ${words[element.kind]} ${nameOf(element)}`}
+                          aria-label={`${words.removeElement}: ${labelOf(element.kind)} ${nameOf(element)}`}
                           onClick={() => removeElement(key)}
                         >
                           <X className="size-5" aria-hidden="true" />
@@ -288,6 +343,22 @@ function Workspace() {
                   </ul>
                 </>
               )}
+              <StickerPicker
+                disabled={has("STICKER") >= 10}
+                onChoose={(sticker) =>
+                  saveElement(null, {
+                    kind: "STICKER",
+                    sticker,
+                    scale: 1,
+                    x: 0.5,
+                    y: 0.5,
+                  })
+                }
+              />
+              <MusicRow
+                music={music}
+                onChange={(music) => useComposer.setState({ music })}
+              />
             </fieldset>
 
             <fieldset disabled={busy} className="flex min-w-0 flex-col">
@@ -367,14 +438,51 @@ function Workspace() {
   );
 }
 
+function StoryDrafts() {
+  const t = useT();
+  const client = useQueryClient();
+  const fail = useFail();
+  const { data } = useDrafts("STORY");
+  if (!data?.length) return null;
+  return (
+    <ul aria-label={t.extras.drafts} className="flex flex-wrap gap-2">
+      {data.map((draft, index) => (
+        <li key={draft.id} className="flex items-center">
+          <Button
+            variant="secondary"
+            onClick={() => openStoryDraft(draft).catch(fail)}
+          >
+            {t.extras.openDraft(index + 1)}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.extras.removeDraft(index + 1)}
+            onClick={() =>
+              deleteDraft(draft.id).then(
+                () => client.invalidateQueries({ queryKey: DRAFTS }),
+                fail,
+              )
+            }
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const nameOf = (element: ElementInput) =>
-  element.kind === "MENTION"
-    ? `@${element.username}`
-    : element.kind === "LINK"
-      ? (element.text ?? element.url)
-      : element.kind === "SLIDER"
-        ? `${element.emoji} ${element.question ?? ""}`
-        : (element.question ?? "");
+  element.kind === "STICKER"
+    ? element.sticker
+    : element.kind === "MENTION"
+      ? `@${element.username}`
+      : element.kind === "LINK"
+        ? (element.text ?? element.url)
+        : element.kind === "SLIDER"
+          ? `${element.emoji} ${element.question ?? ""}`
+          : (element.question ?? "");
 
 const STEP = 0.05;
 // Элементро бо муш ё ангушт мекашанд, бо тирчаҳо мегузаронанд; Enter таҳрир, Delete хориҷ (008-AC11).
@@ -398,7 +506,8 @@ function Movable({
     y: number;
     moved: boolean;
   } | null>(null);
-  const edit = () => element.kind !== "MENTION" && onOpen();
+  const edit = () =>
+    element.kind !== "MENTION" && element.kind !== "STICKER" && onOpen();
   const move = (event: PointerEvent<HTMLElement>) => {
     const start = from.current;
     const box = area.current?.getBoundingClientRect();
@@ -436,7 +545,7 @@ function Movable({
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled}
-      aria-label={`${words[element.kind]} ${nameOf(element)}`}
+      aria-label={`${element.kind === "STICKER" ? t.extras.sticker : words[element.kind]} ${nameOf(element)}`}
       aria-describedby="story-move"
       data-element={element.kind}
       className={cn(

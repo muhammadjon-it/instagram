@@ -1,5 +1,6 @@
 import { viewablePosts } from "./access.js";
 import { notify, notifyCaption } from "./notify.js";
+import { notifyTags } from "./postDetails.js";
 import { withExtra } from "./postExtras.js";
 import { activeStories } from "./storyAccess.js";
 import { withTransaction } from "../db/transaction.js";
@@ -74,11 +75,13 @@ export async function publishReady(tx, mediaId) {
     "PUBLISHED",
     { publishedAt: new Date() },
   );
-  if (count)
-    await notifyCaption(
-      tx,
-      await tx.post.findFirstOrThrow({ where: usesMedia("post", mediaId) }),
-    );
+  if (count) {
+    const post = await tx.post.findFirstOrThrow({
+      where: usesMedia("post", mediaId),
+    });
+    await notifyCaption(tx, post);
+    await notifyTags(tx, post);
+  }
   const now = new Date();
   const stories = await createPublicationService(tx, "story").transition(
     { mediaId },
@@ -119,6 +122,7 @@ export const postInclude = {
     select: {
       id: true,
       username: true,
+      verifiedAt: true,
       profile: { select: { displayName: true, avatarMediaId: true } },
     },
   },
@@ -145,7 +149,9 @@ export const toPostDto = (row) => ({
     username: row.author.username,
     displayName: row.author.profile?.displayName ?? null,
     avatarMediaId: row.author.profile?.avatarMediaId ?? null,
+    verified: Boolean(row.author.verifiedAt),
   },
+  place: row.place,
   state: row.state,
   caption: row.caption,
   pinned: Boolean(row.pinnedAt),

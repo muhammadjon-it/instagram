@@ -29,6 +29,8 @@ export const mediaRules = {
     maxDurationMs: 60_000,
     types: ["audio/webm", "audio/ogg", "audio/mp4"],
   },
+  // Акси якдафъаина аз камера (R-136)
+  instant: { maxBytes: 20_000_000, types: IMAGE },
   sticker: { maxBytes: 5_000_000, types: ["image/png", "image/webp"] },
 };
 

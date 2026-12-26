@@ -1,6 +1,6 @@
 # Direct
 
-Манбаъ: 009, ADR-0037. Рафтори ҷории система. Код: `client/src/features/direct/`, `server/src/services/{conversation,message,chatRows,presence,card}.js`, `server/src/live.js`.
+Манбаъ: 009, 013, 014, ADR-0037. Рафтори ҷории система. Код: `client/src/features/direct/`, `server/src/services/{conversation,message,chatRows,presence,card}.js`, `server/src/live.js`.
 
 ## Чат ва папка
 
@@ -9,8 +9,37 @@
 - Дархосте, ки калимаи Hidden Words дорад (`Message.flagged`), дар папкаи `hidden` аст: `/direct/requests/hidden`, пайвандаш дар Requests бо шумора (`specs/explore.md`).
 - Дархост: Accept, Delete, Block. То Accept хондан Seen намефиристад, ҷавоб ва овоз баста аст.
 - Block, ҳисоби хомӯш ё ҳазфшуда: паёми нав намеравад, сабаб гуфта намешавад, таърих мемонад.
-- «Нест кардани чат» таърихро танҳо барои худи корбар пок мекунад (`clearedSeq`). Он дар «•••»-и сатри рӯйхат ва дар Chat Info аст, баъди тасдиқ. Паёми нав чатро бе таърихи пешина бармегардонад.
+- «Нест кардани чат» таърихро танҳо барои худи корбар пок мекунад (`clearedSeq`). Он дар «•••»-и сатри рӯйхат (`ChatOptions.tsx`, бо Pin, Mute, Archive) ва дар Chat Info аст, баъди тасдиқ. Паёми нав чатро бе таърихи пешина бармегардонад.
 - Рақами Messages дар меню — шумораи чатҳои нохондаи Chats (`unread.messages` дар `GET /api/auth/me`).
+
+## Тартиби чатҳо (013)
+
+- Маҳкам (то 3, `CHAT_PIN_LIMIT`), Mute, бойгонӣ ва мавзӯъ сутунҳои `ConversationParticipant`-анд: танҳо барои худи корбар, дар ҳамаи дастгоҳҳояш.
+- Mute танҳо огоҳиномаро қатъ мекунад ва баъди муҳлат худаш мегузарад.
+- Бойгонӣ: `/direct/archived`. Паёми нав чатро аз он намебарорад ва ба рақами меню намедарояд.
+- Мавзӯъ: равшан, торик ё мисли барнома.
+
+## Паёми ба вақт мондашуда (013)
+
+- Матн аз 1 дақиқа то 29 рӯзи оянда. То ирсол дар ҷадвали `ScheduledMessage` аст ва танҳо фиристанда онро мебинад.
+- Сервер ҳар 5 сония паёмҳои расидаро мефиристад (`scheduled.js`). Ирсол ва нест кардани сатр дар як транзаксия: такрор намешавад. Паёми замони хомӯшии сервер баъди сар шудан меравад.
+- Вақт дар база UTC аст, экран онро бо минтақаи Settings нишон медиҳад.
+- Block, ҳисоби дастнорас ё баромадан аз гурӯҳ: `FAILED`, бе сабаб.
+
+## Тарҷумаи паём (013)
+
+- Аз менюи паём, ба забони интерфейс. Бори аввал розигӣ пурсида мешавад. Ба MyMemory танҳо матни худи паём меравад, дар сервер намемонад.
+
+## Гурӯҳ (014)
+
+- 3–10 нафар, созанда admin аст. Танҳо admin илова ва хориҷ мекунад, ном ва аксро ҳар иштирокчӣ иваз мекунад.
+- Admin баромад ё ҳисобаш хомӯш шуд: қадимтарин иштирокчии фаъол admin мешавад.
+- Касе, ки рафт, таърихро то `leftSeq` мебинад, баъдинаро ва файлҳои навро не.
+- Иловашуда илова кунандаро Follow накунад: гурӯҳ барояш дар Requests аст.
+- Block гурӯҳи мавҷударо намешиканад, вале касеро, ки бо илова кунанда Block дорад, илова кардан мумкин нест.
+- Дохил, хориҷ, баромадан, ном ва акс сатри хурди чатанд (`Message.event`), онҳоро таҳрир ё Unsend кардан мумкин нест.
+- «Кӣ дидааст» аз `seenSeq`-и ҳар иштирокчӣ. Active Status дар гурӯҳ нест.
+- Share ба гурӯҳ низ меравад. Ҳуқуқи корт барои ҳар бинанда ҷудо санҷида мешавад.
 
 ## Паём
 
@@ -28,7 +57,7 @@
 ## Канали зинда
 
 - Паём бо HTTP меравад, Socket.IO танҳо хабар медиҳад. Ҳар ҳисоб хонаи `account:<id>` дорад.
-- Аз сервер: `message`, `message:changed`, `conversation`, `seen`, `delivered`, `typing`, `presence`. Аз браузер: `typing`, `watch` (чати кушода).
+- Аз сервер: `message`, `message:changed`, `conversation`, `seen`, `delivered`, `typing`, `presence`, `scheduled`, `instants`. Аз браузер: `typing`, `watch` (чати кушода).
 - «Менависад…» баъди 5 сония хомӯшӣ меравад. Online баъди 1 дақиқаи баромадан ба вақти охирин мегузарад.
 - Active Status танҳо вақте намоён аст, ки ҳарду онро фаъол доранд ва ҳамсуҳбат корбарро Follow мекунад ё чат қабул шудааст. Restrict онро, Seen ва Typing-ро пинҳон мекунад.
 
@@ -42,6 +71,10 @@
 | `POST /api/conversations/:id/{accept,seen}` | қабул, хонда шуд |
 | `POST /api/messages`, `PATCH`, `DELETE /api/messages/:id` | фиристодан, таҳрир, Unsend |
 | `PUT`, `DELETE /api/messages/:id/reaction` | emoji |
+| `PATCH /api/conversations/:id` | `pinned`, `mute`, `archived`, `theme` |
+| `GET`, `POST /api/conversations/:id/scheduled`; `PATCH`, `DELETE /api/scheduled/:id`, `POST …/send` | паёми ба вақт мондашуда |
+| `POST /api/messages/:id/translation` | тарҷума |
+| `POST /api/groups`, `PATCH /api/groups/:id`, `POST …/members`, `DELETE …/members/:accountId`, `POST …/leave` | гурӯҳ (`GROUP_FULL`) |
 
 Ҳар дархост ва ҳар ҳодиса иштирокчиро месанҷад. Барои шахси сеюм ҷавоб 404 аст, мисли чати вуҷуднадошта.
 
@@ -51,6 +84,4 @@
 - `/direct`, `/direct/requests`, `/direct/t/<id>`. `?m=<seq>` ба паёми ёфтшуда мебарад.
 - Chat Info: профил, аксу видео, Restrict, Report, Block, нест кардани чат. Report нусхаи паёмро дар `Report.snapshot` нигоҳ медорад.
 
-## Ҳанӯз нест
-
-Mute, Pin, мавзӯъ ва Notes (013), гурӯҳ ва занг (014).
+Занг: `specs/calls.md`. Note: `specs/notes.md`. Instants: `specs/instants.md`.

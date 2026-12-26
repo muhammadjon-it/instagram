@@ -9,11 +9,9 @@ export const MAX_NOTE = 60;
 const LIMIT = 100;
 const AUDIENCES = ["FRIENDS", "CLOSE_FRIENDS"];
 
-// Ягона қоидаи «кӣ Note-ро мебинад» (R-115). FRIENDS: ҳар ду ба ҳамдигар обунаанд.
-// 24 соат ҳангоми хондан санҷида мешавад, пас сервери хомӯш онро дароз намекунад.
-export const visibleNotes = (viewerId) => ({
-  expiresAt: { gt: new Date() },
-  accountId: { not: viewerId },
+// Ягона қоидаи «Дӯстон» ва Close Friends барои Note ва Instant (R-115, R-136).
+// FRIENDS: ҳар ду ба ҳамдигар обунаанд.
+export const audienceRule = (viewerId) => ({
   account: notBlocked(viewerId),
   OR: [
     {
@@ -28,6 +26,12 @@ export const visibleNotes = (viewerId) => ({
       account: { closeFriends: { some: { friendId: viewerId } } },
     },
   ],
+});
+// 24 соат ҳангоми хондан санҷида мешавад, пас сервери хомӯш онро дароз намекунад.
+export const visibleNotes = (viewerId) => ({
+  expiresAt: { gt: new Date() },
+  accountId: { not: viewerId },
+  ...audienceRule(viewerId),
 });
 
 const toNote = ({ id, body, audience, createdAt, expiresAt }) => ({
