@@ -71,7 +71,7 @@ const ago: Record<
   { now: string; units: [minute: string, hour: string, day: string] }
 > = {
   tg: { now: "ҳозир", units: [" дақиқа", " соат", " рӯз"] },
-  ru: { now: "только что", units: [" мин", " ч", " дн"] },
+  ru: { now: "только что", units: [" мин.", " ч.", " дн."] },
   en: { now: "now", units: ["m", "h", "d"] },
 };
 

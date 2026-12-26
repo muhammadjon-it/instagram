@@ -1,7 +1,9 @@
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { isVisible, visibleAccount } from "./accountState.js";
+import { readNote } from "./note.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { toRestriction } from "./restriction.js";
+import { hasReposts } from "./repost.js";
 import { readRings } from "./storyAccess.js";
 
 const LANGUAGES = new Set(["tg", "ru", "en"]);
@@ -100,6 +102,7 @@ export function createProfileService(db) {
       return {
         ...profile,
         ring: null,
+        note: null,
         bio: null,
         links: [],
         canView: false,
@@ -112,38 +115,52 @@ export function createProfileService(db) {
       acceptedFollower: followStatus === "ACCEPTED",
     });
     const published = { authorId: row.id, state: "PUBLISHED" };
-    const [rings, posts, reels, followers, following, requests] =
-      await Promise.all([
-        readRings(db, viewerId, [row.id]),
-        db.post.count({ where: published }),
-        db.reel.count({ where: published }),
-        db.follow.count({
-          where: {
-            followingId: row.id,
-            status: "ACCEPTED",
-            follower: visibleAccount,
-          },
-        }),
-        db.follow.count({
-          where: {
-            followerId: row.id,
-            status: "ACCEPTED",
-            following: visibleAccount,
-          },
-        }),
-        isOwner
-          ? db.follow.count({
-              where: {
-                followingId: row.id,
-                status: "PENDING",
-                follower: visibleAccount,
-              },
-            })
-          : 0,
-      ]);
+    const [
+      rings,
+      note,
+      reposted,
+      posts,
+      reels,
+      followers,
+      following,
+      requests,
+    ] = await Promise.all([
+      readRings(db, viewerId, [row.id]),
+      readNote(db, row.id, viewerId),
+      canView && hasReposts(db, row.id, viewerId),
+      db.post.count({ where: published }),
+      db.reel.count({ where: published }),
+      db.follow.count({
+        where: {
+          followingId: row.id,
+          status: "ACCEPTED",
+          follower: visibleAccount,
+        },
+      }),
+      db.follow.count({
+        where: {
+          followerId: row.id,
+          status: "ACCEPTED",
+          following: visibleAccount,
+        },
+      }),
+      isOwner
+        ? db.follow.count({
+            where: {
+              followingId: row.id,
+              status: "PENDING",
+              follower: visibleAccount,
+            },
+          })
+        : 0,
+    ]);
     return {
       ...profile,
       ring: rings(row.id),
+      note,
+      // Дар телефон бахши холӣ намебарояд (R-122). Қайди одамон дар пост ҳанӯз дар база нест.
+      hasReposts: reposted,
+      hasTagged: false,
       bio: row.profile?.bio ?? null,
       // Дар профили пӯшида танҳо акс, ном, тавсиф ва шумораҳо намоёнанд (R-016).
       links: canView ? (row.profile?.links ?? []) : [],

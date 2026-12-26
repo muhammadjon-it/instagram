@@ -32,6 +32,8 @@ const toItem = (kind, row, viewerId) => ({
   createdAt: row.createdAt,
   pinned: Boolean(row.pinnedAt),
   media: [row.media].flat().map(toMedia),
+  // Шумораи тамошоро танҳо соҳиб мегирад.
+  ...(row.authorId === viewerId && { viewCount: row.viewCount }),
   ...(kind === "posts"
     ? {
         caption: row.caption,

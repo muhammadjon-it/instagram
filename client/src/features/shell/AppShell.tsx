@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
+import { SuggestedPanel } from "@/features/explore/Suggestions";
 import { useUnreadUpdates } from "@/features/notifications/useNotifications";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
@@ -36,6 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isWide =
     "username" in params ||
     /^\/(settings|accounts|archive\/stories)(\/|$)/.test(pathname);
+  const isHome = pathname === "/";
   const setNotifications = usePanel((state) => state.setNotifications);
   useUnreadUpdates();
   useEffect(() => setNotifications(false), [pathname, setNotifications]);
@@ -43,16 +45,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <SideMenu />
       <TopBar />
-      <div className="mx-auto flex justify-center gap-16 max-md:pt-13 max-md:pb-12.5 md:pl-18">
+      {/* Home: лента ва панел дар миёнаи тамоми равзана, мисли Instagram (design/instagram-spec.md). */}
+      <div
+        className={cn(
+          "mx-auto flex justify-center gap-20 max-md:pt-13 max-md:pb-12.5 md:pl-18",
+          isHome && "desktop:pl-0",
+        )}
+      >
         <main
           className={cn(
             "w-full min-w-0",
             isWide ? "max-w-[1064px]" : "max-w-[680px]",
+            isHome && "desktop:max-w-[630px]",
           )}
         >
           {children}
         </main>
-        {pathname === "/" && <RightPanel />}
+        {isHome && <RightPanel />}
       </div>
       <BottomMenu />
       <NotificationsPanel />
@@ -213,6 +222,7 @@ function RightPanel() {
           <span className="block truncate text-muted">{me.displayName}</span>
         </span>
       </SafeLink>
+      <SuggestedPanel />
     </aside>
   );
 }

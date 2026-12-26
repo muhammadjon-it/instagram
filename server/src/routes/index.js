@@ -14,6 +14,7 @@ import { highlightRoutes } from "./highlight.routes.js";
 import { likeRoutes } from "./like.routes.js";
 import { mediaRoutes } from "./media.routes.js";
 import { messageRoutes } from "./message.routes.js";
+import { noteRoutes } from "./note.routes.js";
 import { notificationRoutes } from "./notification.routes.js";
 import { postRoutes } from "./post.routes.js";
 import { profileRoutes } from "./profile.routes.js";
@@ -26,6 +27,7 @@ import { securityRoutes } from "./security.routes.js";
 import { settingsRoutes } from "./settings.routes.js";
 import { storyRoutes } from "./story.routes.js";
 import { uploadRoutes } from "./upload.routes.js";
+import { viewRoutes } from "./view.routes.js";
 
 // Ҳамаи route-ҳо. Ҳар қисми нав файли худро дорад ва ин ҷо як сатр илова мекунад.
 export const apiRoutes = Router();
@@ -54,6 +56,8 @@ apiRoutes.use("/reposts", repostRoutes);
 apiRoutes.use("/reports", reportRoutes);
 apiRoutes.use("/hidden-posts", hiddenPostRoutes);
 apiRoutes.use("/notifications", notificationRoutes);
+apiRoutes.use("/notes", noteRoutes);
+apiRoutes.use("/views", viewRoutes);
 apiRoutes.use("/search", searchRoutes);
 apiRoutes.use("/media", mediaRoutes);
 apiRoutes.use("/conversations", conversationRoutes);

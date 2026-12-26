@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { SESSION_KEY, type Session } from "@/features/auth/session";
+import type { FollowStatus } from "@/features/profile/useProfile";
 import type { Ring } from "@/features/stories/api";
 import { api, toError, type ApiError } from "@/shared/api/client";
 
@@ -45,6 +46,9 @@ export type Post = {
   canRepost: boolean;
   pinned: boolean;
   viewer: { liked: boolean; saved: boolean; reposted: boolean };
+  // Танҳо дар лента: пости тавсияшуда ва ҳолати обуна ба муаллифаш (012).
+  suggested?: boolean;
+  followStatus?: FollowStatus;
 };
 type FeedPage = {
   posts: Post[];
@@ -69,6 +73,14 @@ export const useFeed = () =>
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   });
+
+// Обунаи нав постҳои муаллифро аз тавсияҳо ба обунаҳо мегузаронад: такрораш гирифта мешавад.
+export const feedPosts = (data?: InfiniteData<FeedPage>) =>
+  data && [
+    ...new Map(
+      data.pages.flatMap((page) => page.posts).map((post) => [post.id, post]),
+    ).values(),
+  ];
 
 // Саҳифаи аввалро меорад ва танҳо баъди муваффақият ба ҷойи лентаи кӯҳна мегузорад.
 export async function reloadFeed(client: QueryClient) {

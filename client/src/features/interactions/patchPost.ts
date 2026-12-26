@@ -1,6 +1,6 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { Post } from "@/features/posts/api";
-import type { ContentItem } from "@/features/profile/useProfile";
+import type { ContentItem, FollowStatus } from "@/features/profile/useProfile";
 
 type Pages<Page> = InfiniteData<Page, string | null>;
 type Change = (post: Post) => Post;
@@ -48,6 +48,33 @@ export function patchLike(
             : item,
         ),
       })),
+  );
+}
+
+// Обуна ба ҳисоби тавсияшуда: пост ва сатри панел дар ҷояшон мемонанд, танҳо тугма иваз мешавад (012-AC6, 012-AC9).
+export function patchFollow(
+  client: QueryClient,
+  id: string,
+  followStatus: FollowStatus,
+) {
+  client.setQueryData<Pages<{ posts: Post[] }>>(["feed"], (data) =>
+    mapPages(data, (page) => ({
+      ...page,
+      posts: page.posts.map((post) =>
+        post.suggested && post.authorId === id
+          ? { ...post, followStatus }
+          : post,
+      ),
+    })),
+  );
+  client.setQueryData<{ accounts: { id: string }[] }>(
+    ["suggestions"],
+    (data) =>
+      data && {
+        accounts: data.accounts.map((row) =>
+          row.id === id ? { ...row, followStatus } : row,
+        ),
+      },
   );
 }
 

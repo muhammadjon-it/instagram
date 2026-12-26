@@ -8,7 +8,7 @@ import { useLikePost } from "./api";
 const TAP = 300;
 const SHOWN = 800;
 
-// Ду пахши зуд ба акс: дил ва лайк. Лайки мавҷуда бекор намешавад. Видео пахшҳои худро дорад.
+// Ду пахши зуд ба акс: дил ва лайк. Лайки мавҷуда бекор намешавад. Дар видео пахши якум онро бозмедорад ва дуюм давом медиҳад.
 export function DoubleTapLike({
   post,
   children,
@@ -26,9 +26,13 @@ export function DoubleTapLike({
   }, [heart]);
   return (
     <div
-      className="relative"
+      className="relative h-full"
       onClick={({ target, timeStamp }) => {
-        if (!(target instanceof HTMLImageElement)) return;
+        if (
+          !(target instanceof HTMLImageElement) &&
+          !(target instanceof HTMLVideoElement)
+        )
+          return;
         const second = timeStamp - last.current < TAP;
         last.current = second ? 0 : timeStamp;
         if (!second) return;

@@ -55,6 +55,12 @@ enum StoryAudience {
   CLOSE_FRIENDS
 }
 
+// FRIENDS: ду нафаре, ки ба ҳамдигар обунаанд
+enum NoteAudience {
+  FRIENDS
+  CLOSE_FRIENDS
+}
+
 enum StoryElementKind {
   POLL
   QUESTION
@@ -131,6 +137,7 @@ model Account {
   closeFriends       CloseFriend[]             @relation("closeFriendOwner")
   closeFriendOf      CloseFriend[]             @relation("closeFriendMember")
   highlights         Highlight[]
+  note               Note?
 
   @@index([state, deleteAt])
 }
@@ -234,6 +241,8 @@ model Post {
   // Интихоби муаллиф: шумораи лайкҳо аз дигарон пинҳон, шарҳҳо хомӯш
   likesHidden Boolean          @default(false)
   commentsOff Boolean          @default(false)
+  // Тамошои дигарон. Танҳо соҳиб онро мегирад (services/views.js)
+  viewCount   Int              @default(0)
   // Аз бойгонӣ баргашт: ҷойи пешинаро мегирад ва дар лента «нав» нест
   restoredAt  DateTime?
   author      Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -510,6 +519,19 @@ model CloseFriend {
   @@index([friendId])
 }
 
+// Як ҳисоб як Note дорад (R-115). Кӣ онро мебинад: services/note.js
+model Note {
+  id        String       @id @default(cuid())
+  accountId String       @unique
+  body      String
+  audience  NoteAudience @default(FRIENDS)
+  createdAt DateTime     @default(now())
+  expiresAt DateTime
+  account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
 // coverStoryId холӣ: аввалин Story-и дастрас
 model Highlight {
   id           String          @id @default(cuid())
@@ -542,6 +564,7 @@ model Reel {
   state     PublicationState @default(PROCESSING)
   createdAt DateTime         @default(now())
   pinnedAt  DateTime?
+  viewCount Int              @default(0)
   media     Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
 

@@ -45,6 +45,7 @@ export function createAccountRemoval({
       await tx.closeFriend.deleteMany({
         where: { OR: [{ ownerId: id }, { friendId: id }] },
       });
+      await tx.note.deleteMany({ where: { accountId } });
       await tx.like.deleteMany({ where: { accountId } });
       await tx.media.deleteMany({
         where: { id: { in: media.map((m) => m.id) } },
@@ -101,7 +102,9 @@ export function createAccountRemoval({
   }
 
   async function sweep() {
-    await db.authTicket.deleteMany({ where: { expiresAt: { lte: now() } } });
+    const expired = { where: { expiresAt: { lte: now() } } };
+    await db.authTicket.deleteMany(expired);
+    await db.note.deleteMany(expired);
     const rows = await db.account.findMany({
       where: { state: "DELETING", deleteAt: { lte: now() } },
       select: { id: true },

@@ -40,7 +40,9 @@ const feed = async (cursor = "") => {
   assert.equal(status, 200, JSON.stringify(body));
   return body;
 };
-const ids = async () => (await feed()).posts.map((p) => p.id);
+// Тавсияҳо дар 012-feed.test.js санҷида мешаванд, ин ҷо танҳо постҳои обунаҳо.
+const ids = async () =>
+  (await feed()).posts.filter((p) => !p.suggested).map((p) => p.id);
 const hasNew = async (after) =>
   (await s.call(me.id, "GET", `/api/feed/new?after=${after ?? ""}`)).body
     .hasNew;

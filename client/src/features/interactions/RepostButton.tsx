@@ -28,6 +28,7 @@ export function RepostButton({ post }: { post: Post }) {
       <Button
         variant="ghost"
         size="icon"
+        data-action
         aria-label={t.interactions.repost}
         aria-pressed={reposted}
         disabled={cancel.isPending}
@@ -39,7 +40,7 @@ export function RepostButton({ post }: { post: Post }) {
         />
       </Button>
       {post.repostCount > 0 && (
-        <span data-reposts className="-ml-1 font-semibold">
+        <span data-reposts className="-ml-0.5 pr-[7px] font-semibold">
           {formatCount(post.repostCount, locale)}
         </span>
       )}

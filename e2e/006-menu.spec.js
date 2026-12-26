@@ -224,7 +224,7 @@ test("[006-AC36] [006-AC39] own menu: items, hide and show the like count", asyn
   await signIn(page, fan.username);
   await page.goto(`/p/${postId}`);
   await expect(button(page, "Like")).toBeVisible();
-  await expect(page.getByText("1 like")).toHaveCount(0);
+  await expect(button(page, "1 like")).toHaveCount(0);
   await signIn(page, author.username);
   await page.goto(`/p/${postId}`);
   await choose(page, "Show like count");

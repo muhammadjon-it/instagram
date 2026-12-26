@@ -20,6 +20,7 @@ export function SaveButton({ post }: { post: Post }) {
         <Button
           variant="ghost"
           size="icon"
+          data-action
           aria-label={t.interactions.collections}
           onClick={() => setOpen(true)}
         >
@@ -29,6 +30,7 @@ export function SaveButton({ post }: { post: Post }) {
       <Button
         variant="ghost"
         size="icon"
+        data-action
         aria-label={t.interactions.save}
         aria-pressed={saved}
         onClick={save}

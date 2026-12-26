@@ -1,8 +1,20 @@
 "use client";
 
-import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  LoaderCircle,
+  Plus,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useMe } from "@/features/auth/session";
 import { useFail } from "@/features/interactions/api";
 import { LoadError } from "@/features/profile/LoadError";
@@ -24,7 +36,11 @@ import { RingAvatar, useRingLabel } from "./StoryRing";
 import { openViewer } from "./viewerStore";
 
 const item =
-  "flex w-20 flex-col items-center gap-1 rounded-xl py-1 text-xs outline-offset-0";
+  "flex w-full flex-col items-center gap-1 rounded-xl py-1 text-xs -outline-offset-2";
+const cell = "w-21.75 shrink-0 snap-start";
+// Доира 87px ва фосила 17px. Бари қатор ҳамеша шумораи пурраи доираҳост (то 6, 607px): дар канор нимбурида намемонад.
+const row = "mx-auto w-[min(607px,round(down,100%-3px,104px)-17px)] pt-2 pb-4";
+const list = "flex gap-4.25";
 
 // Навор дар болои лента: аввал «Story-и шумо», баъд обунаҳо (008-AC19).
 export function StoryBar() {
@@ -43,9 +59,9 @@ export function StoryBar() {
   const accounts = barAccounts(data);
   const ids = accounts.map(({ id }) => id);
   return (
-    <section aria-label={t.stories.bar} className="border-b border-line">
-      <ul className="flex overflow-x-auto px-2 py-3 md:px-0">
-        <li className="relative shrink-0">
+    <section aria-label={t.stories.bar} className={row}>
+      <Scroller>
+        <li className={`relative ${cell}`}>
           <button
             type="button"
             className={item}
@@ -77,7 +93,7 @@ export function StoryBar() {
           )}
         </li>
         {accounts.map((account, index) => (
-          <li key={account.id} className="shrink-0">
+          <li key={account.id} className={cell}>
             <button
               type="button"
               className={item}
@@ -89,39 +105,100 @@ export function StoryBar() {
                 mediaId={account.avatarMediaId}
                 ring={account.ring}
               />
-              <span className="w-full truncate text-center">
+              <span
+                className={`w-full truncate text-center ${account.ring?.startsWith("SEEN") ? "text-muted" : ""}`}
+              >
                 {account.username}
               </span>
             </button>
           </li>
         ))}
         {query.hasNextPage && (
-          <li className="w-16 shrink-0">
+          <li className={cell}>
             <LoadMore query={query} />
           </li>
         )}
-      </ul>
+      </Scroller>
     </section>
   );
 }
-const plus =
-  "absolute top-13 right-1.5 flex size-6 items-center justify-center rounded-full border-2 border-bg bg-primary text-white";
 
-// Ҷойи якхела бо ҳалқа ва бе он: 68px.
+// Тирчаҳо: чап дар аввал ва рост дар охир нестанд. Дар телефон ангушт кифоя аст.
+function Scroller({ children }: { children: ReactNode }) {
+  const t = useT();
+  const ref = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+  const measure = useCallback(() => {
+    const { scrollLeft, clientWidth, scrollWidth } = ref.current!;
+    const start = scrollLeft < 2;
+    const end = scrollLeft + clientWidth > scrollWidth - 2;
+    setEdge((old) =>
+      old.start === start && old.end === end ? old : { start, end },
+    );
+  }, []);
+  useEffect(() => {
+    const observer = new ResizeObserver(measure);
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, [measure]);
+  // Рӯйхат дароз шуд: саҳифаи навбатӣ омад.
+  useEffect(measure, [children, measure]);
+  const go = (side: number) =>
+    ref.current!.scrollBy({ left: side * (ref.current!.clientWidth + 17) });
+  const arrow =
+    "absolute top-11.75 z-10 flex size-6 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#0c1014] shadow-md hover:bg-white/85 [@media(hover:none)]:hidden";
+  return (
+    <div className="relative">
+      <ul
+        ref={ref}
+        onScroll={measure}
+        className={`${list} snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] motion-safe:scroll-smooth`}
+      >
+        {children}
+      </ul>
+      {!edge.start && (
+        <button
+          type="button"
+          data-stories-arrow="previous"
+          aria-label={t.stories.back}
+          onClick={() => go(-1)}
+          className={`${arrow} -left-3`}
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </button>
+      )}
+      {!edge.end && (
+        <button
+          type="button"
+          data-stories-arrow="next"
+          aria-label={t.stories.forward}
+          onClick={() => go(1)}
+          className={`${arrow} -right-3`}
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+const plus =
+  "absolute top-16.75 right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-bg bg-primary text-white";
+
+// Ҷойи якхела бо ҳалқа ва бе он: 87px.
 const Photo = (props: Omit<Parameters<typeof RingAvatar>[0], "className">) => (
-  <span className="flex size-17 items-center justify-center">
-    <RingAvatar {...props} className="size-15 text-2xl" />
+  <span className="flex size-21.75 items-center justify-center">
+    <RingAvatar {...props} className="size-18.75 text-2xl" width="p-[3px]" />
   </span>
 );
 
-const BarSkeleton = () => (
-  <div
-    data-skeleton
-    className="flex gap-3 overflow-hidden border-b border-line px-3 py-4"
-  >
+export const BarSkeleton = () => (
+  <div data-skeleton className={`${row} ${list} overflow-hidden`}>
     {[1, 2, 3, 4, 5, 6].map((key) => (
-      <div key={key} className="flex w-17 shrink-0 flex-col items-center gap-2">
-        <Skeleton className="size-17 rounded-full" />
+      <div
+        key={key}
+        className="flex w-21.75 shrink-0 flex-col items-center gap-2 py-1"
+      >
+        <Skeleton className="size-21.75 rounded-full" />
         <Skeleton className="h-3 w-14" />
       </div>
     ))}

@@ -14,7 +14,7 @@ import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { showToast } from "@/shared/ui/toast";
-import { reloadFeed, useFeed, useHasNew } from "./api";
+import { feedPosts, reloadFeed, useFeed, useHasNew } from "./api";
 import { restoreAnchor, saveAnchor, useFeedStore } from "./feedStore";
 import { PendingPosts } from "./PendingPosts";
 import { PostCard } from "./PostCard";
@@ -25,7 +25,7 @@ export function Feed() {
   const client = useQueryClient();
   const query = useFeed();
   const { data, error, isFetching, refetch, hasNextPage } = query;
-  const posts = data?.pages.flatMap((page) => page.posts);
+  const posts = feedPosts(data);
   const hasNew = useHasNew(data?.pages[0].topCursor);
   const asked = useFeedStore((state) => state.asked);
   const seen = useRef(asked);
@@ -36,6 +36,7 @@ export function Feed() {
     if (!data) return void refetch();
     try {
       client.invalidateQueries({ queryKey: ["stories"] });
+      client.invalidateQueries({ queryKey: ["suggestions"] });
       await reloadFeed(client);
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch (failure) {
@@ -64,55 +65,57 @@ export function Feed() {
   }, []);
 
   return (
-    <div className="mx-auto w-full max-w-[470px] md:pt-6">
+    <div className="md:pt-4">
       <StoryBar />
-      <PendingStories />
-      <PendingPosts />
-      {hasNew && (
-        <div className="sticky top-16 z-20 flex h-0 justify-center md:top-4">
-          <Button className="shadow-lg" onClick={reload}>
-            {t.posts.new}
-          </Button>
-        </div>
-      )}
-      {posts ? (
-        posts.length ? (
-          <>
-            <h1 className="sr-only">{t.shell.home}</h1>
-            {posts.map((post) =>
-              hidden[post.id] ? (
-                <HiddenNote key={post.id} id={post.id} />
-              ) : (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  short
-                  header={<PostMenu post={post} inFeed />}
-                />
-              ),
-            )}
-            <LoadMore query={query} />
-            {!hasNextPage && (
-              <p className="py-10 text-center text-sm text-muted">
-                {t.posts.end}
-              </p>
-            )}
-          </>
+      <div className="mx-auto w-full max-w-[470px]">
+        <PendingStories />
+        <PendingPosts />
+        {hasNew && (
+          <div className="sticky top-16 z-20 flex h-0 justify-center md:top-4">
+            <Button className="shadow-lg" onClick={reload}>
+              {t.posts.new}
+            </Button>
+          </div>
+        )}
+        {posts ? (
+          posts.length ? (
+            <>
+              <h1 className="sr-only">{t.shell.home}</h1>
+              {posts.map((post) =>
+                hidden[post.id] ? (
+                  <HiddenNote key={post.id} id={post.id} />
+                ) : (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    short
+                    header={<PostMenu post={post} inFeed />}
+                  />
+                ),
+              )}
+              <LoadMore query={query} />
+              {!hasNextPage && (
+                <p className="py-10 text-center text-sm text-muted">
+                  {t.posts.end}
+                </p>
+              )}
+            </>
+          ) : (
+            <Home />
+          )
+        ) : error ? (
+          <LoadError
+            error={error}
+            pending={isFetching}
+            onRetry={() => refetch()}
+          />
         ) : (
-          <Home />
-        )
-      ) : error ? (
-        <LoadError
-          error={error}
-          pending={isFetching}
-          onRetry={() => refetch()}
-        />
-      ) : (
-        <>
-          <PostSkeleton />
-          <PostSkeleton />
-        </>
-      )}
+          <>
+            <PostSkeleton />
+            <PostSkeleton />
+          </>
+        )}
+      </div>
     </div>
   );
 }

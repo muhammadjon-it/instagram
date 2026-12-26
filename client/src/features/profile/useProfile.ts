@@ -10,6 +10,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { SESSION_KEY } from "@/features/auth/session";
+import { patchFollow } from "@/features/interactions/patchPost";
 import type { Ring } from "@/features/stories/api";
 import { api, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
@@ -141,6 +142,7 @@ function setStatusElsewhere(
   id: string,
   followStatus: FollowStatus,
 ) {
+  patchFollow(client, id, followStatus);
   for (const key of ["notifications", "search"])
     client.setQueriesData<InfiniteData<Lists>>(
       { queryKey: [key] },

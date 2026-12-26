@@ -8,7 +8,9 @@ import { db } from "./people.js";
 
 export const button = (scope, name) =>
   scope.getByRole("button", { name, exact: true });
-export const cards = (page) => page.getByRole("article");
+// Постҳои обунаҳо ва саҳифаи пост. Тавсияҳои лента аз тестҳои дигар меоянд, онҳо: suggested.
+export const cards = (page) => page.locator("article:not([data-suggested])");
+export const suggested = (page) => page.locator("article[data-suggested]");
 export const photo = async (width = 400, height = 400, name = "a.jpg") => ({
   name,
   mimeType: "image/jpeg",

@@ -39,6 +39,7 @@ async function readData(db, accountId) {
     reels,
     likes,
     messages,
+    note,
   ] = await Promise.all([
     db.closeFriend.findMany({
       where: { ownerId: accountId, friend: visibleAccount },
@@ -92,6 +93,10 @@ async function readData(db, accountId) {
       where: { senderId: accountId },
       include: { media: files },
       ...order,
+    }),
+    db.note.findUnique({
+      where: { accountId },
+      select: { body: true, audience: true, createdAt: true },
     }),
   ]);
   const person = (key) => (row) => ({
@@ -150,6 +155,7 @@ async function readData(db, accountId) {
       username: friend.username,
       createdAt,
     })),
+    note,
     storyAnswers: storyAnswers.map(({ element, ...row }) => ({
       ...element,
       ...row,

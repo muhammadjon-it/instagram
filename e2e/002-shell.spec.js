@@ -53,17 +53,18 @@ test("[002-AC19] 768 and 1199 px: same menu, no right panel", async ({
   }
 });
 
-test("[002-AC20] 767 px: logo and notifications above, six items below", async ({
+test("[002-AC20] 767 px: Create, logo and notifications above, five items below", async ({
   page,
 }) => {
   await open(page, 767);
   const bottom = await visibleNav(page).boundingBox();
-  expect(Math.round(bottom.y + bottom.height)).toBe(900);
+  expect(Math.round(bottom.y + bottom.height)).toBe(884);
   const top = page.getByRole("banner");
   await expect(top.getByRole("link", { name: "Instagram" })).toBeVisible();
   await expect(top.getByRole("link", { name: "Notifications" })).toBeVisible();
   const items = visibleNav(page).locator("a, button");
-  const names = ["Home", "Search", "Reels", "Create", "Messages", "Profile"];
+  await expect(top.getByRole("button", { name: "Create" })).toBeVisible();
+  const names = ["Home", "Reels", "Messages", "Search", "Profile"];
   await expect(items).toHaveCount(names.length);
   for (const [i, name] of names.entries())
     await expect(items.nth(i)).toHaveAccessibleName(name);
@@ -170,8 +171,8 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
     .getByRole("link", { name: "Notifications" })
     .click();
   await expect(page).toHaveURL("/notifications");
-  await page.getByRole("banner").getByRole("link").first().click();
-  await expect(page).toHaveURL("/");
+  await page.getByRole("banner").getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL("/reels");
 });
 
 test("[002-AC23] [002-AC34] Create shows four choices, the unfinished ones lead back", async ({
@@ -180,7 +181,7 @@ test("[002-AC23] [002-AC34] Create shows four choices, the unfinished ones lead 
   for (const size of [1300, 400]) {
     await open(page, size);
     for (const kind of ["Reel", "Live"]) {
-      await visibleNav(page).getByRole("button", { name: "Create" }).click();
+      await page.getByRole("button", { name: "Create", exact: true }).click();
       await expect(page.getByRole("menuitem")).toHaveCount(4);
       await page.getByRole("menuitem", { name: kind, exact: true }).click();
       await expect(page).toHaveURL(`/create/${kind.toLowerCase()}`);

@@ -8,11 +8,24 @@ import { Button } from "@/shared/ui/button";
 import type { Post } from "./api";
 import { VideoPlayer } from "./VideoPlayer";
 
+// Ҷойи пахш 46×62, доираи намоён 30px, 9px аз канор.
 const arrow =
-  "absolute top-1/2 -translate-y-1/2 bg-black/55 text-white hover:bg-black/75";
+  "group/arrow absolute top-1/2 h-[62px] w-[46px] -translate-y-1/2 rounded-none hover:bg-transparent [@media(hover:none)]:hidden";
+const circle =
+  "flex size-[30px] items-center justify-center rounded-full bg-white/80 text-[#0c1014] shadow transition-colors group-hover/arrow:bg-white [&_svg]:size-4";
 
 // Слайдҳо бо scroll-snap: ангушт худи браузер кор мекунад, тугма ва клавиатура ҳамон сатрро ҳаракат медиҳанд.
-export function Carousel({ post }: { post: Post }) {
+// fill: тамоми баландии ҷойро мегирад (равзанаи пост), вагарна баландӣ аз таносуби пост меояд.
+// frame: чорчӯбаи карточкаи лента.
+export function Carousel({
+  post,
+  fill,
+  frame,
+}: {
+  post: Post;
+  fill?: boolean;
+  frame?: string;
+}) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -39,7 +52,7 @@ export function Carousel({ post }: { post: Post }) {
       role="group"
       aria-label={t.posts.slides}
       tabIndex={count > 1 ? 0 : undefined}
-      className="relative"
+      className={cn("relative", fill && "h-full")}
       onKeyDown={(event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
@@ -48,8 +61,12 @@ export function Carousel({ post }: { post: Post }) {
     >
       <div
         ref={track}
-        className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden bg-surface [scrollbar-width:none] motion-safe:scroll-smooth"
-        style={{ aspectRatio: post.aspect ?? 1 }}
+        className={cn(
+          "flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden bg-surface [scrollbar-width:none] motion-safe:scroll-smooth",
+          fill && "h-full",
+          frame,
+        )}
+        style={fill ? undefined : { aspectRatio: post.aspect ?? 1 }}
         onScroll={({ currentTarget }) => {
           clearTimeout(settle.current);
           settle.current = setTimeout(() => {
@@ -85,7 +102,7 @@ export function Carousel({ post }: { post: Post }) {
                   loading={i ? "lazy" : undefined}
                   className={cn(
                     "size-full",
-                    post.aspect ? "object-cover" : "object-contain",
+                    fill || post.aspect ? "object-cover" : "object-contain",
                   )}
                 />
               )}
@@ -101,10 +118,12 @@ export function Carousel({ post }: { post: Post }) {
               variant="ghost"
               data-arrow
               aria-label={t.posts.previous}
-              className={cn(arrow, "left-2")}
+              className={cn(arrow, "left-0")}
               onClick={() => go(index - 1)}
             >
-              <ChevronLeft aria-hidden />
+              <span className={circle}>
+                <ChevronLeft aria-hidden />
+              </span>
             </Button>
           )}
           {index < count - 1 && (
@@ -113,30 +132,32 @@ export function Carousel({ post }: { post: Post }) {
               variant="ghost"
               data-arrow
               aria-label={t.posts.next}
-              className={cn(arrow, "right-2")}
+              className={cn(arrow, "right-0")}
               onClick={() => go(index + 1)}
             >
-              <ChevronRight aria-hidden />
+              <span className={circle}>
+                <ChevronRight aria-hidden />
+              </span>
             </Button>
           )}
           <span
             role="status"
             aria-label={t.posts.slide(index + 1, count)}
-            className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white"
+            className="sr-only"
           >
             {index + 1}/{count}
           </span>
           <div
             aria-hidden="true"
             data-dots
-            className="flex justify-center gap-1 pt-3"
+            className="flex justify-center gap-1 pt-[15px]"
           >
             {media.map((file, i) => (
               <span
                 key={file.id}
                 className={cn(
                   "size-1.5 rounded-full",
-                  i === index ? "bg-primary" : "bg-line",
+                  i === index ? "bg-primary" : "bg-[#8e8e8e]",
                 )}
               />
             ))}

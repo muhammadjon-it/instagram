@@ -10,6 +10,7 @@ import {
   useProfile,
   useRestrict,
 } from "@/features/profile/useProfile";
+import { useQuickFollow } from "@/features/explore/useSuggestions";
 import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -38,20 +39,24 @@ export function PostMenu({ post, inFeed = false }: Props) {
     null,
   );
   const follow = useFollow();
+  const quick = useQuickFollow();
   const restrict = useRestrict();
   const hide = useHidePost(post.id);
   const link = useCopyLink(`/p/${post.id}`);
   const close = () => setDialog(null);
   const { authorId } = post;
   // Хаторо худи дархост нишон медиҳад, обуна ва постҳо мемонанд.
+  // Пости тавсияшуда дар ҷояш мемонад.
   const unfollow = () =>
-    follow.mutateAsync({ id: authorId, follow: false }).then(
-      () => {
-        dropAuthor(client, authorId);
-        client.invalidateQueries({ queryKey: ["stories", "bar"] });
-      },
-      () => {},
-    );
+    post.suggested
+      ? quick({ id: authorId, followStatus: post.followStatus ?? null })
+      : follow.mutateAsync({ id: authorId, follow: false }).then(
+          () => {
+            dropAuthor(client, authorId);
+            client.invalidateQueries({ queryKey: ["stories", "bar"] });
+          },
+          () => {},
+        );
   const mute = (mutedPosts: boolean) =>
     restrict.mutateAsync({ id: authorId, mutedPosts }).then(
       () => {
@@ -89,7 +94,7 @@ export function PostMenu({ post, inFeed = false }: Props) {
               })
             }
           >
-            {t.interactions.hide}
+            {post.suggested ? t.explore.notInterested : t.interactions.hide}
           </MenuItem>
           {inFeed && <GoToPost id={post.id} />}
           <MenuItem onSelect={() => openComposer(post)}>
@@ -133,7 +138,7 @@ function GoToPost({ id }: { id: string }) {
   );
 }
 
-// Профил танҳо ҳангоми кушодани меню пурсида мешавад. Дар лента муаллиф ҳамеша обуна аст.
+// Профил танҳо ҳангоми кушодани меню пурсида мешавад. То ҷавоби он муаллифи лента обуна ҳисоб мешавад, ғайр аз тавсияҳо.
 function AuthorItems({
   post,
   inFeed,
@@ -142,7 +147,9 @@ function AuthorItems({
 }: Props & { onUnfollow: () => void; onMute: (muted: boolean) => void }) {
   const t = useT();
   const { data: profile } = useProfile(post.author.username);
-  const following = profile ? profile.followStatus === "ACCEPTED" : inFeed;
+  const following = profile
+    ? profile.followStatus === "ACCEPTED"
+    : inFeed && !post.suggested;
   const muted = profile?.restriction?.mutedPosts ?? false;
   return (
     <>
