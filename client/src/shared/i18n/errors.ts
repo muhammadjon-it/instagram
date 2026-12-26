@@ -1,6 +1,7 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    commentTimeOver: "Шарҳро танҳо дар 15 дақиқаи аввал иваз кардан мумкин аст",
     listEmpty: "Дар ин рӯйхат касе нест",
     listLimit: "То 10 рӯйхат сохтан мумкин аст",
     channelPublicOnly: "Канал танҳо барои ҳисоби кушода аст",
@@ -92,6 +93,7 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    commentTimeOver: "Комментарий можно изменить только в первые 15 минут",
     listEmpty: "В этом списке никого нет",
     listLimit: "Можно создать до 10 списков",
     channelPublicOnly: "Канал доступен только открытому аккаунту",
@@ -180,6 +182,7 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    commentTimeOver: "A comment can be edited only in the first 15 minutes",
     listEmpty: "There is nobody in this list",
     listLimit: "You can create up to 10 lists",
     channelPublicOnly: "A channel needs a public account",

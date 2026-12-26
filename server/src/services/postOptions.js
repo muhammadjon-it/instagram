@@ -3,7 +3,7 @@ import { readText } from "./caption.js";
 import { readMusic } from "./postDetails.js";
 
 const AUDIENCES = ["EVERYONE", "FOLLOWERS", "FOLLOWING"];
-const FLAGS = ["likesHidden", "commentsOff", "aiLabel"];
+const FLAGS = ["likesHidden", "commentsOff", "aiLabel", "repostsOff"];
 const MAX_ALT = 200;
 
 // Интихоби муаллиф барои пост ва Reel, ҳангоми нашр ва баъд аз он. Танҳо майдонҳои фиристодашуда.

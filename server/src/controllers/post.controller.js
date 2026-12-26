@@ -11,6 +11,7 @@ import {
 } from "../services/post.js";
 import { answerCollab } from "../services/collab.js";
 import { removeMyTag, updateMyTag } from "../services/postDetails.js";
+import { saveSlides } from "../services/slides.js";
 import { translateCaption } from "../services/translation.js";
 import { ok } from "../utils/respond.js";
 
@@ -40,6 +41,21 @@ export const updatePost = async (ctx) => {
   const post = await editPost(ctx.db, ctx.actorId, ctx.params.id, ctx.body);
   // Садои нави Reel дар навбати коркард сохта мешавад (018-AC14).
   if (post.audioChange === "PENDING") enqueue(post, ctx);
+  return ok(post);
+};
+// Тартиб ё ҳазфи слайдҳо (R-193). Файли слайди гирифташуда баъди commit меравад.
+export const arrangeSlides = async (ctx) => {
+  const { db, actorId, params, body, storage, logger, afterCommit } = ctx;
+  const { post, keys } = await saveSlides(db, actorId, params.id, body.ids);
+  afterCommit(() =>
+    keys.forEach((key) =>
+      storage
+        .remove(key)
+        .catch((error) =>
+          logger.error("media.remove_failed", { errorName: error.name }),
+        ),
+    ),
+  );
   return ok(post);
 };
 export const getScheduledPosts = async ({ db, actorId }) =>

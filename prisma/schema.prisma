@@ -401,6 +401,8 @@ model Media {
   effect          String?
   // Тавсифи акс барои экранхон (R-144)
   alt             String?
+  // Матни слайд ба ҷойи тавсифи умумӣ (R-192)
+  slideText       String?
   draft           Draft?           @relation(fields: [draftId], references: [id], onDelete: SetNull)
 
   @@unique([postId, position])
@@ -411,6 +413,11 @@ model Media {
 
 model Post {
   id            String           @id @default(cuid())
+  // Муаллиф бознашрҳоро гирифт ва манъ кард (R-196)
+  repostsOff    Boolean          @default(false)
+  // Қисми намоёни муқова дар тӯр, 0–100 % (R-194)
+  gridX         Int?
+  gridY         Int?
   authorId      String
   caption       String?
   state         PublicationState @default(PROCESSING)
@@ -514,6 +521,8 @@ model Comment {
   // Калимаи Hidden Words-и соҳиби пост дорад: танҳо ӯ ва нависанда мебинанд (R-127)
   hidden    Boolean       @default(false)
   pinnedAt  DateTime?
+  // Дар 15 дақиқаи аввал таҳрир шуд (R-195)
+  editedAt  DateTime?
   createdAt DateTime      @default(now())
   post      Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
   author    Account       @relation(fields: [authorId], references: [id], onDelete: Cascade)

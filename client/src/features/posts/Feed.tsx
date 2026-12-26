@@ -16,7 +16,11 @@ import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { useReels } from "@/features/reels/store";
 import { Home } from "@/features/shell/Home";
-import { PendingStories, StoryBar } from "@/features/stories/StoryBar";
+import {
+  EndingStories,
+  PendingStories,
+  StoryBar,
+} from "@/features/stories/StoryBar";
 import { endSession, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -143,6 +147,7 @@ function Posts({ variant }: { variant: Variant }) {
             {posts.map((post, index) => (
               <Fragment key={post.id}>
                 <FeedPost post={post} forYou={variant === "for-you"} />
+                {index === Math.min(1, posts.length - 1) && <EndingStories />}
                 {variant === "for-you" &&
                   index === BEFORE_PEOPLE - 1 &&
                   posts.length > BEFORE_PEOPLE && <SuggestionCards />}

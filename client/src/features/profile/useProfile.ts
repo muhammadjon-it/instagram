@@ -74,6 +74,7 @@ export type ContentItem = {
   likeCount?: number | null;
   liked?: boolean;
   media: { id: string; url: string; mimeType: string; poster?: string }[];
+  grid?: { x: number; y: number } | null;
 };
 export type PeopleKind = "followers" | "following" | "requests" | "blocked";
 type Page<T> = { items: T[]; nextCursor: string | null };

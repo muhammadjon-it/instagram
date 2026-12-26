@@ -4,6 +4,7 @@ import { canViewAccount, remixOpen } from "./access.js";
 import { inProfile } from "./collab.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { toMedia } from "./publication.js";
+import { toGrid } from "./slideOptions.js";
 import { notBlocked } from "./relations.js";
 
 const PAGE = 24;
@@ -38,6 +39,7 @@ const toItem = (kind, row, viewerId, accountId) => ({
   // Пости ҳаммуаллифӣ танҳо дар профили муаллифаш маҳкам аст.
   pinned: Boolean(row.pinnedAt) && row.authorId === accountId,
   media: row.media.map(toMedia),
+  grid: toGrid(row),
   // Шумораи тамошоро танҳо соҳиб мегирад.
   ...(row.authorId === viewerId && { viewCount: row._count.views }),
   caption: row.caption,

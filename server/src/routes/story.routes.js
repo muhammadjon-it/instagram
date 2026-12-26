@@ -7,6 +7,7 @@ import {
   getAnswers,
   getArchivedStories,
   getBar,
+  getEnding,
   getChain,
   getPendingStories,
   getStory,
@@ -27,6 +28,7 @@ export const storyRoutes = Router();
 
 storyRoutes.post("/", handle(createStory, { requireKey: true }));
 storyRoutes.get("/bar", handle(getBar));
+storyRoutes.get("/ending", handle(getEnding));
 storyRoutes.get("/archive", handle(getArchivedStories));
 storyRoutes.get("/pending", handle(getPendingStories));
 storyRoutes.get("/chains/:chainId", handle(getChain));

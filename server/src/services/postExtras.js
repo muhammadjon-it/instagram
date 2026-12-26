@@ -77,6 +77,7 @@ export async function withExtras(db, viewerId, posts) {
         commentAudience: true,
         aiLabel: true,
         soundOff: true,
+        repostsOff: true,
         publishAt: true,
         audioQueuedAt: true,
         audioFailed: true,
@@ -157,6 +158,7 @@ export async function withExtras(db, viewerId, posts) {
           status,
         })),
       ...(isAuthor && {
+        repostsOff: row.repostsOff,
         publishAt: row.publishAt,
         audioChange: row.audioQueuedAt
           ? "PENDING"
@@ -164,7 +166,10 @@ export async function withExtras(db, viewerId, posts) {
             ? "FAILED"
             : null,
       }),
-      canRepost: state === "PUBLISHED" && author.visibility === "PUBLIC",
+      canRepost:
+        state === "PUBLISHED" &&
+        author.visibility === "PUBLIC" &&
+        !row.repostsOff,
       likeCount: likesHidden && authorId !== viewerId ? null : likeCount(id),
       commentCount: commentsOff ? null : commentCount(id),
       repostCount: repostCount(id),

@@ -145,6 +145,15 @@ export const useBar = () =>
     staleTime: 0,
   });
 
+// Stories-и нодида, ки камтар аз 3 соат доранд (R-198).
+export const ENDING = ["stories", "ending"];
+export const useEnding = () =>
+  useQuery({
+    queryKey: ENDING,
+    queryFn: () => api<{ accounts: BarPage["accounts"] }>("/stories/ending"),
+    staleTime: 0,
+  });
+
 // Ҳисоб байни ду саҳифаи навор ҷой иваз карда метавонад: такрораш гирифта мешавад.
 export const barAccounts = (data?: Pages<BarPage>) => [
   ...new Map(

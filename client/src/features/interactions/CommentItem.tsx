@@ -105,6 +105,7 @@ export function CommentItem(props: Props) {
               className="text-muted"
             >
               {formatAgo(date, locale, undefined, timeZone)}
+              {comment.edited && ` · ${t.postTools.edited}`}
             </time>
             {likeCount > 0 && (
               <span className="text-muted">

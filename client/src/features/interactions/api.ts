@@ -31,6 +31,7 @@ export type Comment = {
   body: string;
   sticker: string | null;
   createdAt: string;
+  edited?: boolean;
   pinned: boolean;
   likeCount: number;
   liked: boolean;
@@ -382,7 +383,7 @@ function useCommentAction<Input>(
 export const useDeleteComment = (comment: Comment) =>
   useCommentAction<void>(comment, () => ({ method: "DELETE" }));
 export const useManageComment = (comment: Comment) =>
-  useCommentAction<{ pinned: boolean } | { approved: true }>(
+  useCommentAction<{ pinned: boolean } | { approved: true } | { body: string }>(
     comment,
     (body) => ({ method: "PATCH", body }),
   );

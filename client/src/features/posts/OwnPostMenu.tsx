@@ -25,9 +25,12 @@ import {
 import { showToast } from "@/shared/ui/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { startProgress } from "@/shared/ui/NavProgress";
-import { postPath, usePublishNow, type Post } from "./api";
+import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
+import { postPath, useEditOptions, usePublishNow, type Post } from "./api";
 import { DeletePost } from "./DeletePost";
 import { EditCaption } from "./EditCaption";
+import { GridCoverDialog } from "./GridCoverDialog";
+import { SlidesDialog } from "./SlidesDialog";
 import { OptionsDialog } from "./options/OptionsDialog";
 import { useFail } from "@/features/interactions/api";
 
@@ -48,9 +51,19 @@ export function OwnPostMenu({
   const router = useRouter();
   const client = useQueryClient();
   const [dialog, setDialog] = useState<
-    "edit" | "options" | "delete" | "share" | "cover" | "subtitles" | null
+    | "edit"
+    | "options"
+    | "delete"
+    | "share"
+    | "cover"
+    | "subtitles"
+    | "slides"
+    | "grid"
+    | "reposts"
+    | null
   >(null);
   const settings = usePostSettings(post.id);
+  const options = useEditOptions(post.id);
   const publish = usePublishNow(post.id);
   const fail = useFail();
   const archive = useArchivePost(post.id);
@@ -92,6 +105,32 @@ export function OwnPostMenu({
           {post.media.length > 0 && state !== "FAILED" && (
             <MenuItem onSelect={() => setDialog("options")}>
               {t.options.title}
+            </MenuItem>
+          )}
+          {post.kind === "POST" &&
+            post.media.length > 1 &&
+            state !== "FAILED" &&
+            state !== "PROCESSING" && (
+              <MenuItem onSelect={() => setDialog("slides")}>
+                {t.postTools.slides}
+              </MenuItem>
+            )}
+          {published && post.media.length > 0 && (
+            <MenuItem onSelect={() => setDialog("grid")}>
+              {t.postTools.grid}
+            </MenuItem>
+          )}
+          {published && (
+            <MenuItem
+              onSelect={() =>
+                post.repostsOff
+                  ? options.mutate({ repostsOff: false }, { onError: fail })
+                  : setDialog("reposts")
+              }
+            >
+              {post.repostsOff
+                ? t.postTools.allowReposts
+                : t.postTools.takeReposts}
             </MenuItem>
           )}
           {state === "SCHEDULED" && (
@@ -199,6 +238,30 @@ export function OwnPostMenu({
       )}
       {dialog === "subtitles" && (
         <ReelSubtitlesDialog reel={post as Reel} onClose={close} />
+      )}
+      {dialog === "slides" && <SlidesDialog post={post} onClose={close} />}
+      {dialog === "grid" && <GridCoverDialog post={post} onClose={close} />}
+      {dialog === "reposts" && (
+        <ConfirmDialog
+          title={t.postTools.takeTitle}
+          text={t.postTools.takeHint}
+          action={t.postTools.takeReposts}
+          danger
+          pending={options.isPending}
+          onClose={close}
+          onConfirm={() =>
+            options.mutate(
+              { repostsOff: true },
+              {
+                onSuccess() {
+                  showToast(t.postTools.saved);
+                  close();
+                },
+                onError: fail,
+              },
+            )
+          }
+        />
       )}
       {dialog === "options" && <OptionsDialog post={post} onClose={close} />}
       {dialog === "edit" && <EditCaption post={post} onClose={close} />}

@@ -1,4 +1,4 @@
-import { readBar } from "../services/storyBar.js";
+import { readBar, readEnding } from "../services/storyBar.js";
 import { createStoryService } from "../services/story.js";
 import { createConversationService } from "../services/conversation.js";
 import { requireActive } from "../services/storyAccess.js";
@@ -34,6 +34,8 @@ export const getStory = async ({ db, actorId, params }) =>
   ok(await createStoryService(db).get(actorId, params.id));
 export const getBar = async ({ db, actorId, query }) =>
   ok(await readBar(db, actorId, query.cursor));
+export const getEnding = async ({ db, actorId }) =>
+  ok(await readEnding(db, actorId));
 export const getAccountStories = async ({ db, actorId, params }) =>
   ok(await createStoryService(db).ofAccount(actorId, params.accountId));
 export const getArchivedStories = async ({ db, actorId, query }) =>

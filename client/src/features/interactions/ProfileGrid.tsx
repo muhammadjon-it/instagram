@@ -99,7 +99,12 @@ export function Tile({
     >
       <span className="sr-only">{t.profile.openPost(index)}</span>
       {cover && (
-        <Thumb media={cover} alt={item.caption ?? ""} className="size-full" />
+        <Thumb
+          media={cover}
+          grid={item.grid}
+          alt={item.caption ?? ""}
+          className="size-full"
+        />
       )}
       {item.trial && (
         <span className="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-semibold text-white">

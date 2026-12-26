@@ -22,6 +22,7 @@ import {
   postInclude,
   toPostDto,
 } from "./publication.js";
+import { readGrid, saveSlideTexts } from "./slideOptions.js";
 import { readTopics, saveTopics } from "./topics.js";
 
 const KINDS = ["post-image", "post-video"];
@@ -38,6 +39,9 @@ const EDITABLE = [
   "audio",
   "publishAt",
   "collaborators",
+  "repostsOff",
+  "grid",
+  "slideTexts",
 ];
 // ТЗ R-117: аз 4:5 то 1.91:1.
 const MIN_ASPECT = 0.8;
@@ -145,12 +149,12 @@ export async function createPost(db, authorId, input) {
           state: "PROCESSING",
         },
       });
-    return find(tx, id);
+    return findPost(tx, id);
   });
 }
 
 // Танҳо барои муаллиф: амали ӯ аллакай санҷида шудааст.
-const find = async (db, id) => {
+export const findPost = async (db, id) => {
   const row = await db.post.findUnique({ where: { id }, include: postInclude });
   return withExtra(db, row.authorId, toPostDto(row));
 };
@@ -173,6 +177,15 @@ export async function pendingPosts(db, authorId) {
   return { posts: await withExtras(db, authorId, rows.map(toPostDto)) };
 }
 
+// Бознашркунанда хабар намегирад, огоҳиномаи муаллиф низ меравад (R-196).
+async function takeReposts(tx, postId) {
+  await tx.repost.deleteMany({ where: { postId } });
+  await tx.notification.updateMany({
+    where: { kind: "REPOST", postId },
+    data: { active: false },
+  });
+}
+
 export async function editPost(db, authorId, id, input) {
   const fields = Object.keys(input);
   const unknown = fields.find((field) => !EDITABLE.includes(field));
@@ -180,6 +193,7 @@ export async function editPost(db, authorId, id, input) {
   if (!fields.length) throw invalid("caption", "REQUIRED");
   const data = readOptions(input);
   if ("caption" in input) data.caption = readCaption(input.caption);
+  if ("grid" in input) Object.assign(data, readGrid(input.grid));
   return withTransaction(db, async (tx) => {
     const { state } = await lockOwn(tx, authorId, id);
     const before = await tx.post.findUnique({ where: { id } });
@@ -193,6 +207,8 @@ export async function editPost(db, authorId, id, input) {
     if ("audio" in input)
       Object.assign(data, await readNewAudio(tx, before, input.audio));
     if ("alts" in input) await saveAlts(tx, id, input.alts);
+    if ("slideTexts" in input) await saveSlideTexts(tx, id, input.slideTexts);
+    if (data.repostsOff) await takeReposts(tx, id);
     if ("collaborators" in input)
       await saveCollaborators(tx, before, input.collaborators);
     const post = await tx.post.update({ where: { id }, data });
@@ -201,7 +217,7 @@ export async function editPost(db, authorId, id, input) {
       // Пости нотайёр баъди нашр хабар медиҳад (publication.js).
       if (state === "PUBLISHED") await notifyCaption(tx, post, before.caption);
     }
-    return find(tx, id);
+    return findPost(tx, id);
   });
 }
 
@@ -222,7 +238,7 @@ export async function publishPostNow(db, authorId, id) {
       throw appError(409, "CONFLICT");
     await tx.post.update({ where: { id }, data: { publishAt: null } });
     if (state === "SCHEDULED") await publishScheduled(tx, { id });
-    return find(tx, id);
+    return findPost(tx, id);
   });
 }
 
@@ -250,7 +266,7 @@ export async function archivePost(db, authorId, id, archived) {
         data,
       );
     }
-    return find(tx, id);
+    return findPost(tx, id);
   });
 }
 
@@ -293,6 +309,6 @@ export async function retryPost(db, authorId, id) {
         "PROCESSING",
       );
     }
-    return { post: await find(tx, id), queued };
+    return { post: await findPost(tx, id), queued };
   });
 }

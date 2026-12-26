@@ -3,6 +3,7 @@ import { notifyCollaborators } from "./collab.js";
 import { notify, notifyCaption } from "./notify.js";
 import { notifyTags } from "./postDetails.js";
 import { withExtra } from "./postExtras.js";
+import { toGrid } from "./slideOptions.js";
 import { activeStories } from "./storyAccess.js";
 import { withTransaction } from "../db/transaction.js";
 import { forbidden } from "../utils/errors.js";
@@ -148,6 +149,7 @@ export const toMedia = (m) => ({
   height: m.height,
   durationMs: m.durationMs,
   alt: m.alt ?? null,
+  text: m.slideText ?? null,
   // Cover-и Reel. v: баъди иваз браузер акси навро мегирад.
   ...(m.posterKey && {
     poster: `/api/media/${m.id}/poster?v=${m.posterKey.slice(0, 8)}`,
@@ -169,6 +171,7 @@ export const toPostDto = (row) => ({
   caption: row.caption,
   pinned: Boolean(row.pinnedAt),
   aspect: row.aspect,
+  grid: toGrid(row),
   shareCount: row.shareCount,
   createdAt: row.createdAt,
   publishedAt: row.publishedAt,

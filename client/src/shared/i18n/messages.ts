@@ -3,6 +3,7 @@ import auth from "@/features/auth/messages";
 import posts from "@/features/posts/messages";
 import extras from "@/features/posts/extraMessages";
 import options from "@/features/posts/options/messages";
+import postTools from "@/features/posts/toolMessages";
 import interactions from "@/features/interactions/messages";
 import stories from "@/features/stories/messages";
 import storyExtras from "@/features/stories/extraMessages";
@@ -50,6 +51,7 @@ const parts = {
   chatCards,
   reelExtras,
   lists,
+  postTools,
   channels,
   settings,
   shell,

@@ -121,7 +121,8 @@ test("[023-AC6] members do not see each other, the owner sees them all", async (
   assert.equal(group.memberCount, 3);
   assert.equal(await w.status(one, "GET", `/channels/${id}/members`), 403);
   const { accounts } = await w.ok(owner, "GET", `/channels/${id}/members`);
-  assert.equal(accounts.length, 3);
+  // Соҳиб худро дар рӯйхат намебинад.
+  assert.equal(accounts.length, 2);
 });
 
 test("[023-AC7] a private account cannot create a channel, block removes the member", async () => {

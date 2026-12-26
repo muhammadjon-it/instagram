@@ -220,9 +220,11 @@ export function AltField({
   label,
   value,
   src,
+  max = 200,
   onChange,
 }: {
   label: string;
+  max?: number;
   value: string;
   src: string;
   onChange: (text: string) => void;
@@ -232,7 +234,7 @@ export function AltField({
       <img src={src} alt="" className="size-11 shrink-0 rounded object-cover" />
       <Input
         value={value}
-        maxLength={200}
+        maxLength={max}
         aria-label={label}
         placeholder={label}
         onChange={(event) => onChange(event.target.value)}

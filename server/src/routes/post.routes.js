@@ -2,6 +2,7 @@ import { Router } from "express";
 import { viewPost } from "../controllers/business.controller.js";
 import {
   answerCollaboration,
+  arrangeSlides,
   archive,
   createPostHandler,
   getArchivedPosts,
@@ -31,6 +32,7 @@ postRoutes.get("/scheduled", handle(getScheduledPosts));
 postRoutes.get("/:id", handle(getPublication));
 postRoutes.patch("/:id", handle(updatePost));
 postRoutes.delete("/:id", handle(removePost));
+postRoutes.put("/:id/slides", handle(arrangeSlides));
 postRoutes.post("/:id/archive", handle(archive(true)));
 postRoutes.post("/:id/restore", handle(archive(false)));
 postRoutes.post("/:id/publish", handle(publishNow));

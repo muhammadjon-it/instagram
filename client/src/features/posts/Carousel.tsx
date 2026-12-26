@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { formatDate } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -25,8 +25,10 @@ export function Carousel({
   post,
   fill,
   frame,
+  onSlide,
 }: {
   post: Post;
+  onSlide?: (index: number) => void; // матни слайд дар зери пост иваз мешавад
   fill?: boolean;
   frame?: string;
 }) {
@@ -48,6 +50,7 @@ export function Carousel({
   // Пости як видео ҳар навозишро мешуморад, акс ва карусел ҳар намоишро (R-023).
   const onlyVideo = count === 1 && media[0].mimeType.startsWith("video/");
   useSeen(post, root, onlyVideo);
+  useEffect(() => onSlide?.(index), [index, onSlide]);
   const go = (next: number) => {
     if (next < 0 || next >= count || !track.current) return;
     // Тугмаи охирин нест ва слайди пештара ғайрифаъол мешавад: фокус ба худи карусел мегузарад.

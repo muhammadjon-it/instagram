@@ -37,6 +37,7 @@ export function OptionsDialog({
   const [audience, setAudience] = useState(before);
   const [people, setPeople] = useState(post.collaborators);
   const [alts, setAlts] = useState<Record<string, string>>({});
+  const [texts, setTexts] = useState<Record<string, string>>({});
   const [publishAt, setPublishAt] = useState(post.publishAt ?? null);
   const photos = post.media.filter((file) =>
     file.mimeType.startsWith("image/"),
@@ -48,6 +49,7 @@ export function OptionsDialog({
     ...(aiLabel !== post.aiLabel && { aiLabel }),
     ...(audience !== before && { commentAudience: audience }),
     ...(Object.keys(alts).length > 0 && { alts }),
+    ...(Object.keys(texts).length > 0 && { slideTexts: texts }),
     ...(ids(people) !== ids(post.collaborators) && {
       collaborators: people.map((one) => one.id),
     }),
@@ -87,6 +89,25 @@ export function OptionsDialog({
                   src={file.url}
                   value={alts[file.id] ?? file.alt ?? ""}
                   onChange={(text) => setAlts({ ...alts, [file.id]: text })}
+                />
+              ))}
+            </section>
+          )}
+          {post.media.length > 1 && (
+            <section
+              aria-label={t.postTools.slideTexts}
+              className="flex flex-col gap-2"
+            >
+              <h3 className="font-semibold">{t.postTools.slideTexts}</h3>
+              <p className="text-xs text-muted">{t.postTools.slideTextsHint}</p>
+              {post.media.map((file, index) => (
+                <AltField
+                  key={file.id}
+                  max={500}
+                  label={t.postTools.slideText(index + 1)}
+                  src={file.poster ?? file.url}
+                  value={texts[file.id] ?? file.text ?? ""}
+                  onChange={(text) => setTexts({ ...texts, [file.id]: text })}
                 />
               ))}
             </section>

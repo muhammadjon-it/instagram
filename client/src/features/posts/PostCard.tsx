@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { Repeat2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import { DoubleTapLike } from "@/features/interactions/DoubleTapLike";
 import { PostActions } from "@/features/interactions/PostActions";
@@ -63,6 +63,9 @@ export function PostCard({
   const { locale } = useLocale();
   const { timeZone } = useMe();
   const { username } = post.author;
+  // Матни худи слайд ба ҷойи тавсифи умумӣ (R-192).
+  const [slide, setSlide] = useState(0);
+  const slideText = post.media[slide]?.text;
   const date = new Date(post.publishedAt ?? post.createdAt);
   // Сари пости видео болои худи видео меистад.
   const over =
@@ -149,10 +152,10 @@ export function PostCard({
         {post.state === "SCHEDULED" && <ScheduledNote post={post} />}
         {post.state === "PUBLISHED" ? (
           <DoubleTapLike post={post}>
-            <Carousel post={post} frame={FRAME} />
+            <Carousel post={post} frame={FRAME} onSlide={setSlide} />
           </DoubleTapLike>
         ) : post.state === "ARCHIVED" || post.state === "SCHEDULED" ? (
-          <Carousel post={post} frame={FRAME} />
+          <Carousel post={post} frame={FRAME} onSlide={setSlide} />
         ) : (
           <p role="status" className="bg-surface px-6 py-20 text-center">
             {post.state === "FAILED" ? t.posts.failed : t.posts.processing}
@@ -163,12 +166,12 @@ export function PostCard({
       {post.state === "PUBLISHED" && (
         <PostActions post={post} onComments={onComments} beside />
       )}
-      {post.caption && (
+      {(slideText || post.caption) && (
         <Caption
           username={username}
-          text={post.caption}
+          text={slideText || post.caption!}
           short={short}
-          translate={post.translatable ? post.id : undefined}
+          translate={post.translatable && !slideText ? post.id : undefined}
         />
       )}
     </article>

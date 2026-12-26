@@ -178,6 +178,22 @@ export async function notifyComment(tx, post, comment, known = []) {
   );
 }
 
+// Шарҳи таҳриршуда: танҳо номҳое, ки дар матни пешина набуданд (R-195).
+export async function notifyEdited(tx, post, comment, before) {
+  const old = mentionsIn(before);
+  const names = mentionsIn(comment.body).filter((name) => !old.includes(name));
+  const people = (
+    await mentionedPeople(tx, names, post.authorId, comment.authorId)
+  ).filter((id) => id !== comment.authorId);
+  if (people.length)
+    await notify(tx, people, {
+      kind: "MENTION",
+      actorId: comment.authorId,
+      postId: post.id,
+      commentId: comment.id,
+    });
+}
+
 // Қайди ном дар тавсиф. before: тавсифи пешина, то танҳо номҳои нав хабар гиранд (007-AC5).
 export async function notifyCaption(tx, { id, authorId, caption }, before) {
   const [names, old] = [mentionsIn(caption), mentionsIn(before)];

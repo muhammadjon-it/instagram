@@ -15,6 +15,8 @@ import type { Ring } from "@/features/stories/api";
 import { api, toError, type ApiError } from "@/shared/api/client";
 import type { Topic } from "@/shared/i18n/topics";
 
+// Қисми намоёни муқова дар тӯр, бо фоиз (R-194)
+export type Grid = { x: number; y: number };
 export type Media = {
   id: string;
   state: string;
@@ -25,6 +27,7 @@ export type Media = {
   durationMs: number | null;
   poster?: string; // Cover-и Reel ё кадри аввали видео
   alt?: string | null; // тавсифи акс (R-144)
+  text?: string | null; // матни слайд ба ҷойи тавсиф (R-192)
 };
 export type Audio = {
   id: string;
@@ -91,6 +94,7 @@ export type Post = {
   audio?: (Audio & { startMs: number }) | null;
   translatable?: boolean;
   aspect: number | null;
+  grid?: Grid | null;
   createdAt: string;
   publishedAt: string | null;
   media: Media[];
@@ -108,6 +112,7 @@ export type Post = {
   collaborators: Collaborator[];
   // Танҳо барои муаллиф
   publishAt?: string | null;
+  repostsOff?: boolean;
   audioChange?: "PENDING" | "FAILED" | null;
   canRepost: boolean;
   pinned: boolean;
