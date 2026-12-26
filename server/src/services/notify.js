@@ -19,16 +19,35 @@ export const NOTIFICATION_KINDS = [
   "LIVE_STARTED",
   "LIVE_INVITE",
   "INSTANT_SCREENSHOT",
+  "COLLAB_INVITE",
+  "COLLAB_ACCEPTED",
+  "COLLECTION_INVITE",
+  "CHAT_EVENT",
+  "SAVE_REMINDER",
+  "COUNTDOWN",
 ];
 
-const keyOf = ({ commentId, postId, storyId, liveId, instantId }) =>
-  commentId ?? postId ?? storyId ?? liveId ?? instantId ?? "";
+const keyOf = ({ targetKey, ...target }) =>
+  targetKey ??
+  target.commentId ??
+  target.postId ??
+  target.storyId ??
+  target.liveId ??
+  target.instantId ??
+  target.collectionId ??
+  "";
 
 // Дар ҳамон транзаксияи худи амал даъват мешавад. Такрори амал сатри нав намесозад, танҳо пинҳоншударо бармегардонад.
-export async function notify(tx, recipients, { kind, actorId, ...target }) {
+export async function notify(
+  tx,
+  recipients,
+  { kind, actorId, toSelf, ...target },
+) {
   const people = await tx.profile.findMany({
     where: {
-      accountId: { in: [recipients].flat().filter((id) => id !== actorId) },
+      accountId: {
+        in: [recipients].flat().filter((id) => toSelf || id !== actorId),
+      },
       NOT: { mutedNotifications: { has: kind } },
     },
     select: { accountId: true },
@@ -64,14 +83,14 @@ export async function notify(tx, recipients, { kind, actorId, ...target }) {
 // Амал бекор шуд: огоҳинома аз рӯйхат ва шумора меравад.
 export const withdraw = (
   tx,
-  { kind, actorId, recipientId, postId, commentId, storyId },
+  { kind, actorId, recipientId, postId, commentId, storyId, collectionId },
 ) =>
   tx.notification.updateMany({
     where: {
       kind: { in: [kind].flat() },
       actorId,
       recipientId,
-      targetKey: keyOf({ postId, commentId, storyId }),
+      targetKey: keyOf({ postId, commentId, storyId, collectionId }),
     },
     data: { active: false },
   });
@@ -168,6 +187,22 @@ export async function notifyComment(tx, post, comment, known = []) {
     "MENTION",
     await mentionedPeople(tx, mentionsIn(comment.body), post.authorId, actorId),
   );
+}
+
+// Шарҳи таҳриршуда: танҳо номҳое, ки дар матни пешина набуданд (R-195).
+export async function notifyEdited(tx, post, comment, before) {
+  const old = mentionsIn(before);
+  const names = mentionsIn(comment.body).filter((name) => !old.includes(name));
+  const people = (
+    await mentionedPeople(tx, names, post.authorId, comment.authorId)
+  ).filter((id) => id !== comment.authorId);
+  if (people.length)
+    await notify(tx, people, {
+      kind: "MENTION",
+      actorId: comment.authorId,
+      postId: post.id,
+      commentId: comment.id,
+    });
 }
 
 // Қайди ном дар тавсиф. before: тавсифи пешина, то танҳо номҳои нав хабар гиранд (007-AC5).

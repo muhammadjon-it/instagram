@@ -8,6 +8,7 @@ import {
   Heart,
   Pause,
   Play,
+  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -44,9 +45,12 @@ import { showToast } from "@/shared/ui/toast";
 import {
   useDeleteHighlight,
   useDeleteStory,
+  useStoryLabel,
   type Story,
   type StoryElement,
 } from "./api";
+import { openStoryEdit } from "./composerStore";
+import { Strokes } from "./Drawing";
 import { AddToHighlight, EditHighlight } from "./HighlightDialog";
 import { audioTitle } from "@/features/reels/audioTitle";
 import { ElementView } from "./ElementView";
@@ -95,6 +99,7 @@ export function StoryScreen(props: Props) {
   const fail = useFail();
   const link = useCopyLink(`/stories/${story.author.username}/${story.id}`);
   const remove = useDeleteStory();
+  const label = useStoryLabel();
   const removeHighlight = useDeleteHighlight();
   const { author, media, active } = story;
   const isOwn = author.id === me.id;
@@ -144,6 +149,20 @@ export function StoryScreen(props: Props) {
   const bar = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const passed = useRef(0);
+  // Чанд фоиз дида шуд: ҳангоми гузаштан ба сервер меравад (R-164).
+  const reached = useRef(0);
+  const report = isOwn || !active ? null : story.id;
+  useEffect(
+    () => () => {
+      const percent = Math.round(reached.current * 100);
+      if (report && percent)
+        api(`/stories/${report}/watch`, {
+          method: "POST",
+          body: { percent },
+        }).catch(() => {});
+    },
+    [report],
+  );
   const end = useEffectEvent(() => onStep(1));
   useEffect(() => {
     if (!running) return;
@@ -159,6 +178,7 @@ export function StoryScreen(props: Props) {
         before = now;
         share = passed.current / SHOWN;
       }
+      reached.current = Math.max(reached.current, Math.min(1, share));
       if (bar.current)
         bar.current.style.transform = `scaleX(${Math.min(1, share)})`;
       if (!isVideo && share >= 1) return end();
@@ -282,7 +302,10 @@ export function StoryScreen(props: Props) {
             aria-label={t.stories.viewer.image(author.username)}
             className="absolute inset-0 size-full object-contain"
             onLoadedData={() => setReady(true)}
-            onEnded={() => onStep(1)}
+            onEnded={() => {
+              reached.current = 1;
+              onStep(1);
+            }}
             onError={fileFailed}
           />
         ) : (
@@ -340,25 +363,37 @@ export function StoryScreen(props: Props) {
               muted={muted}
             />
           )}
+          {story.elements.map(
+            (element) =>
+              element.kind === "DRAW" && (
+                <Strokes key={element.id} strokes={element.strokes} />
+              ),
+          )}
           <ElementArea>
-            {story.elements.map((element) => (
-              <div
-                key={element.id}
-                data-element={element.kind}
-                className="absolute"
-                style={placeOf(element)}
-              >
-                <ElementView
-                  storyId={story.id}
-                  element={element}
-                  canAnswer={!isOwn && active}
-                  onAnswer={answered}
-                  onError={onError}
-                  onTyping={(typing) => pause("typing", typing)}
-                  onLeave={closeViewer}
-                />
-              </div>
-            ))}
+            {story.elements
+              .filter(({ kind }) => kind !== "DRAW")
+              .map((element) => (
+                <div
+                  key={element.id}
+                  data-element={element.kind}
+                  className={cn(
+                    "absolute",
+                    // Матн пахши чап ва ростро намебандад.
+                    element.kind === "TEXT" && "pointer-events-none!",
+                  )}
+                  style={placeOf(element)}
+                >
+                  <ElementView
+                    storyId={story.id}
+                    element={element}
+                    canAnswer={!isOwn && active}
+                    onAnswer={answered}
+                    onError={onError}
+                    onTyping={(typing) => pause("typing", typing)}
+                    onLeave={closeViewer}
+                  />
+                </div>
+              ))}
           </ElementArea>
         </div>
       )}
@@ -439,6 +474,16 @@ export function StoryScreen(props: Props) {
           >
             {formatAgo(date, locale, undefined, me.timeZone)}
           </time>
+          {story.aiLabel && (
+            <span
+              role="img"
+              aria-label={t.options.ai}
+              title={t.options.ai}
+              className="ml-2 flex size-5 shrink-0 items-center justify-center"
+            >
+              <Sparkles className="size-4" aria-hidden="true" />
+            </span>
+          )}
           {story.audience === "CLOSE_FRIENDS" && (
             <span
               role="img"
@@ -508,11 +553,46 @@ export function StoryScreen(props: Props) {
                       </MenuItem>
                     </>
                   )}
+                  {story.editableUntil &&
+                    new Date(story.editableUntil) > new Date() && (
+                      <MenuItem
+                        onSelect={() => {
+                          onClose();
+                          openStoryEdit(story);
+                        }}
+                      >
+                        {t.storyExtras.edit}
+                      </MenuItem>
+                    )}
+                  {isOwn && (
+                    <MenuItem
+                      onSelect={() =>
+                        label.mutate({ id: story.id, aiLabel: !story.aiLabel })
+                      }
+                    >
+                      {story.aiLabel ? t.options.removeAi : t.options.addAi}
+                    </MenuItem>
+                  )}
                   {isOwn && (
                     <MenuItem onSelect={() => setPanel("highlight")}>
                       {t.stories.highlight.add}
                     </MenuItem>
                   )}
+                  {!isOwn &&
+                    story.elements.some(
+                      (one) =>
+                        one.kind === "MENTION" && one.account.id === me.id,
+                    ) && (
+                      <MenuItem
+                        onSelect={() =>
+                          api<Story>(`/stories/${story.id}/mentions/me`, {
+                            method: "DELETE",
+                          }).then(onChange, onError)
+                        }
+                      >
+                        {t.profileExtras.untag}
+                      </MenuItem>
+                    )}
                   {active && (
                     <MenuItem onSelect={link.copy}>
                       {t.stories.viewer.copyLink}

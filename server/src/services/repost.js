@@ -40,6 +40,10 @@ export function createRepostService(db) {
       const post = await readPublication(db, postId, accountId);
       if (!post.canRepost) throw forbidden();
       await withTransaction(db, async (tx) => {
+        // Манъи ҳамзамон ин бознашрро намегузаронад (R-196).
+        const [row] =
+          await tx.$queryRaw`SELECT "repostsOff" FROM "Post" WHERE "id" = ${postId} FOR SHARE`;
+        if (!row || row.repostsOff) throw forbidden();
         await tx.repost.upsert({
           where: { accountId_postId: { accountId, postId } },
           create: { accountId, postId, note },

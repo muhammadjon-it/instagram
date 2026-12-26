@@ -26,9 +26,9 @@ export const readChats = (
   const loud = Prisma.sql`coalesce(m."event"->>'status', '') NOT IN ('ENDED', 'DECLINED')`;
   return db.$queryRaw`
     WITH chat AS (
-      SELECT c."id", c."isGroup", c."title", c."avatarMediaId", c."adminId",
+      SELECT c."id", c."isGroup", c."isChannel", c."title", c."avatarMediaId", c."adminId", c."vanishing",
         me."acceptedAt", me."clearedSeq", me."seenSeq", me."leftSeq",
-        me."pinnedAt", me."mutedUntil", me."archivedAt", me."theme",
+        me."pinnedAt", me."mutedUntil", me."archivedAt", me."theme", me."wallpaperId",
         o."accountId" AS "otherId", o."acceptedAt" AS "otherAcceptedAt",
         o."deliveredSeq" AS "otherDeliveredSeq", o."seenSeq" AS "otherSeenSeq",
         ${flag(me, other, "restricted")} AS "restricted",

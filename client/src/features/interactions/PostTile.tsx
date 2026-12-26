@@ -16,7 +16,7 @@ export function PostTile({ post }: { post: Post }) {
       aria-label={t.interactions.openPost(post.author.username)}
       className="block aspect-3/4 overflow-hidden bg-surface"
     >
-      {cover && <Thumb media={cover} className="size-full" />}
+      {cover && <Thumb media={cover} grid={post.grid} className="size-full" />}
     </SafeLink>
   );
 }

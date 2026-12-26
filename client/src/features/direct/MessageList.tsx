@@ -133,6 +133,7 @@ export function MessageList({
     (m) => m.senderId === me.id && !m.event,
   )?.id;
   const state = (message: Message) => {
+    if (group?.isChannel) return t.direct.states.sent;
     if (group) {
       const { seen, waiting } = seenBy(group, message, me.id);
       if (!seen.length) return t.direct.states.sent;
@@ -147,7 +148,18 @@ export function MessageList({
         : t.direct.states.sent;
   };
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="relative isolate min-h-0 flex-1">
+      {/* Акси худам зери қабати ранги чат: матн дар ҳар ду намуд хоно аст (R-174). */}
+      {chat.wallpaperId && (
+        <>
+          <img
+            src={`/api/media/${chat.wallpaperId}`}
+            alt=""
+            className="absolute inset-0 -z-20 size-full object-cover"
+          />
+          <span className="absolute inset-0 -z-10 bg-bg/80" />
+        </>
+      )}
       <div
         ref={box}
         tabIndex={0}
@@ -188,7 +200,9 @@ export function MessageList({
               </p>
               {group && (
                 <p className="text-sm text-muted">
-                  {t.groups.count(group.members.length)}
+                  {group.isChannel
+                    ? t.channels.subscribers(group.memberCount ?? 0)
+                    : t.groups.count(group.members.length)}
                 </p>
               )}
               {other && !other.deleted && (

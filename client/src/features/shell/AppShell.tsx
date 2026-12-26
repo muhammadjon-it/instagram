@@ -11,6 +11,7 @@ import { RightPanel } from "@/features/explore/RightPanel";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
 import { CreateReel } from "@/features/reels/create/CreateReel";
+import { MiniReel } from "@/features/reels/MiniReel";
 import { CallLayer } from "@/features/calls/CallLayer";
 import { Composer } from "@/features/stories/Composer";
 import { StoryViewer } from "@/features/stories/StoryViewer";
@@ -85,6 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <NotificationsPanel />
       <CreateDialog />
       <CreateReel />
+      <MiniReel />
       <Composer />
       <StoryViewer />
       <CallLayer />

@@ -10,7 +10,7 @@ import { api } from "@/shared/api/client";
 import type { NoteColor } from "./NoteContent";
 
 export const MAX_NOTE = 60;
-export type NoteAudience = "FRIENDS" | "CLOSE_FRIENDS";
+export type NoteAudience = "FRIENDS" | "CLOSE_FRIENDS" | "LIST";
 export type Note = {
   id: string;
   body: string;
@@ -19,6 +19,7 @@ export type Note = {
   place: string | null;
   sticker: string | null;
   color: NoteColor | null;
+  commentsOn: boolean;
   createdAt: string;
   expiresAt: string;
 };
@@ -52,6 +53,8 @@ export function useSaveNote() {
     mutationFn: (body: {
       body: string;
       audience: NoteAudience;
+      listId?: string;
+      commentsOn: boolean;
       audioId?: string;
       place?: string;
       sticker?: string;

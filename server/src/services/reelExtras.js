@@ -1,3 +1,5 @@
+import { canTemplate } from "./reelClips.js";
+import { trialStats } from "./trial.js";
 import { audioInclude, toAudio, usableAudio } from "./audioAccess.js";
 
 // Он чи танҳо Reel дорад: садо, асли Remix, иҷозатҳо ва ҳолати худи бинанда. Map(id → маълумоти Reel).
@@ -7,7 +9,10 @@ export async function readReelExtras(db, viewerId, ids) {
     where: { id: { in: ids } },
     select: {
       id: true,
+      authorId: true,
       state: true,
+      trial: true,
+      allowTemplate: true,
       inFeed: true,
       allowDownload: true,
       allowRemix: true,
@@ -22,14 +27,25 @@ export async function readReelExtras(db, viewerId, ids) {
       },
       audioId: true,
       ownAudio: { select: { id: true } },
-      edit: { select: { withAudio: true } },
+      edit: {
+        select: {
+          withAudio: true,
+          videoVolume: true,
+          audioVolume: true,
+          subtitles: true,
+        },
+      },
       preferences: {
         where: { accountId: viewerId },
         select: { kind: true },
       },
     },
   });
-  const audioOf = (row) => row.audioId ?? row.ownAudio?.id ?? null;
+  // Садо хомӯш карда шудааст (018-AC13): номи садои аслӣ низ намебарояд.
+  const silent = ({ edit }) =>
+    edit && !edit.withAudio && !edit.videoVolume && !edit.audioVolume;
+  const audioOf = (row) =>
+    silent(row) ? null : (row.audioId ?? row.ownAudio?.id ?? null);
   const audios = await db.audio.findMany({
     where: {
       AND: [
@@ -39,6 +55,12 @@ export async function readReelExtras(db, viewerId, ids) {
     },
     include: audioInclude,
   });
+  const trials = await trialStats(
+    db,
+    rows
+      .filter((row) => row.trial && row.authorId === viewerId)
+      .map((row) => row.id),
+  );
   return new Map(
     rows.map((row) => {
       const audio = audios.find(({ id }) => id === audioOf(row));
@@ -48,6 +70,11 @@ export async function readReelExtras(db, viewerId, ids) {
           inFeed: row.inFeed,
           allowDownload: row.allowDownload,
           allowRemix: row.allowRemix,
+          allowTemplate: row.allowTemplate,
+          canTemplate: canTemplate(row),
+          // Омори Trial танҳо ба муаллиф (022-AC11). Дигарон ҳатто навъашро намедонанд.
+          trial: trials.get(row.id) ?? null,
+          hasSubtitles: Boolean(row.edit?.subtitles?.length),
           canDownload: canDownload(row),
           canRemix:
             row.state === "PUBLISHED" &&

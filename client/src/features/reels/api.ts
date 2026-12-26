@@ -16,6 +16,28 @@ import { setNote } from "./store";
 export const TABS = ["for-you", "following", "friends"] as const;
 export type Tab = (typeof TABS)[number];
 
+export type Transition = "CUT" | "BLACK" | "WHITE";
+export type Clip = {
+  key: string;
+  mediaId?: string;
+  file?: File;
+  url: string;
+  mimeType: string;
+  isImage: boolean;
+  durationMs: number; // дарозии файл, барои акс ҳадди намоиш
+  startMs: number;
+  endMs: number;
+  speed: number;
+  transition: Transition; // пеш аз ин клип
+};
+export type Cue = { startMs: number; endMs: number; text: string };
+export type Template = {
+  id: string;
+  username: string;
+  audio: Audio | null;
+  audioStartMs: number;
+  slots: { lengthMs: number; transition: Transition }[];
+};
 export type ReelEdit = {
   trim: { startMs: number; endMs: number };
   cover: { atMs: number; mediaId: string | null };
@@ -26,6 +48,16 @@ export type ReelEdit = {
     audioVolume: number;
   };
   remixOfId: string | null;
+  clips: {
+    mediaId: string;
+    media: Post["media"][number];
+    startMs: number;
+    endMs: number;
+    speed: number;
+    transition: Transition;
+  }[];
+  subtitles: Cue[];
+  trial: boolean;
 };
 export type Reel = Post & {
   reel: ReelInfo;
@@ -114,7 +146,10 @@ export function useReelSettings(id: string) {
   return useMutation({
     mutationFn: (
       body: Partial<
-        Pick<ReelInfo, "inFeed" | "allowDownload" | "allowRemix">
+        Pick<
+          ReelInfo,
+          "inFeed" | "allowDownload" | "allowRemix" | "allowTemplate"
+        >
       > & { cover?: { atMs?: number; mediaId?: string } },
     ) => api<Reel>(`/reels/${id}`, { method: "PATCH", body }),
     onSuccess(saved, body) {

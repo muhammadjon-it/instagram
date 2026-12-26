@@ -1,12 +1,17 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useMe } from "@/features/auth/session";
 import { usePost, type Post } from "@/features/posts/api";
 import { Caption } from "@/features/posts/Caption";
 import { Carousel } from "@/features/posts/Carousel";
 import { PostMeta } from "@/features/posts/PostMeta";
+import {
+  AiLabel,
+  CoAuthors,
+  CollabInvite,
+} from "@/features/posts/options/Collab";
 import { Verified } from "@/shared/ui/Verified";
 import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
 import { HeaderFollow } from "@/features/profile/FollowButton";
@@ -131,6 +136,8 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
   const { locale } = useLocale();
   const panel = useRef<HTMLDivElement>(null);
   const { username, avatarMediaId } = post.author;
+  const [slide, setSlide] = useState(0);
+  const slideText = post.media[slide]?.text;
   const date = new Date(post.publishedAt ?? post.createdAt);
   const aspect = post.aspect ?? 1;
   const published = post.state === "PUBLISHED";
@@ -145,7 +152,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
       {formatAgo(date, locale, undefined, timeZone)}
     </time>
   );
-  const media = <Carousel post={post} fill />;
+  const media = <Carousel post={post} fill onSlide={setSlide} />;
   if (note.covers)
     return (
       <div className="flex min-h-60 w-[min(480px,calc(100vw-160px))] flex-col justify-center">
@@ -170,7 +177,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
       <div ref={panel} className="flex w-(--panel) min-w-0 shrink-0 flex-col">
         <div className="flex h-15 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4">
           <AuthorAvatar author={post.author} />
-          <span className="flex min-w-0 flex-1 items-center gap-1">
+          <span className="flex min-w-0 flex-1 items-center gap-1 text-sm">
             <SafeLink
               href={`/${username}`}
               onNavigate={onClose}
@@ -179,6 +186,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
               {username}
             </SafeLink>
             <Verified on={post.author.verified} />
+            <CoAuthors post={post} />
           </span>
           {post.authorId === me.id ? (
             <OwnPostMenu post={post} onDeleted={onClose} />
@@ -190,12 +198,16 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
           )}
         </div>
         <PostNote post={post} />
+        {post.aiLabel && <AiLabel className="px-4 pt-2 text-xs text-muted" />}
+        <div className="pt-2 empty:hidden">
+          <CollabInvite post={post} />
+        </div>
         <Comments
           post={post}
           onNavigate={onClose}
           className="min-h-0 flex-1"
           intro={
-            post.caption && (
+            (slideText || post.caption) && (
               <div className="flex gap-3 px-4 py-2">
                 <Avatar
                   name={username}
@@ -205,9 +217,11 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
                 <div className="min-w-0 flex-1 [&>div]:px-0 [&>div]:pt-0">
                   <Caption
                     username={username}
-                    text={post.caption}
+                    text={slideText || post.caption!}
                     short={false}
-                    translate={post.translatable ? post.id : undefined}
+                    translate={
+                      post.translatable && !slideText ? post.id : undefined
+                    }
                   />
                   {time}
                 </div>

@@ -11,6 +11,7 @@ import {
   openConversation,
   searchConversations,
   seeConversation,
+  vanishConversation,
 } from "../controllers/conversation.controller.js";
 import {
   addScheduled,
@@ -33,3 +34,4 @@ conversationRoutes.get("/:id/changes", handle(getChanges));
 conversationRoutes.get("/:id/media", handle(getFiles));
 conversationRoutes.post("/:id/accept", handle(acceptConversation));
 conversationRoutes.post("/:id/seen", handle(seeConversation));
+conversationRoutes.put("/:id/vanish", handle(vanishConversation));

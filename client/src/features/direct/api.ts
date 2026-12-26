@@ -30,9 +30,16 @@ export type Content =
   | "STORY"
   | "PROFILE"
   | "LIVE"
+  | "POLL"
+  | "PLAN"
   | "EVENT";
 // Сатри хурди чат: гурӯҳ ё занг (014)
 export type ChatEvent =
+  | {
+      kind: "vanishOn" | "vanishOff" | "planCanceled" | "channel";
+      targets: Person[];
+      title?: string;
+    }
   | {
       kind: "created" | "added" | "removed" | "left" | "renamed" | "photo";
       targets: Person[];
@@ -51,8 +58,13 @@ export type Group = {
   avatarMediaId: string | null;
   adminId: string | null;
   left: boolean; // бинанда дигар дар гурӯҳ нест
+  isChannel: boolean; // танҳо admin менависад, members танҳо ӯро дорад (R-177)
+  memberCount: number | null;
   members: Member[];
 };
+// Дар канал аъзо наменависад, вале emoji мегузорад ва овоз медиҳад (R-177).
+export const canReact = (chat: Pick<Chat, "canSend" | "group">) =>
+  chat.canSend || Boolean(chat.group?.isChannel && !chat.group.left);
 export type ChatTheme = "LIGHT" | "DARK" | null;
 export type Chat = {
   id: string;
@@ -68,6 +80,10 @@ export type Chat = {
   archived: boolean;
   mutedUntil: string | null;
   theme: ChatTheme;
+  wallpaperId: string | null; // танҳо барои худам (R-174)
+  vanishing: boolean; // паёмҳои худнестшаванда (R-171)
+  canVanish: boolean;
+  pins: Pin[]; // то 3 паём барои ҳама (R-173)
   unread: number;
   otherSeenSeq: number | null;
   otherDeliveredSeq: number | null;
@@ -82,6 +98,32 @@ export type Chat = {
     event: ChatEvent | null;
     createdAt: string;
   } | null;
+};
+export type Pin = {
+  id: string;
+  seq: number;
+  senderId: string;
+  sender: Person;
+  content: Content;
+  body: string | null;
+  event: null;
+};
+// Пурсиш (R-172)
+export type Poll = {
+  question: string;
+  multiple: boolean;
+  closed: boolean;
+  options: { text: string; voters: Person[]; mine: boolean }[];
+};
+// Чорабинӣ (R-176)
+export type PlanChoice = "GOING" | "MAYBE" | "NO";
+export type Plan = {
+  title: string;
+  place: string | null;
+  startsAt: string;
+  canceled: boolean;
+  answers: Record<PlanChoice, Person[]>;
+  mine: PlanChoice | null;
 };
 type Author = {
   id: string;
@@ -148,6 +190,10 @@ export type Message = Base & {
   media: Media | null;
   event: ChatEvent | null;
   card: Card | null;
+  poll: Poll | null;
+  plan: Plan | null;
+  vanish: boolean;
+  pinned: boolean;
   replyTo: Reply | null;
   reactions: { accountId: string; emoji: string }[];
   editedAt: string | null;
@@ -369,6 +415,7 @@ export function useConfigure(id: string) {
       archived?: boolean;
       mute?: Mute | null;
       theme?: ChatTheme;
+      wallpaperId?: string | null;
     }) => api<Chat>(`/conversations/${id}`, { method: "PATCH", body }),
     onSuccess(chat) {
       patchChat(client, id, (data) => ({ ...data, chat }));

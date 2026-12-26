@@ -220,11 +220,13 @@ function Row({
                 ? "/archive/instants"
                 : row.conversationId
                   ? `/direct/t/${row.conversationId}`
-                  : story
-                    ? `/stories/${story.username}/${story.id}`
-                    : PROFILE_KINDS.includes(kind) || !post
-                      ? `/${actor.username}`
-                      : `/p/${post.id}`
+                  : row.collectionId
+                    ? "/saved"
+                    : story
+                      ? `/stories/${story.username}/${story.id}`
+                      : PROFILE_KINDS.includes(kind) || !post
+                        ? `/${actor.username}`
+                        : `/p/${post.id}`
           }
           className={style}
           onClick={open}

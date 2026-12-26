@@ -9,11 +9,14 @@ import {
 import { useRef } from "react";
 import { SESSION_KEY, type Session } from "@/features/auth/session";
 import { dropPosts, patchPost } from "@/features/interactions/patchPost";
+import type { Audience, Collaborator } from "./options/values";
 import type { FollowStatus } from "@/features/profile/useProfile";
 import type { Ring } from "@/features/stories/api";
 import { api, toError, type ApiError } from "@/shared/api/client";
 import type { Topic } from "@/shared/i18n/topics";
 
+// Қисми намоёни муқова дар тӯр, бо фоиз (R-194)
+export type Grid = { x: number; y: number };
 export type Media = {
   id: string;
   state: string;
@@ -23,6 +26,8 @@ export type Media = {
   height: number | null;
   durationMs: number | null;
   poster?: string; // Cover-и Reel ё кадри аввали видео
+  alt?: string | null; // тавсифи акс (R-144)
+  text?: string | null; // матни слайд ба ҷойи тавсиф (R-192)
 };
 export type Audio = {
   id: string;
@@ -43,6 +48,11 @@ export type ReelInfo = {
   inFeed: boolean;
   allowDownload: boolean;
   allowRemix: boolean;
+  allowTemplate: boolean;
+  canTemplate: boolean;
+  hasSubtitles: boolean;
+  // Омори Reel-и санҷишӣ, танҳо ба муаллиф
+  trial: { views: number; people: number; averageMs: number } | null;
   canDownload: boolean;
   canRemix: boolean;
   remixOf: { id: string; author: { id: string; username: string } } | null;
@@ -57,6 +67,9 @@ export type TaggedPerson = {
   mediaId: string | null;
   x: number | null;
   y: number | null;
+  // Танҳо дар қайди худам (R-156)
+  approved?: boolean;
+  onGrid?: boolean;
 };
 export type Post = {
   id: string;
@@ -72,7 +85,8 @@ export type Post = {
     verified?: boolean;
     followStatus: FollowStatus;
   };
-  state: "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED" | "ARCHIVED";
+  state:
+    "DRAFT" | "PROCESSING" | "SCHEDULED" | "PUBLISHED" | "FAILED" | "ARCHIVED";
   caption: string | null;
   place?: string | null;
   topics?: string[];
@@ -80,6 +94,7 @@ export type Post = {
   audio?: (Audio & { startMs: number }) | null;
   translatable?: boolean;
   aspect: number | null;
+  grid?: Grid | null;
   createdAt: string;
   publishedAt: string | null;
   media: Media[];
@@ -90,6 +105,15 @@ export type Post = {
   shareCount: number;
   likesHidden: boolean;
   commentsOff: boolean;
+  commentAudience: Audience;
+  canComment: boolean;
+  aiLabel: boolean;
+  soundOff: boolean; // садои видео хомӯш карда шудааст
+  collaborators: Collaborator[];
+  // Танҳо барои муаллиф
+  publishAt?: string | null;
+  repostsOff?: boolean;
+  audioChange?: "PENDING" | "FAILED" | null;
   canRepost: boolean;
   pinned: boolean;
   viewer: {
@@ -179,7 +203,10 @@ export const usePost = (id: string) =>
     staleTime: 0,
     gcTime: 0,
     refetchInterval: ({ state }) =>
-      whileProcessing(state.data?.state === "PROCESSING"),
+      whileProcessing(
+        state.data?.state === "PROCESSING" ||
+          state.data?.audioChange === "PENDING",
+      ),
   });
 
 export const usePending = () =>
@@ -212,6 +239,39 @@ export function useEditPost(id: string) {
   });
 }
 
+const SCHEDULED = ["posts-scheduled"];
+export const useScheduledPosts = () =>
+  useQuery({
+    queryKey: SCHEDULED,
+    queryFn: () => api<{ posts: Post[] }>("/posts/scheduled"),
+    staleTime: 0,
+  });
+
+// Интихобҳои муаллиф баъди нашр (018).
+export function useEditOptions(id: string) {
+  const client = useQueryClient();
+  return useMutation<Post, ApiError, Record<string, unknown>>({
+    mutationFn: (body) => api<Post>(`/posts/${id}`, { method: "PATCH", body }),
+    onSuccess(post) {
+      patchPost(client, id, () => post);
+      client.invalidateQueries({ queryKey: SCHEDULED });
+      return client.invalidateQueries({ queryKey: ["comments", id] });
+    },
+  });
+}
+
+export function usePublishNow(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<Post>(`/posts/${id}/publish`, { method: "POST" }),
+    onSuccess(post) {
+      patchPost(client, id, () => post);
+      client.invalidateQueries({ queryKey: SCHEDULED });
+      return refreshOwnPosts(client);
+    },
+  });
+}
+
 export function useDeletePost(id: string) {
   const client = useQueryClient();
   const accountId = useRef(
@@ -230,6 +290,7 @@ export function useDeletePost(id: string) {
       }),
     onSuccess() {
       dropPosts(client, (post) => post.id === id);
+      client.invalidateQueries({ queryKey: SCHEDULED });
       return refreshOwnPosts(client);
     },
   });

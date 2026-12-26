@@ -2,9 +2,10 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
-import { Check, Users } from "lucide-react";
+import { Check, Megaphone, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { NewChannel } from "@/features/channels/NewChannel";
 import { NewGroup } from "@/features/groups/NewGroup";
 import { useFail } from "@/features/interactions/api";
 import { RowsSkeleton } from "@/features/interactions/RowsSkeleton";
@@ -57,6 +58,8 @@ function NewMessageDialog({ onOpen }: Props) {
   const start = useOpenChat(onOpen);
   const people = query.data?.pages.flatMap((page) => page.people);
   const [group, setGroup] = useState(false);
+  const [channel, setChannel] = useState(false);
+  if (channel) return <NewChannel onClose={closeNewMessage} />;
   if (group) return <NewGroup onClose={closeNewMessage} />;
   return (
     <Dialog open onOpenChange={(open) => !open && closeNewMessage()}>
@@ -81,6 +84,14 @@ function NewMessageDialog({ onOpen }: Props) {
           >
             <Users className="size-5" aria-hidden="true" />
             {t.groups.create}
+          </button>
+          <button
+            type="button"
+            onClick={() => setChannel(true)}
+            className="flex min-h-13 shrink-0 items-center gap-3 border-b border-line px-4 text-left text-sm font-semibold -outline-offset-2 hover:bg-surface"
+          >
+            <Megaphone className="size-5" aria-hidden="true" />
+            {t.channels.create}
           </button>
           <div className="min-h-0 flex-1 overflow-y-auto py-2">
             {!people ? (

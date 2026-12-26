@@ -2,6 +2,7 @@ import { invalid } from "../utils/errors.js";
 import { NOTIFICATION_KINDS } from "./notify.js";
 import { LANGUAGES } from "./authRules.js";
 
+const TAG_POLICIES = ["EVERYONE", "FOLLOWING", "NOBODY"];
 const THEMES = ["LIGHT", "DARK", "SYSTEM"];
 export const MAX_REPORT = 1000;
 
@@ -27,6 +28,8 @@ const RULES = {
     new Set(value).size === value.length &&
     value.every((kind) => NOTIFICATION_KINDS.includes(kind)),
   activeStatus: (value) => typeof value === "boolean",
+  tagPolicy: (value) => TAG_POLICIES.includes(value),
+  tagApproval: (value) => typeof value === "boolean",
 };
 
 const toSettings = ({
@@ -35,7 +38,17 @@ const toSettings = ({
   timeZone,
   mutedNotifications,
   activeStatus,
-}) => ({ theme, language, timeZone, mutedNotifications, activeStatus });
+  tagPolicy,
+  tagApproval,
+}) => ({
+  theme,
+  language,
+  timeZone,
+  mutedNotifications,
+  activeStatus,
+  tagPolicy,
+  tagApproval,
+});
 
 export function createSettingsService(db) {
   return {

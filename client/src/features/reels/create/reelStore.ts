@@ -2,7 +2,8 @@ import { create } from "zustand";
 import type { Audio } from "@/features/posts/api";
 import { api, type ApiError } from "@/shared/api/client";
 import type { Topic } from "@/shared/i18n/topics";
-import type { Reel } from "../api";
+import { NO_OPTIONS } from "@/features/posts/options/values";
+import type { Clip, Cue, Reel, Template } from "../api";
 import { readCover, readVideo, type ReelProblem } from "./reelFiles";
 
 export type Source = {
@@ -37,6 +38,10 @@ const empty = () => ({
   failed: false,
   mode: "publish" as "publish" | "draft",
 
+  // Чанд клип (R-165). Холӣ: як видеои оддӣ бо trim.
+  clips: [] as Clip[],
+  template: null as Template | null,
+
   trim: { startMs: 0, endMs: 0 },
   look: null as number | null, // лаҳзае, ки пешнамоиш нишон медиҳад (мс аз аввали файл)
   coverAtMs: 0, // аз аввали қисми буридашуда
@@ -52,7 +57,10 @@ const empty = () => ({
   inFeed: true,
   allowDownload: false,
   allowRemix: true,
-  comments: true,
+  allowTemplate: true,
+  trial: false,
+  subtitles: [] as Cue[],
+  options: NO_OPTIONS,
   likes: true,
 
   uploadKey: "",
@@ -69,24 +77,33 @@ export const change = (patch: Partial<ReelDraft>) =>
   set({ ...patch, dirty: true });
 
 export function resetReel() {
-  const { source, coverFile } = get();
+  const { source, coverFile, clips } = get();
+  for (const clip of clips) if (clip.file) URL.revokeObjectURL(clip.url);
   if (source?.file) URL.revokeObjectURL(source.url);
   if (coverFile?.file) URL.revokeObjectURL(coverFile.url);
   set(empty());
 }
 const busy = () => ["uploading", "saving"].includes(get().phase);
 
-export function openReelCreate(start: { audio?: Audio; remixOf?: Reel } = {}) {
+export function openReelCreate(
+  start: { audio?: Audio; remixOf?: Reel; template?: Template } = {},
+) {
   // Нашри пешина ҳанӯз меравад: равзанааш бармегардад.
   if (busy()) return set({ open: true });
   resetReel();
   set({
     open: true,
-    audio: start.audio ?? null,
+    audio: start.template?.audio ?? start.audio ?? null,
+    audioStartMs: start.template?.audioStartMs ?? 0,
+    template: start.template ?? null,
     remixOf: start.remixOf ?? null,
   });
 }
 export const remixReel = (reel: Reel) => openReelCreate({ remixOf: reel });
+
+// «Истифодаи шаблон»: аудио ва дарозии клипҳо, видеои аслӣ не (R-168).
+export const openTemplate = async (id: string) =>
+  openReelCreate({ template: await api<Template>(`/reels/${id}/template`) });
 
 // Draft ё Reel-и ноком аз сервер, ҳатто аз браузери дигар (010-AC24).
 export async function openReel(id: string) {
@@ -109,9 +126,19 @@ export async function openReel(id: string) {
       source: {
         url: video.url,
         mimeType: video.mimeType,
-        durationMs: video.durationMs,
+        durationMs: edit.clips.length ? edit.trim.endMs : video.durationMs,
       },
       remixOf: remixOf || null,
+      clips: edit.clips.map(({ media, ...clip }) => ({
+        ...clip,
+        key: clip.mediaId,
+        url: media.url,
+        mimeType: media.mimeType,
+        isImage: media.mimeType.startsWith("image/"),
+        durationMs: media.durationMs ?? 10_000,
+      })),
+      subtitles: edit.subtitles,
+      trial: edit.trial,
       trim: edit.trim,
       look: edit.trim.startMs + edit.cover.atMs,
       coverAtMs: edit.cover.atMs,
@@ -131,7 +158,13 @@ export async function openReel(id: string) {
       inFeed: reel.reel.inFeed,
       allowDownload: reel.reel.allowDownload,
       allowRemix: reel.reel.allowRemix,
-      comments: !reel.commentsOff,
+      allowTemplate: reel.reel.allowTemplate,
+      options: {
+        aiLabel: reel.aiLabel,
+        audience: reel.commentsOff ? "NOBODY" : reel.commentAudience,
+        publishAt: reel.publishAt ?? null,
+        collaborators: reel.collaborators,
+      },
       likes: !reel.likesHidden,
       sent: true,
     });

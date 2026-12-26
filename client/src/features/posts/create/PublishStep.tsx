@@ -11,6 +11,7 @@ import { SafeLink } from "@/shared/ui/SafeLink";
 import { refreshOwnPosts, usePost, useRetryPost } from "../api";
 import { removeItem, resetCreate, useCreate } from "./createStore";
 import { usePublish } from "./usePublish";
+import { ScheduledDone } from "../options/Scheduled";
 
 export function PublishStep() {
   const { postId } = useCreate();
@@ -122,6 +123,8 @@ function Processing({ id }: { id: string }) {
         </Button>
       </>
     );
+  if (state === "SCHEDULED")
+    return <ScheduledDone post={post!} onOpen={resetCreate} />;
   if (state === "FAILED")
     return (
       <>

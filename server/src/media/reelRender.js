@@ -1,33 +1,11 @@
-import { execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
-import { promisify } from "node:util";
-import ffmpeg from "@ffmpeg-installer/ffmpeg";
+import { encode, seconds } from "./encode.js";
 import { optimizeImage, SCALE } from "./optimize.js";
-import { probeMedia, SAFE_ENV, SAFE_INPUT } from "./probe.js";
+import { probeMedia, SAFE_INPUT } from "./probe.js";
 
-const run = promisify(execFile);
 // Remix: ду нимаи баробари экрани 9:16, асл дар чап (010-AC29).
 const HALF = { width: 360, height: 1280 };
 const half = `scale=${HALF.width}:${HALF.height}:force_original_aspect_ratio=increase,crop=${HALF.width}:${HALF.height},setsar=1,fps=30`;
-const seconds = (ms) => (ms / 1000).toFixed(3);
-
-const encode = (args, output, timeout) =>
-  run(
-    ffmpeg.path,
-    [
-      "-y",
-      "-nostdin",
-      "-v",
-      "error",
-      ...args,
-      "-map_metadata",
-      "-1",
-      "-threads",
-      "2",
-      output,
-    ],
-    { env: SAFE_ENV, timeout, maxBuffer: 16_000_000, windowsHide: true },
-  );
 
 // Як гузариши FFmpeg аз рӯйи дастури ReelEdit: буридан, Remix ва омехтани садо.
 // remix: файли асл ё null. audio: { file, startMs } ё null. Баландии садо 0–100.
@@ -118,6 +96,65 @@ export async function renderReel({
     width: made.width,
     height: made.height,
     hasAudio: made.hasAudio,
+  };
+}
+
+const BOOMERANG_MS = 2000;
+const BOOMERANG_LOOPS = 3;
+// Boomerang (R-161): то 2 сонияи аввал пешу қафо, бе садо. Такрор бе рамзгузории дуюм мешавад.
+export async function renderBoomerang({ input, once, output }) {
+  await encode(
+    [
+      ...SAFE_INPUT,
+      "-t",
+      seconds(BOOMERANG_MS),
+      "-i",
+      input,
+      "-filter_complex",
+      `[0:v:0]${SCALE},fps=30,setsar=1,split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1[v]`,
+      "-map",
+      "[v]",
+      "-an",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-crf",
+      "26",
+      "-pix_fmt",
+      "yuv420p",
+      "-f",
+      "mp4",
+    ],
+    once,
+    5 * 60_000,
+  );
+  await encode(
+    [
+      "-stream_loop",
+      String(BOOMERANG_LOOPS - 1),
+      ...SAFE_INPUT,
+      "-i",
+      once,
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4",
+    ],
+    output,
+    60_000,
+  );
+  const made = await probeMedia(output);
+  if (!made?.width || made.hasAudio)
+    throw new Error("OPTIMIZED_MEDIA_MISMATCH");
+  return {
+    mimeType: "video/mp4",
+    byteSize: (await stat(output)).size,
+    durationMs: made.durationMs,
+    width: made.width,
+    height: made.height,
   };
 }
 

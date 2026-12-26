@@ -1,15 +1,17 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
-import { readRequired } from "./caption.js";
+import { readRequired, readText } from "./caption.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
 import { hasHiddenWord } from "./hiddenWords.js";
-import { notify, notifyComment, withdraw } from "./notify.js";
+import { notify, notifyComment, notifyEdited, withdraw } from "./notify.js";
 import { lockOwn } from "./post.js";
 import { readPublication } from "./publication.js";
 import { isRestricted, notBlocked } from "./relations.js";
+import { STICKERS } from "./storyElements.js";
 
 const PAGE = 20;
 const MAX_LENGTH = 2200;
+const EDIT_MS = 15 * 60_000;
 const MAX_PINS = 3;
 
 const include = {
@@ -98,7 +100,9 @@ async function toComments(db, post, viewerId, rows) {
       avatarMediaId: row.author.profile?.avatarMediaId ?? null,
     },
     body: row.body,
+    sticker: row.sticker,
     createdAt: row.createdAt,
+    edited: Boolean(row.editedAt),
     pinned: Boolean(row.pinnedAt),
     likeCount: number(likes, "commentId", row.id),
     liked: own.some((like) => like.commentId === row.id),
@@ -165,8 +169,15 @@ export function createCommentService(db) {
     },
     async create(authorId, input) {
       if (typeof input.postId !== "string") throw invalid("postId");
-      const body = readRequired(input.body, "body", MAX_LENGTH);
+      const { sticker = null } = input;
+      if (sticker !== null && !STICKERS.includes(sticker))
+        throw appError(409, "STICKER_UNAVAILABLE");
+      // Матн танҳо бо стикер холӣ буда метавонад (018-AC16).
+      const body = sticker
+        ? (readText(input.body ?? "", "body", MAX_LENGTH)?.trim() ?? "")
+        : readRequired(input.body, "body", MAX_LENGTH);
       const post = await openPost(db, input.postId, authorId);
+      if (!post.canComment) throw appError(403, "COMMENTS_LIMITED");
       let parentId = null;
       if (input.parentId !== undefined && input.parentId !== null) {
         const { comment } = await openComment(
@@ -185,6 +196,7 @@ export function createCommentService(db) {
             authorId,
             parentId,
             body,
+            sticker,
             state: (await isRestricted(tx, post.authorId, authorId))
               ? "PENDING"
               : "VISIBLE",
@@ -242,8 +254,37 @@ export function createCommentService(db) {
       });
       return { id, liked: false };
     },
-    // { pinned } ё { approved: true }, танҳо муаллифи пост.
+    // 15 дақиқаи аввал. Матни нав аз Restrict ва Hidden Words аз нав мегузарад, лайк ва ҷавобҳо мемонанд (R-195).
+    async edit(id, authorId, input) {
+      const { post, comment } = await openComment(db, id, authorId);
+      if (comment.authorId !== authorId) throw forbidden();
+      const body = comment.sticker
+        ? (readText(input.body ?? "", "body", MAX_LENGTH)?.trim() ?? "")
+        : readRequired(input.body, "body", MAX_LENGTH);
+      await withTransaction(db, async (tx) => {
+        if (Date.now() - comment.createdAt.getTime() > EDIT_MS)
+          throw appError(409, "COMMENT_TIME_OVER");
+        const pending = await isRestricted(tx, post.authorId, authorId);
+        const saved = await tx.comment.update({
+          where: { id },
+          data: {
+            body,
+            editedAt: new Date(),
+            hidden:
+              authorId !== post.authorId &&
+              (await hasHiddenWord(tx, post.authorId, body)),
+            ...(pending && { state: "PENDING", pinnedAt: null }),
+          },
+        });
+        // Танҳо номҳои нав хабар мегиранд, муаллифи пост аллакай хабар дорад.
+        if (saved.state === "VISIBLE" && !saved.hidden)
+          await notifyEdited(tx, post, saved, comment.body);
+      });
+      return one(db, post, authorId, id);
+    },
+    // { pinned } ё { approved: true }, танҳо муаллифи пост. { body }: таҳрири нависанда.
     async manage(id, viewerId, input) {
+      if ("body" in input) return this.edit(id, viewerId, input);
       const [[field, value] = [], ...rest] = Object.entries(input);
       const known =
         !rest.length &&

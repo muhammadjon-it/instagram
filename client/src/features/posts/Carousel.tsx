@@ -2,9 +2,11 @@
 
 import { cn } from "cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMe } from "@/features/auth/session";
 import { RepostBubble } from "@/features/interactions/RepostBubble";
-import { useT } from "@/shared/i18n/LocaleProvider";
+import { formatDate } from "@/shared/i18n/dates";
+import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import type { Post } from "./api";
 import { PostTags } from "./PostTags";
@@ -24,8 +26,10 @@ export function Carousel({
   post,
   fill,
   frame,
+  onSlide,
 }: {
   post: Post;
+  onSlide?: (index: number) => void; // матни слайд дар зери пост иваз мешавад
   fill?: boolean;
   frame?: string;
 }) {
@@ -34,11 +38,20 @@ export function Carousel({
   const track = useRef<HTMLDivElement>(null);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [index, setIndex] = useState(0);
+  const { locale } = useLocale();
+  const { timeZone } = useMe();
   const { media, author } = post;
+  // Бе тавсиф экранхон номи муаллиф ва санаи нашрро мехонад (018-AC10).
+  const day = formatDate(
+    new Date(post.publishedAt ?? post.createdAt),
+    locale,
+    timeZone,
+  );
   const count = media.length;
   // Пости як видео ҳар навозишро мешуморад, акс ва карусел ҳар намоишро (R-023).
   const onlyVideo = count === 1 && media[0].mimeType.startsWith("video/");
   useSeen(post, root, onlyVideo);
+  useEffect(() => onSlide?.(index), [index, onSlide]);
   const go = (next: number) => {
     if (next < 0 || next >= count || !track.current) return;
     // Тугмаи охирин нест ва слайди пештара ғайрифаъол мешавад: фокус ба худи карусел мегузарад.
@@ -100,13 +113,14 @@ export function Carousel({
                   watched={onlyVideo ? post : undefined}
                   src={file.url}
                   label={`${t.profile.video}: ${t.posts.slide(i + 1, count)}`}
+                  silent={post.soundOff}
                   active={i === index}
                   near={Math.abs(i - index) <= 1}
                 />
               ) : (
                 <img
                   src={file.url}
-                  alt={label}
+                  alt={file.alt || `${label}, ${day}`}
                   loading={i ? "lazy" : undefined}
                   className={cn(
                     "size-full",

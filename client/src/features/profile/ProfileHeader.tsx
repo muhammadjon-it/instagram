@@ -20,6 +20,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { ContactDialog, hasContact } from "@/features/business/ContactDialog";
 import { useOpenChat } from "@/features/direct/NewMessage";
+import { ProfileChannels } from "@/features/channels/ProfileChannels";
 import { LiveBadge } from "@/features/live/LiveBadge";
 import { ProfileNote } from "@/features/notes/ProfileNote";
 import { LogoutDialog } from "@/features/settings/LogoutDialog";
@@ -39,6 +40,7 @@ import { ConfirmDialog, SMALL_DIALOG } from "./ConfirmDialog";
 import { ProfileFollowButton } from "./FollowButton";
 import { formatCount, linkLabel } from "./format";
 import { PeopleDialog } from "./PeopleDialog";
+import { ProfileSong } from "./ProfileSong";
 import { ShareDialog } from "./ShareDialog";
 import { useRestrict, type PeopleKind, type Profile } from "./useProfile";
 
@@ -209,9 +211,13 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           </div>
         </div>
       </div>
+      {profile.song && (
+        <ProfileSong key={profile.song.audio.id} song={profile.song} />
+      )}
       <div className="empty:hidden md:hidden">
         <About profile={profile} onLinks={() => setOpen("links")} />
       </div>
+      {!blocked && <ProfileChannels accountId={id} />}
       {restriction.restricted && !blocked && (
         <p className="rounded-xl bg-surface px-4 py-3 text-sm">
           <span className="font-semibold">{t.profile.restricted}</span>

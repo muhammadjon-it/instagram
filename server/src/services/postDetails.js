@@ -1,4 +1,4 @@
-import { appError, invalid } from "../utils/errors.js";
+import { appError, forbidden, invalid } from "../utils/errors.js";
 import { visibleAccount } from "./accountState.js";
 import { viewablePosts } from "./access.js";
 import {
@@ -10,6 +10,7 @@ import {
 import { readText } from "./caption.js";
 import { notify, withdraw } from "./notify.js";
 import { notBlocked } from "./relations.js";
+import { requireTaggable } from "./tagPolicy.js";
 
 export const MAX_PEOPLE = 20;
 const MAX_PLACE = 100;
@@ -53,7 +54,8 @@ export async function readPeople(tx, authorId, input, media) {
     where: { AND: [{ id: { in: ids } }, notBlocked(authorId), visibleAccount] },
   });
   if (found !== ids.length) throw invalid("people");
-  return rows;
+  const manual = await requireTaggable(tx, authorId, ids);
+  return rows.map((row) => ({ ...row, approved: !manual.has(row.accountId) }));
 }
 
 // Мусиқии интихобшуда. Дастнорас: 409 AUDIO_UNAVAILABLE ва чизе сохта намешавад (017-AC15).
@@ -109,6 +111,26 @@ export async function notifyTags(tx, { id, authorId }) {
       actorId: authorId,
       postId: id,
     });
+}
+
+// Иҷозат ба Tagged ва илова ба тӯри худ (R-156).
+export async function updateMyTag(db, accountId, postId, input) {
+  const data = {};
+  for (const key of ["approved", "onGrid"]) {
+    if (input[key] === undefined) continue;
+    if (typeof input[key] !== "boolean") throw invalid(key);
+    data[key] = input[key];
+  }
+  if (!Object.keys(data).length) throw invalid("approved");
+  // Ба тӯр танҳо пости тасдиқшуда меравад.
+  if (data.onGrid) data.approved = true;
+  if (data.approved === false) data.onGrid = false;
+  const { count } = await db.postPerson.updateMany({
+    where: { postId, accountId, post: viewablePosts(accountId) },
+    data,
+  });
+  if (!count) throw forbidden();
+  return { id: postId, ...data };
 }
 
 export async function removeMyTag(db, accountId, postId) {
@@ -170,6 +192,10 @@ export async function readDetails(db, viewerId, ids) {
             mediaId: one.mediaId,
             x: one.x,
             y: one.y,
+            ...(one.accountId === viewerId && {
+              approved: one.approved,
+              onGrid: one.onGrid,
+            }),
           })),
           audio: track
             ? { ...toAudio(track), startMs: row.audioStartMs }

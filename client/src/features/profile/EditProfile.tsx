@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { FormError } from "@/features/auth/FormError";
 import { useMe } from "@/features/auth/session";
+import { MusicRow, type Music } from "@/features/posts/create/MusicPicker";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
@@ -88,10 +89,15 @@ function Form({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
   const [links, setLinks] = useState(
     profile.links.length ? profile.links : [""],
   );
+  const song = profile.song ?? null;
+  const [music, setMusic] = useState<Music | null>(song);
   const [checked, setChecked] = useState(false);
+  const songChanged =
+    music?.audio.id !== song?.audio.id || music?.startMs !== song?.startMs;
 
   const filled = clean(links);
   const changed =
+    songChanged ||
     name.trim() !== (profile.displayName ?? "") ||
     bio.trim() !== (profile.bio ?? "") ||
     filled.join("\n") !== profile.links.join("\n");
@@ -112,7 +118,14 @@ function Form({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
     if (save.isPending || !changed) return;
     if (filled.some((link) => !linkSchema.safeParse(link).success)) return;
     try {
-      await save.mutateAsync({ displayName: name, bio, links: filled });
+      await save.mutateAsync({
+        displayName: name,
+        bio,
+        links: filled,
+        ...(songChanged && {
+          song: music && { id: music.audio.id, startMs: music.startMs },
+        }),
+      });
     } catch {
       return; // хато дар поён, дар FormError ё назди майдон
     }
@@ -199,6 +212,11 @@ function Form({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
         error={serverError("displayName")}
         onChange={(event) => setName(event.target.value)}
       />
+      <fieldset>
+        <legend className={title}>{t.profileExtras.song}</legend>
+        <p className="pb-2 text-sm text-muted">{t.profileExtras.songHint}</p>
+        <MusicRow music={music} onChange={setMusic} />
+      </fieldset>
       <FormError error={save.error} pending={save.isPending} onRetry={submit} />
       <Button
         type="submit"

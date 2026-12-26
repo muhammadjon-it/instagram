@@ -1,5 +1,5 @@
 import { withTransaction } from "../db/transaction.js";
-import { forbidden, invalid } from "../utils/errors.js";
+import { appError, forbidden, invalid } from "../utils/errors.js";
 import {
   audioInclude,
   requireAudio,
@@ -8,6 +8,8 @@ import {
 } from "./audioAccess.js";
 import { readRequired, readText } from "./caption.js";
 import { createConversationService } from "./conversation.js";
+import { readFilter } from "./hiddenWords.js";
+import { requireList } from "./peopleLists.js";
 import { readPlace } from "./postDetails.js";
 import { DAY_MS } from "./publication.js";
 import { notBlocked } from "./relations.js";
@@ -15,9 +17,10 @@ import { STICKERS } from "./storyElements.js";
 
 export const MAX_NOTE = 60;
 const LIMIT = 100;
-const AUDIENCES = ["FRIENDS", "CLOSE_FRIENDS"];
+const AUDIENCES = ["FRIENDS", "CLOSE_FRIENDS", "LIST"];
 // Рангҳои ҳубоб: client/src/features/notes/NoteContent.tsx
 const COLORS = ["sunset", "berry", "ocean", "forest", "night"];
+const MAX_COMMENT = 200;
 
 // Ягона қоидаи «Дӯстон» ва Close Friends барои Note ва Instant (R-115, R-136).
 // FRIENDS: ҳар ду ба ҳамдигар обунаанд.
@@ -35,6 +38,10 @@ export const audienceRule = (viewerId) => ({
       audience: "CLOSE_FRIENDS",
       account: { closeFriends: { some: { friendId: viewerId } } },
     },
+    {
+      audience: "LIST",
+      list: { members: { some: { accountId: viewerId } } },
+    },
   ],
 });
 // 24 соат ҳангоми хондан санҷида мешавад, пас сервери хомӯш онро дароз намекунад.
@@ -44,14 +51,19 @@ export const visibleNotes = (viewerId) => ({
   ...audienceRule(viewerId),
 });
 
-const toNote = (row, audio) => ({
+const toNote = (row, viewerId, audio) => ({
   id: row.id,
   body: row.body,
-  audience: row.audience,
+  // Рӯйхати худӣ танҳо ба соҳиб маълум аст (R-179).
+  audience:
+    row.audience === "LIST" && row.accountId !== viewerId
+      ? "FRIENDS"
+      : row.audience,
   audio: audio ? toAudio(audio) : null,
   place: row.place,
   sticker: row.sticker,
   color: row.color,
+  commentsOn: row.commentsOn,
   createdAt: row.createdAt,
   expiresAt: row.expiresAt,
 });
@@ -81,10 +93,31 @@ export async function readNote(db, accountId, viewerId) {
         : { AND: [{ accountId }, visibleNotes(viewerId)] },
   });
   if (!row) return null;
-  return toNote(row, (await audiosOf(db, viewerId, [row])).get(row.audioId));
+  const audios = await audiosOf(db, viewerId, [row]);
+  return toNote(row, viewerId, audios.get(row.audioId));
 }
 
+const authorOf = ({ account }) => ({
+  id: account.id,
+  username: account.username,
+  displayName: account.profile?.displayName ?? null,
+  avatarMediaId: account.profile?.avatarMediaId ?? null,
+});
+
 export function createNoteService(db) {
+  // Шарҳро ҳамон аудиторияи Note мебинад, агар соҳиб иҷозат дода бошад (R-178).
+  async function requireOpen(id, viewerId) {
+    const note = await db.note.findFirst({
+      where: {
+        AND: [
+          { id, commentsOn: true },
+          { OR: [ownNote(viewerId), visibleNotes(viewerId)] },
+        ],
+      },
+    });
+    if (!note) throw forbidden();
+    return note;
+  }
   return {
     async list(viewerId) {
       const [own, rows] = await Promise.all([
@@ -100,19 +133,16 @@ export function createNoteService(db) {
       return {
         own,
         notes: rows.map((row) => ({
-          ...toNote(row, audios.get(row.audioId)),
-          author: {
-            id: row.account.id,
-            username: row.account.username,
-            displayName: row.account.profile?.displayName ?? null,
-            avatarMediaId: row.account.profile?.avatarMediaId ?? null,
-          },
+          ...toNote(row, viewerId, audios.get(row.audioId)),
+          author: authorOf(row),
         })),
       };
     },
     // Note-и нав пешинаро иваз мекунад. id-и нав: ҷавоб ба Note-и кӯҳна ба нав намеравад.
     async save(accountId, input) {
-      if (!AUDIENCES.includes(input.audience)) throw invalid("audience");
+      const { audience, listId = null, commentsOn = false } = input;
+      if (!AUDIENCES.includes(audience)) throw invalid("audience");
+      if (typeof commentsOn !== "boolean") throw invalid("commentsOn");
       const place = readPlace(input.place);
       const sticker = oneOf(input.sticker, STICKERS, "sticker");
       const color = oneOf(input.color, COLORS, "color");
@@ -128,26 +158,85 @@ export function createNoteService(db) {
       const createdAt = new Date();
       const row = await withTransaction(db, async (tx) => {
         await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${accountId} FOR NO KEY UPDATE`;
+        const list =
+          audience === "LIST" ? await requireList(tx, accountId, listId) : null;
         await tx.note.deleteMany({ where: { accountId } });
         return tx.note.create({
           data: {
             accountId,
             body,
-            audience: input.audience,
+            audience,
+            listId: list,
             audioId: audio?.id,
             place,
             sticker,
             color,
+            commentsOn,
             createdAt,
             expiresAt: new Date(createdAt.getTime() + DAY_MS),
           },
         });
       });
-      return toNote(row, audio);
+      return toNote(row, accountId, audio);
     },
     async remove(accountId) {
       await db.note.deleteMany({ where: { accountId } });
       return { note: null };
+    },
+    async comments(id, viewerId) {
+      const note = await requireOpen(id, viewerId);
+      const rows = await db.noteComment.findMany({
+        where: {
+          noteId: id,
+          account: notBlocked(viewerId),
+          // Шарҳи Restrict-шуда танҳо барои нависандааш, мисли пост (R-123).
+          OR: [
+            { accountId: viewerId },
+            {
+              account: {
+                restrictedBy: {
+                  none: { ownerId: note.accountId, restricted: true },
+                },
+              },
+            },
+          ],
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: LIMIT,
+        include: { account: { include: { profile: true } } },
+      });
+      const isHidden = await readFilter(db, note.accountId);
+      const shown = rows.filter(
+        (row) => row.accountId === viewerId || !isHidden(row.body),
+      );
+      return {
+        comments: shown.map((row) => ({
+          id: row.id,
+          body: row.body,
+          createdAt: row.createdAt,
+          author: authorOf(row),
+          canDelete: [row.accountId, note.accountId].includes(viewerId),
+        })),
+      };
+    },
+    async comment(id, accountId, input) {
+      const body = readRequired(input.body, "body", MAX_COMMENT);
+      await requireOpen(id, accountId);
+      if ((await db.noteComment.count({ where: { noteId: id } })) >= LIMIT)
+        throw appError(409, "NOTE_COMMENT_LIMIT");
+      await db.noteComment.create({ data: { noteId: id, accountId, body } });
+      return this.comments(id, accountId);
+    },
+    // Соҳиби Note ё худи нависанда.
+    async removeComment(commentId, accountId) {
+      const { count } = await db.noteComment.deleteMany({
+        where: {
+          id: commentId,
+          OR: [{ accountId }, { note: { accountId } }],
+        },
+      });
+      if (!count) throw forbidden();
+      return { id: commentId };
     },
     // messages: createMessageService аз 009. Ҷавоб: { id, duplicate }.
     async reply(id, senderId, { body, clientMessageId }, messages) {

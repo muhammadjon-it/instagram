@@ -14,6 +14,7 @@ async function openMedia(db, id, viewerId) {
     include: {
       post: { select: { id: true, state: true } },
       audio: { select: { id: true } },
+      reelClip: { select: { postId: true } },
       stories: {
         where: viewableStories(viewerId),
         select: { id: true },
@@ -56,7 +57,8 @@ async function openMedia(db, id, viewerId) {
   if (!media) throw forbidden();
   const isOwner = media.ownerId === viewerId;
   const isDraft =
-    isOwner && (media.post?.state === "DRAFT" || Boolean(media.draftId));
+    isOwner &&
+    (media.post?.state === "DRAFT" || Boolean(media.draftId ?? media.reelClip));
   // Касе, ки бинандаро бастааст, аксашро низ нишон намедиҳад (R-123).
   const isAvatar =
     isVisible(media.owner) &&

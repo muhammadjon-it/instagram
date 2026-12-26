@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Topic } from "@/shared/i18n/topics";
+import { NO_OPTIONS } from "../options/values";
 import type { Music } from "./MusicPicker";
 import { CENTRE, originalAspect, type Crop } from "./crop";
 import { MAX_FILES, readFile, type FileInfo, type FileProblem } from "./files";
@@ -16,6 +17,7 @@ export type Item = FileInfo & {
   error?: string; // messageKey
   cover?: { atMs: number } | { file: File }; // танҳо видео
   draftMediaId?: string; // файли аслӣ дар Draft
+  alt?: string; // тавсифи акс
 };
 export type Person = {
   accountId: string;
@@ -53,6 +55,7 @@ const empty = () => ({
   place: "",
   people: [] as Person[],
   music: null as Music | null,
+  options: NO_OPTIONS,
   draftId: null as string | null,
   problems: [] as FileProblem[],
   tooMany: false,

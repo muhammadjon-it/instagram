@@ -1,4 +1,5 @@
 import { createConversationService } from "../services/conversation.js";
+import { setVanishing } from "../services/vanish.js";
 import { ok } from "../utils/respond.js";
 
 const service = ({ db, live, now }) =>
@@ -37,6 +38,13 @@ export async function configureConversation(ctx) {
   );
   tellMe(ctx);
   return ok(chat);
+}
+// Паёмҳои худнестшаванда: реҷаро ҳар ду тараф мебинанд (R-171)
+export async function vanishConversation(ctx) {
+  const { db, params, actorId, body, now, chatEvents, afterCommit } = ctx;
+  const id = await setVanishing(db, params.id, actorId, body.on, now?.());
+  if (id) afterCommit(() => chatEvents.message(id));
+  return ok(await service(ctx).summary(params.id, actorId));
 }
 export async function acceptConversation(ctx) {
   const chat = await service(ctx).accept(ctx.params.id, ctx.actorId);

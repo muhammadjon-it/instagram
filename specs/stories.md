@@ -64,3 +64,21 @@
 - Story мусиқӣ (`audio: {id, startMs}`) ва то 10 стикер (элементи `STICKER`: ном ва андоза 0,5–3) мегирад. Расмҳо: `client/public/stickers/`.
 - Стикер ё оҳанги дастнорас нашрро сар намекунад (`409 STICKER_UNAVAILABLE`).
 - Draft-и Story ҳамон API-и Draft-и постро истифода мебарад (`kind: STORY`).
+
+## Иловаҳо (020)
+
+- Навъҳои нави элемент: `QUIZ`, `COUNTDOWN`, `ADD_YOURS`, `TEXT`, `DRAW`. `correct`-и Quiz танҳо ба муаллиф ва ба касе, ки ҷавоб додааст, меравад.
+- Занҷири Add Yours: `StoryChain`; ҳар рӯйхат аз `activeStories` мегузарад.
+- Ёдраскунии Countdown: `services/storyReminder.js`, аз таймери `scheduled.js`.
+- Таҳрир дар 15 дақиқа: `PATCH /api/stories/:id`. Poll ё Quiz-и ҷавобдор қулф аст.
+- `StoryView.watched` — фоизи тамошо, танҳо дар `/viewers`-и муаллиф.
+
+## Рӯйхатҳои худӣ ва пинҳон кардан (023)
+
+- Аудиторияи сеюм `LIST`: танҳо одамони рӯйхати интихобшуда. Ба тамошобин он ҳамчун `ALL` меравад, то номи рӯйхат маълум нашавад.
+- Касе, ки дар «Story-ро пинҳон кардан» аст, на Story ва на Highlight-ро мебинад. Қоида дар `services/storyAccess.js`.
+- API: `/api/people-lists` (рӯйхатҳо), `/api/people-lists/:id/members` (одамон), id `story-hidden` барои пинҳон кардан. Танзим: `/settings/lists`.
+
+## Қатори «Ба қарибӣ тамом мешавад» (026)
+
+`GET /api/stories/ending`: Stories-и нодидаи обунаҳо, ки камтар аз 3 соат доранд. Дар лента баъди пости дуюм меистад.

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, LoaderCircle } from "lucide-react";
 import { useEffect } from "react";
 import { refreshOwnPosts, useRetryPost } from "@/features/posts/api";
+import { ScheduledDone } from "@/features/posts/options/Scheduled";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -97,6 +98,8 @@ function Processing({ id }: { id: string }) {
         </Button>
       </>
     );
+  if (state === "SCHEDULED")
+    return <ScheduledDone post={reel!} onOpen={resetReel} />;
   if (state === "FAILED")
     return (
       <>

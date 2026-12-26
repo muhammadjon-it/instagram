@@ -45,7 +45,7 @@ export function GroupInfo({ chat, group }: { chat: Chat; group: Group }) {
       <section className="flex flex-col items-center gap-2 border-b border-line px-6 py-4 text-center">
         <GroupPhoto chat={chat} canChange={canChange} />
         {canChange ? (
-          <Title key={group.title ?? ""} chat={chat} title={group.title} />
+          <GroupTitle key={group.title ?? ""} chat={chat} title={group.title} />
         ) : (
           <p className="max-w-full font-semibold break-words">{name}</p>
         )}
@@ -176,7 +176,13 @@ export function GroupInfo({ chat, group }: { chat: Chat; group: Group }) {
   );
 }
 
-function GroupPhoto({ chat, canChange }: { chat: Chat; canChange: boolean }) {
+export function GroupPhoto({
+  chat,
+  canChange,
+}: {
+  chat: Chat;
+  canChange: boolean;
+}) {
   const t = useT();
   const picker = useRef<HTMLInputElement>(null);
   const save = useGroupAction(chat.id, async (file: File | null) =>
@@ -227,7 +233,13 @@ function GroupPhoto({ chat, canChange }: { chat: Chat; canChange: boolean }) {
   );
 }
 
-function Title({ chat, title }: { chat: Chat; title: string | null }) {
+export function GroupTitle({
+  chat,
+  title,
+}: {
+  chat: Chat;
+  title: string | null;
+}) {
   const t = useT();
   const [text, setText] = useState(title ?? "");
   const save = useGroupAction(chat.id, (value: string) =>

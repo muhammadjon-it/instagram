@@ -5,12 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { RepostBubble } from "@/features/interactions/RepostBubble";
 import { splitCaption } from "@/features/posts/captionText";
+import {
+  AiLabel,
+  CoAuthors,
+  CollabInvite,
+} from "@/features/posts/options/Collab";
 import { useFollow } from "@/features/profile/useProfile";
 import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { Reel } from "./api";
 import { audioTitle } from "./audioTitle";
+import { TrialPanel } from "./TrialPanel";
 
 // Аватар, Follow, тавсиф. Дар телефон болои видео, матн сафед. Дар компютер дар чапи видео бо ранги матн (beside).
 export function ReelDetails({ reel }: { reel: Reel }) {
@@ -44,8 +50,14 @@ export function ReelDetails({ reel }: { reel: Reel }) {
         >
           {author.username}
         </SafeLink>
+        <CoAuthors post={reel} />
         <Follow reel={reel} />
       </div>
+      <div className="text-ink empty:hidden">
+        <CollabInvite post={reel} />
+      </div>
+      <TrialPanel reel={reel} />
+      {reel.aiLabel && <AiLabel className="self-start text-xs" />}
       {caption && <Text key={reel.id} text={caption} />}
       {remixOf && (
         <SafeLink href={`/reels/${remixOf.id}`} className={row}>

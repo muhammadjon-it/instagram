@@ -15,7 +15,9 @@ import {
   type Audience,
   type ElementInput,
   type Story,
+  type StoryElement,
 } from "./api";
+import { makeLayout } from "./layout";
 
 // Ҳадҳои Story (008-AC3): 100 МБ, видео 60 сония.
 const LIMITS = { image: 100, video: 100, seconds: 60 };
@@ -33,10 +35,18 @@ const empty = () => ({
   reading: false,
   problem: null as FileProblem | null,
   elements: [] as Placed[],
+  // Қадамҳои Undo ва Redo (020-AC9)
+  past: [] as Placed[][],
+  future: [] as Placed[][],
+  boomerang: false,
+  // Story-и нашршуда, ки таҳрир мешавад (R-162)
+  editId: null as string | null,
   music: null as Music | null,
   draftId: null as string | null,
   draftMediaId: null as string | null,
   audience: "ALL" as Audience,
+  listId: null as string | null, // рӯйхати худӣ, агар audience LIST бошад
+  aiLabel: false,
   progress: 0,
   uploadId: null as string | null,
   uploadKey: "",
@@ -51,11 +61,59 @@ let abort = new AbortController();
 let lastBody = "";
 let lastKey = "";
 
-export function openComposer(post: Post | null = null) {
+export function openComposer(post: Post | null = null, element?: ElementInput) {
   // Нашри пешина ҳанӯз меравад: равзанааш бармегардад.
   if (get().phase !== "edit") return set({ open: true });
   resetComposer();
-  set({ open: true, post });
+  set({
+    open: true,
+    post,
+    elements: element ? [{ key: crypto.randomUUID(), element }] : [],
+  });
+}
+
+const toInput = ({ ...element }: StoryElement): ElementInput =>
+  element.kind === "MENTION"
+    ? {
+        kind: "MENTION",
+        id: element.id,
+        x: element.x,
+        y: element.y,
+        accountId: element.account.id,
+        username: element.account.username,
+      }
+    : element.kind === "ADD_YOURS"
+      ? { ...element, chainId: element.chainId ?? undefined }
+      : element.kind === "QUIZ"
+        ? { ...element, correct: element.correct ?? 0 }
+        : element;
+
+// Таҳрири Story-и нашршуда: файл мемонад, элементҳо ва мусиқӣ иваз мешаванд.
+export function openStoryEdit(story: Story) {
+  if (get().phase !== "edit") return set({ open: true });
+  resetComposer();
+  const { media, post, audio } = story;
+  const mimeType = media?.mimeType ?? "";
+  set({
+    open: true,
+    editId: story.id,
+    file: media && {
+      file: new File([], story.author.username, { type: mimeType }),
+      mimeType,
+      isVideo: mimeType.startsWith("video/"),
+      url: media.url,
+      size: null,
+    },
+    post:
+      post &&
+      ({ ...post, media: post.media ? [post.media] : [] } as unknown as Post),
+    elements: story.elements.map((element) => ({
+      key: element.id,
+      element: toInput(element),
+    })),
+    music: audio ? { audio, startMs: audio.startMs } : null,
+    audience: story.audience,
+  });
 }
 export function resetComposer() {
   abort.abort();
@@ -83,17 +141,81 @@ export async function chooseFile(file?: File) {
   });
 }
 
-export const saveElement = (key: string | null, element: ElementInput) =>
+export async function chooseLayout(files: File[]) {
+  if (get().reading) return true;
+  set({ reading: true, problem: null });
+  const file = await makeLayout(files);
+  set({ reading: false });
+  if (!file || !get().open) return Boolean(file);
+  await chooseFile(file);
+  return true;
+}
+
+// Файли бо эффекти дигар боркардашуда аз нав меравад.
+export const setBoomerang = (boomerang: boolean) =>
+  set({
+    boomerang,
+    uploadId: null,
+    uploadKey: crypto.randomUUID(),
+    sent: false,
+    progress: 0,
+  });
+
+const STEPS = 50;
+let lastTag = "";
+let lastAt = 0;
+// Кашидан ва лағжонак садҳо тағйир медиҳанд: пайдарпайи онҳо як қадами Undo аст.
+function remember(tag: string) {
+  const now = Date.now();
+  const joined = tag === lastTag && now - lastAt < 700;
+  lastTag = tag;
+  lastAt = now;
+  if (joined) return;
+  set(({ past, elements }) => ({
+    past: [...past.slice(-STEPS), elements],
+    future: [],
+  }));
+}
+export function undo() {
+  const { past, elements, future } = get();
+  if (!past.length) return;
+  lastTag = "";
+  set({
+    past: past.slice(0, -1),
+    elements: past.at(-1),
+    future: [elements, ...future],
+  });
+}
+export function redo() {
+  const { past, elements, future } = get();
+  if (!future.length) return;
+  lastTag = "";
+  set({
+    past: [...past, elements],
+    elements: future[0],
+    future: future.slice(1),
+  });
+}
+
+export function saveElement(key: string | null, element: ElementInput) {
+  // Ҳар хати қалам қадами худ аст.
+  remember(
+    key && element.kind !== "DRAW" ? `save:${key}` : crypto.randomUUID(),
+  );
   set(({ elements }) => ({
     elements: key
       ? elements.map((item) => (item.key === key ? { key, element } : item))
       : [...elements, { key: crypto.randomUUID(), element }],
   }));
-export const removeElement = (key: string) =>
+}
+export const removeElement = (key: string) => {
+  remember(`remove:${key}`);
   set(({ elements }) => ({
     elements: elements.filter((item) => item.key !== key),
   }));
+};
 export const moveElement = (key: string, x: number, y: number) => {
+  remember(`move:${key}`);
   const inside = (value: number) => Math.min(1, Math.max(0, value));
   set(({ elements }) => ({
     elements: elements.map((item) =>
@@ -105,7 +227,7 @@ export const moveElement = (key: string, x: number, y: number) => {
 };
 
 async function upload(signal: AbortSignal) {
-  const { file, uploadKey } = get();
+  const { file, uploadKey, boomerang } = get();
   if (!file || get().sent) return;
   let { uploadId } = get();
   if (!uploadId) {
@@ -117,6 +239,7 @@ async function upload(signal: AbortSignal) {
         mimeType: file.mimeType,
         byteSize: file.file.size,
         durationMs: file.durationMs,
+        effect: boomerang && file.isVideo ? "BOOMERANG" : undefined,
       },
     }));
     if (signal.aborted) return;
@@ -146,6 +269,29 @@ const answered = () =>
     });
   });
 
+export async function saveStoryEdit(client: QueryClient, onDone: () => void) {
+  const { editId, elements, music } = get();
+  if (get().phase !== "edit" || !editId) return;
+  set({ phase: "creating", error: null });
+  try {
+    await api(`/stories/${editId}`, {
+      method: "PATCH",
+      body: {
+        elements: elements.map(({ element }) => element),
+        audio: music ? { id: music.audio.id, startMs: music.startMs } : null,
+      },
+    });
+    resetComposer();
+    onDone();
+    client.removeQueries({ queryKey: ["story-set"] });
+    await refreshStories(client);
+  } catch (failure) {
+    const error = failure as ApiError;
+    if (error.code === "UNAUTHENTICATED") endSession();
+    set({ open: true, phase: "edit", error });
+  }
+}
+
 export async function publishStory(client: QueryClient, onDone: () => void) {
   if (get().phase !== "edit") return;
   abort = new AbortController();
@@ -156,10 +302,21 @@ export async function publishStory(client: QueryClient, onDone: () => void) {
     await answered();
     if (signal.aborted) return;
     set({ phase: "creating" });
-    const { post, uploadId, audience, elements, music, draftId } = get();
+    const {
+      post,
+      uploadId,
+      audience,
+      listId,
+      aiLabel,
+      elements,
+      music,
+      draftId,
+    } = get();
     const body = {
       ...(post ? { postId: post.id } : { mediaId: uploadId }),
       audience,
+      ...(listId && { listId }),
+      aiLabel,
       elements: elements.map(({ element }) => element),
       audio: music ? { id: music.audio.id, startMs: music.startMs } : undefined,
     };

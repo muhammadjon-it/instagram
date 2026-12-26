@@ -4,6 +4,7 @@ import { appError, forbidden, invalid } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
 import { countUnreadChats, lockChat, readChat, readChats } from "./chatRows.js";
 import {
+  canSee,
   canVoice,
   contentOf,
   messageInclude,
@@ -16,6 +17,7 @@ import { withdrawMessages } from "./notify.js";
 import { pairKey } from "./pairKey.js";
 import { readPresence } from "./presence.js";
 import { blocksBetween } from "./restriction.js";
+import { mayVanish } from "./vanish.js";
 
 const PAGE = 20;
 const MESSAGES = 30;
@@ -61,11 +63,35 @@ export function createConversationService(
   });
 
   // Иштирокчиёни ҳозираи гурӯҳҳо бо тартиби дохилшавӣ.
+  // Аз канал танҳо соҳиб ва шумора: рӯйхати аъзоён ба ҳама намеравад (R-177).
   async function readMembers(chats) {
     const ids = chats.filter((chat) => chat.isGroup).map((chat) => chat.id);
     if (!ids.length) return () => null;
+    const channels = chats.filter((chat) => chat.isChannel);
+    const counts = channels.length
+      ? await db.conversationParticipant.groupBy({
+          by: ["conversationId"],
+          where: {
+            conversationId: { in: channels.map((chat) => chat.id) },
+            leftSeq: null,
+          },
+          _count: { _all: true },
+        })
+      : [];
     const rows = await db.conversationParticipant.findMany({
-      where: { conversationId: { in: ids }, leftSeq: null },
+      where: {
+        leftSeq: null,
+        OR: [
+          {
+            conversationId: { in: ids },
+            conversation: { isChannel: false },
+          },
+          ...channels.map((chat) => ({
+            conversationId: chat.id,
+            accountId: chat.adminId ?? "",
+          })),
+        ],
+      },
       orderBy: [{ joinedAt: "asc" }, { accountId: "asc" }],
       include: {
         account: {
@@ -84,6 +110,11 @@ export function createConversationService(
             avatarMediaId: chat.avatarMediaId,
             adminId: chat.adminId,
             left: chat.leftSeq !== null,
+            isChannel: chat.isChannel,
+            memberCount: chat.isChannel
+              ? (counts.find((row) => row.conversationId === chat.id)?._count
+                  ._all ?? 0)
+              : null,
             members: rows
               .filter((row) => row.conversationId === chat.id)
               .map((row) => ({
@@ -100,7 +131,7 @@ export function createConversationService(
   async function toChats(viewerId, chats) {
     if (!chats.length) return [];
     const ids = chats.map((chat) => chat.otherId).filter(Boolean);
-    const [people, last, presence, group] = await Promise.all([
+    const [people, last, presence, group, pins] = await Promise.all([
       db.account.findMany({
         where: { id: { in: ids } },
         select: {
@@ -116,6 +147,14 @@ export function createConversationService(
       }),
       readPresence(db, viewerId, chats, online),
       readMembers(chats),
+      db.message.findMany({
+        where: {
+          conversationId: { in: chats.map((chat) => chat.id) },
+          pinnedAt: { not: null },
+        },
+        orderBy: { pinnedAt: "desc" },
+        include: { media: true, sender: messageInclude.sender },
+      }),
     ]);
     const event = await readEvents(db, last);
     return chats.map((chat) => {
@@ -133,7 +172,10 @@ export function createConversationService(
           !chat.pending &&
           !chat.blocked &&
           !chat.blockedByOther &&
-          (chat.isGroup ? chat.leftSeq === null : !person.deleted),
+          (chat.isGroup
+            ? chat.leftSeq === null &&
+              (!chat.isChannel || chat.adminId === viewerId)
+            : !person.deleted),
         canVoice: canVoice(chat),
         // Касе, ки маро бастааст, аксашро нишон намедиҳад.
         other:
@@ -146,6 +188,23 @@ export function createConversationService(
         archived: Boolean(chat.archivedAt),
         mutedUntil: chat.mutedUntil > now() ? chat.mutedUntil : null,
         theme: chat.theme,
+        wallpaperId: chat.wallpaperId,
+        // Барои ҳамаи иштирокчиён (R-171, R-173)
+        vanishing: chat.vanishing,
+        canVanish: mayVanish(chat),
+        pins: pins
+          .filter(
+            (row) => row.conversationId === chat.id && canSee(chat, row.seq),
+          )
+          .map((row) => ({
+            id: row.id,
+            seq: row.seq,
+            senderId: row.senderId,
+            sender: toSender(row.senderId, row.sender),
+            content: contentOf(row),
+            body: row.body ?? row.poll?.question ?? row.plan?.title ?? null,
+            event: null,
+          })),
         follows: chat.follows,
         followedBy: chat.followedBy,
         unread: chat.unread,
@@ -349,7 +408,7 @@ export function createConversationService(
     },
     // Маҳкам, Mute, бойгонӣ ва мавзӯъ: сутунҳои худи иштирокчӣ, пас дигарон онҳоро намебинанд (013-AC5).
     async configure(id, viewerId, input) {
-      const { pinned, mute, archived, theme } = input;
+      const { pinned, mute, archived, theme, wallpaperId } = input;
       const data = {};
       for (const [name, value] of Object.entries({ pinned, archived }))
         if (value !== undefined && typeof value !== "boolean")
@@ -364,6 +423,18 @@ export function createConversationService(
       if (theme !== undefined) {
         if (theme !== null && !THEMES.includes(theme)) throw invalid("theme");
         data.theme = theme;
+      }
+      if (wallpaperId !== undefined) {
+        if (wallpaperId !== null) {
+          const media = await db.media.findUnique({
+            where: { id: String(wallpaperId) },
+          });
+          if (media?.ownerId !== viewerId) throw forbidden();
+          if (media.kind !== "chat-wallpaper") throw invalid("wallpaperId");
+          if (media.state !== "PUBLISHED")
+            throw appError(409, "MEDIA_NOT_READY");
+        }
+        data.wallpaperId = wallpaperId;
       }
       if (archived !== undefined) {
         data.archivedAt = archived ? now() : null;
@@ -413,7 +484,11 @@ export function createConversationService(
           seenSeq: chat.lastSeq,
           deliveredSeq: chat.lastSeq,
         });
-        return { seq: chat.lastSeq, otherId: chat.otherId };
+        return {
+          seq: chat.lastSeq,
+          otherId: chat.otherId,
+          isChannel: chat.isChannel,
+        };
       });
     },
     // Браузери қабулкунанда паёмҳоро гирифт. id нест: ҳамаи чатҳо, ҳангоми пайвастшавӣ.
@@ -472,7 +547,7 @@ export function createConversationService(
         where: Prisma.sql`x."lastSeq" IS NOT NULL AND search_key(${text}) <> '' AND (
           strpos(search_key(coalesce(x."title", '')), search_key(${text})) > 0 OR EXISTS (
           SELECT 1 FROM "Account" a LEFT JOIN "Profile" p ON p."accountId" = a."id"
-          WHERE (a."id" = x."otherId" OR (x."isGroup" AND x."leftSeq" IS NULL AND EXISTS (
+          WHERE (a."id" = x."otherId" OR (x."isGroup" AND NOT x."isChannel" AND x."leftSeq" IS NULL AND EXISTS (
             SELECT 1 FROM "ConversationParticipant" g WHERE g."conversationId" = x."id"
               AND g."accountId" = a."id" AND g."accountId" <> ${viewerId} AND g."leftSeq" IS NULL)))
           AND a."state" = 'ACTIVE' AND (

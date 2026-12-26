@@ -2,12 +2,14 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
+import { MapPin } from "lucide-react";
 import { useRef, useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { refreshChats } from "@/features/direct/api";
 import { useFail } from "@/features/interactions/api";
 import { SMALL_DIALOG } from "@/features/profile/ConfirmDialog";
 import { AudioButton } from "@/features/reels/AudioButton";
+import { NoteComments } from "./NoteComments";
 import { api } from "@/shared/api/client";
 import { formatAgo } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -23,6 +25,7 @@ const FIELD =
   "h-11 w-full rounded-xl border border-line bg-transparent px-3 text-base md:text-sm";
 
 const Bubble = ({ note, author }: { note: Note; author: Author }) => {
+  const t = useT();
   const { locale } = useLocale();
   const { timeZone } = useMe();
   return (
@@ -41,8 +44,18 @@ const Bubble = ({ note, author }: { note: Note; author: Author }) => {
         mediaId={author.avatarMediaId}
         className="size-20 text-3xl"
       />
+      {note.place && (
+        <p className="flex max-w-full items-center gap-1 text-sm break-words">
+          <MapPin className="size-4 shrink-0" aria-hidden="true" />
+          {note.place}
+        </p>
+      )}
       <time dateTime={note.createdAt} className="text-xs text-muted">
         {formatAgo(new Date(note.createdAt), locale, undefined, timeZone)}
+        {" · "}
+        {t.lists.note.left(
+          Math.floor((Date.parse(note.expiresAt) - Date.now()) / 3_600_000),
+        )}
       </time>
     </div>
   );
@@ -66,6 +79,7 @@ export function OwnNoteDialog({
       <DialogContent title={t.notes.yours} className={SMALL_DIALOG}>
         <div className="flex flex-col gap-4 p-5">
           {note && <Bubble note={note} author={me} />}
+          {note?.commentsOn && <NoteComments noteId={note.id} />}
           <Button size="profile" onClick={() => setWriting(true)}>
             {t.notes.new}
           </Button>
@@ -125,6 +139,11 @@ export function ReplyNoteDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent title={`@${author.username}`} className={SMALL_DIALOG}>
+        {note.commentsOn && (
+          <div className="px-5 pt-5">
+            <NoteComments noteId={note.id} />
+          </div>
+        )}
         <form
           className="flex flex-col gap-4 p-5"
           onSubmit={(event) => {

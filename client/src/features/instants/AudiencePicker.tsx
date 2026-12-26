@@ -1,8 +1,17 @@
 "use client";
 
-import { Check, ChevronDown, Star, Users, UserPlus } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  List,
+  Star,
+  Users,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState, type ReactNode } from "react";
+import { usePeopleLists } from "@/features/lists/api";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { usePeople, type ListName } from "./api";
@@ -14,6 +23,10 @@ const ICONS = { friends: Users, close: Star, custom: UserPlus };
 // Кӣ мегирад. Пешакӣ «Дӯстон» интихоб шудааст, пас баъди акс танҳо «Фиристодан» мемонад.
 export function useAudience() {
   const { data, error, refetch } = usePeople();
+  // Рӯйхатҳои худӣ (R-179)
+  const lists = usePeopleLists().data?.lists ?? [];
+  const [listId, setListId] = useState<string | null>(null);
+  const list = lists.find((one) => one.id === listId);
   const [mode, setMode] = useState<Mode | null>(null);
   // Кӣ аз кадом рӯйхат: сервер ҳуқуқро аз рӯйи ҳамон рӯйхат месанҷад.
   const [chosen, setChosen] = useState<Record<string, ListName>>({});
@@ -21,23 +34,31 @@ export function useAudience() {
     mode ??
     (data && !data.friends.length && data.close.length ? "close" : "friends");
   const idsOf = (name: ListName) =>
-    current === "custom"
-      ? Object.keys(chosen).filter((id) => chosen[id] === name)
-      : current === name
-        ? (data?.[name] ?? []).map(({ id }) => id)
-        : [];
+    list
+      ? []
+      : current === "custom"
+        ? Object.keys(chosen).filter((id) => chosen[id] === name)
+        : current === name
+          ? (data?.[name] ?? []).map(({ id }) => id)
+          : [];
   const [friends, close] = [idsOf("friends"), idsOf("close")];
   return {
     data,
     error,
     refetch,
     mode: current,
-    setMode,
+    setMode(next: Mode) {
+      setListId(null);
+      setMode(next);
+    },
+    lists,
+    list,
+    setListId,
     chosen,
     setChosen,
     friends,
     close,
-    total: friends.length + close.length,
+    total: list ? list.count : friends.length + close.length,
   };
 }
 export type AudienceState = ReturnType<typeof useAudience>;
@@ -51,22 +72,23 @@ export function AudiencePicker({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const { data, mode, setMode, total } = audience;
-  const Icon = ICONS[mode];
+  const { data, mode, setMode, total, lists, list, setListId } = audience;
+  const Icon = list ? List : ICONS[mode];
+  const name = list?.name ?? t.instants.modes[mode];
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button
           type="button"
           disabled={disabled}
-          aria-label={`${t.instants.audience}: ${t.instants.modes[mode]}`}
+          aria-label={`${t.instants.audience}: ${name}`}
           className="flex h-11 items-center gap-2 rounded-full bg-ink/8 pr-3 pl-1.5 font-semibold disabled:opacity-50"
         >
           <span className="flex size-8 items-center justify-center rounded-full bg-primary text-white">
             <Icon className="size-4" aria-hidden="true" />
           </span>
-          {t.instants.modes[mode]}
-          {mode === "custom" && total > 0 && ` (${total})`}
+          <span className="max-w-48 truncate">{name}</span>
+          {!list && mode === "custom" && total > 0 && ` (${total})`}
           <ChevronDown className="size-4" aria-hidden="true" />
         </button>
       </Popover.Trigger>
@@ -79,46 +101,78 @@ export function AudiencePicker({
           className="z-50 max-h-[60dvh] w-80 overflow-y-auto rounded-3xl border border-line bg-popover p-2 text-sm text-ink shadow-2xl outline-none"
         >
           <div role="radiogroup" aria-label={t.instants.audience}>
-            {MODES.map((name) => {
-              const Mark = ICONS[name];
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === name}
-                  onClick={() => {
-                    setMode(name);
-                    if (name !== "custom") setOpen(false);
-                  }}
-                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 text-left hover:bg-surface"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
-                    <Mark className="size-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">
-                      {t.instants.modes[name]}
-                    </span>
-                    <span className="block text-xs text-muted">
-                      {name === "custom"
-                        ? t.instants.customHint
-                        : t.instants.people(data?.[name].length ?? 0)}
-                    </span>
-                  </span>
-                  {mode === name && (
-                    <Check className="size-5 text-link" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
+            {MODES.map((name) => (
+              <Choice
+                key={name}
+                icon={ICONS[name]}
+                title={t.instants.modes[name]}
+                hint={
+                  name === "custom"
+                    ? t.instants.customHint
+                    : t.instants.people(data?.[name].length ?? 0)
+                }
+                checked={!list && mode === name}
+                onChoose={() => {
+                  setMode(name);
+                  if (name !== "custom") setOpen(false);
+                }}
+              />
+            ))}
+            {lists.map(({ id, name, count }) => (
+              <Choice
+                key={id}
+                icon={List}
+                title={name}
+                hint={t.instants.people(count)}
+                checked={list?.id === id}
+                disabled={!count}
+                onChoose={() => {
+                  setListId(id);
+                  setOpen(false);
+                }}
+              />
+            ))}
           </div>
-          {mode === "custom" && <People audience={audience} />}
+          {!list && mode === "custom" && <People audience={audience} />}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   );
 }
+
+const Choice = ({
+  icon: Icon,
+  title,
+  hint,
+  checked,
+  disabled,
+  onChoose,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChoose: () => void;
+}) => (
+  <button
+    type="button"
+    role="radio"
+    aria-checked={checked}
+    disabled={disabled}
+    onClick={onChoose}
+    className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 text-left hover:bg-surface disabled:opacity-50"
+  >
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
+      <Icon className="size-5" aria-hidden="true" />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block truncate font-semibold">{title}</span>
+      <span className="block text-xs text-muted">{hint}</span>
+    </span>
+    {checked && <Check className="size-5 text-link" aria-hidden="true" />}
+  </button>
+);
 
 function People({
   audience: { data, chosen, setChosen },

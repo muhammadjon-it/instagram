@@ -105,11 +105,12 @@ export function createShareService(db, options) {
       const groups = offset
         ? []
         : await readChats(db, viewerId, {
-            where: Prisma.sql`x."isGroup" AND x."folder" = 'CHATS' AND x."leftSeq" IS NULL AND x."lastSeq" IS NOT NULL AND ${
-              text
-                ? Prisma.sql`search_key(${text}) <> '' AND strpos(search_key(coalesce(x."title", '')), search_key(${text})) > 0`
-                : Prisma.sql`TRUE`
-            }`,
+            where: Prisma.sql`x."isGroup" AND x."folder" = 'CHATS' AND x."leftSeq" IS NULL AND x."lastSeq" IS NOT NULL
+              AND (NOT x."isChannel" OR x."adminId" = ${viewerId}) AND ${
+                text
+                  ? Prisma.sql`search_key(${text}) <> '' AND strpos(search_key(coalesce(x."title", '')), search_key(${text})) > 0`
+                  : Prisma.sql`TRUE`
+              }`,
             limit: PAGE,
           });
       return {

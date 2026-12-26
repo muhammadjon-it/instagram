@@ -21,6 +21,7 @@ import { Avatar } from "@/shared/ui/Avatar";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { Reel } from "./api";
 import { audioTitle } from "./audioTitle";
+import { PlayerItems } from "./PlayerItems";
 import { markGone } from "./store";
 
 // Дар компютер дар рости видео бо ранги матн, дар телефон болои видео бо сафед. Қадам 64px (DESIGN-TZ).
@@ -161,9 +162,13 @@ export function ReelActions({
             post={reel}
             triggerClassName={ICON_BUTTON}
             onDeleted={() => markGone(reel.id)}
-          />
+          >
+            <PlayerItems reel={reel} />
+          </OwnPostMenu>
         ) : (
-          <PostMenu post={reel} triggerClassName={ICON_BUTTON} />
+          <PostMenu post={reel} triggerClassName={ICON_BUTTON}>
+            <PlayerItems reel={reel} />
+          </PostMenu>
         )}
       </div>
       {audio && (

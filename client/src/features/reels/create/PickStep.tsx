@@ -13,16 +13,26 @@ import { Button } from "@/shared/ui/button";
 import { showToast } from "@/shared/ui/toast";
 import { DRAFTS, useDrafts, type Reel } from "../api";
 import { audioTitle } from "../audioTitle";
-import { VIDEO_ACCEPT } from "./reelFiles";
+import { addClips, CLIP_ACCEPT } from "./clips";
 import { chooseVideo, openReel, useReelCreate } from "./reelStore";
+
+// Як видео роҳи оддӣ дорад, чанд файл, акс ё шаблон ба клипҳо мераванд (R-165, R-168).
+export function chooseFiles(files: File[]) {
+  const [first] = files;
+  const plain =
+    files.length === 1 &&
+    !first.type.startsWith("image/") &&
+    !useReelCreate.getState().template;
+  return plain ? chooseVideo(first) : addClips(files);
+}
 
 export function PickStep() {
   const t = useT();
   const words = t.reels.create;
-  const { reading, problem, error, remixOf, audio } = useReelCreate();
+  const { reading, problem, error, remixOf, audio, template } = useReelCreate();
   const input = useRef<HTMLInputElement>(null);
   // Remix ва Use Audio барои видеои наванд, на барои сиёҳнависи пешина.
-  const fresh = !remixOf && !audio;
+  const fresh = !remixOf && !audio && !template;
   const drafts = useDrafts(fresh).data?.reels ?? [];
   return (
     <div className="flex min-h-80 flex-col overflow-y-auto md:min-h-[366px]">
@@ -30,10 +40,11 @@ export function PickStep() {
         ref={input}
         type="file"
         hidden
-        accept={VIDEO_ACCEPT}
+        multiple
+        accept={CLIP_ACCEPT}
         aria-label={words.choose}
         onChange={(event) => {
-          chooseVideo(event.target.files?.[0]);
+          chooseFiles([...(event.target.files ?? [])]);
           event.target.value = "";
         }}
       />
@@ -44,6 +55,14 @@ export function PickStep() {
         {remixOf && (
           <p className="text-sm font-semibold">
             {t.reels.remixOf(remixOf.author.username)}
+          </p>
+        )}
+        {template && (
+          <p className="text-sm font-semibold">
+            {t.reelExtras.template.from(
+              template.username,
+              template.slots.length,
+            )}
           </p>
         )}
         {audio && (

@@ -35,7 +35,9 @@ export function StoryViewer() {
   const pathname = usePathname();
   useEffect(() => closeViewer, [pathname]);
   if (!source) return null;
-  return <Viewer source={source} onClose={closeViewer} />;
+  // Story-и дигар аз «Add Yours»: ҳолати тамошои пешина намемонад.
+  const key = "id" in source ? source.id : source.kind;
+  return <Viewer key={key} source={source} onClose={closeViewer} />;
 }
 
 export function Viewer({

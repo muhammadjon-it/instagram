@@ -30,6 +30,12 @@ export const KINDS = [
   "STORY_LIKE",
   "STORY_MENTION",
   "POST_TAG",
+  "COLLAB_INVITE",
+  "COLLAB_ACCEPTED",
+  "COLLECTION_INVITE",
+  "CHAT_EVENT",
+  "SAVE_REMINDER",
+  "COUNTDOWN",
   "MESSAGE",
   "STORY_REPLY",
   "LIVE_STARTED",
@@ -52,6 +58,7 @@ export type Notification = {
   story: { id: string; username: string; media: Media | null } | null;
   liveId: string | null;
   conversationId: string | null; // паём ва ҷавоб ба Story
+  collectionId: string | null; // даъват ба маҷмуаи муштарак
   available: boolean;
   text: string | null;
   createdAt: string;

@@ -73,6 +73,7 @@ export function createStack({
     now,
     logger,
     iceServers: config.iceServers,
+    channelMinFollowers: config.channelMinFollowers,
     ringMs: callRingMs,
     graceMs: callGraceMs,
   });
@@ -87,7 +88,14 @@ export function createStack({
     logger,
   });
   live.useRooms(liveRooms);
-  const scheduler = createScheduler({ db, live, chatEvents, now, logger });
+  const scheduler = createScheduler({
+    db,
+    live,
+    storage,
+    chatEvents,
+    now,
+    logger,
+  });
   const app = createApp({
     db,
     authenticate,

@@ -19,6 +19,51 @@ const compare = (a, b) =>
   b.time - a.time ||
   (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 
+const ENDING_MS = 3 * 60 * 60_000;
+const followed = (viewerId) => [
+  activeStories(viewerId),
+  {
+    author: {
+      followers: { some: { followerId: viewerId, status: "ACCEPTED" } },
+      restrictedBy: { none: { ownerId: viewerId, mutedStories: true } },
+    },
+  },
+];
+
+// Stories-и нодидаи обунаҳо, ки то анҷомашон камтар аз 3 соат мондааст (R-198).
+export async function readEnding(db, viewerId) {
+  const rows = await db.story.findMany({
+    where: {
+      AND: [
+        ...followed(viewerId),
+        { expiresAt: { lt: new Date(Date.now() + ENDING_MS) } },
+        { views: { none: { accountId: viewerId } } },
+      ],
+    },
+    orderBy: [{ expiresAt: "asc" }, { id: "asc" }],
+    take: 100,
+    select: {
+      ...ringSelect(viewerId),
+      expiresAt: true,
+      author: {
+        select: {
+          id: true,
+          username: true,
+          profile: { select: { displayName: true, avatarMediaId: true } },
+        },
+      },
+    },
+  });
+  const groups = [...Map.groupBy(rows, (row) => row.authorId).values()];
+  return {
+    accounts: groups.slice(0, PAGE).map((stories) => ({
+      ...toPerson(stories[0].author),
+      ring: ringOf(stories, false),
+      expiresAt: stories[0].expiresAt,
+    })),
+  };
+}
+
 // Навори Stories. Ҳамаи Stories-и фаъоли обунаҳо якбора хонда мешаванд: онҳо танҳо барои 24 соатанд.
 export async function readBar(db, viewerId, cursor) {
   const after = readCursor(cursor);
@@ -37,12 +82,7 @@ export async function readBar(db, viewerId, cursor) {
     }),
     db.story.findMany({
       where: {
-        AND: [
-          activeStories(viewerId),
-          {
-            author: follows,
-          },
-        ],
+        AND: followed(viewerId),
       },
       select: ringSelect(viewerId),
     }),

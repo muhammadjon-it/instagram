@@ -86,3 +86,20 @@
 - Chat Info: профил, аксу видео, Restrict, Report, Block, нест кардани чат. Report нусхаи паёмро дар `Report.snapshot` нигоҳ медорад.
 
 Занг: `specs/calls.md`. Note: `specs/notes.md`. Instants: `specs/instants.md`.
+
+## Иловаҳои чат (021)
+
+- **Паёмҳои худнестшаванда:** `PUT /api/conversations/:id/vanish {on}`, танҳо дар чати қабулшудаи дунафара (`VANISH_NOT_ALLOWED`). Паёми дар ин реҷа навишташуда баъди дидан ва бастани чат аз тарафи гиранда барои ҳар ду нест мешавад, нодида баъди 24 соат. Таймери сервер ҳар 5 сония месанҷад (`services/vanish.js`), ҳолати «чат кушода» аз `watch` меояд. Report нусхаро пеш аз нестшавӣ нигоҳ медорад.
+- **Пурсиш:** `POST /api/messages {poll: {question, options, multiple}}`, 2–10 ҷавоб. `PUT …/vote {options}` ҷавобро иваз ё мегирад, `POST …/close` танҳо барои муаллиф. Натиҷа бо `message:changed` меояд.
+- **Маҳкам:** `PUT`, `DELETE /api/messages/:id/pin`, то 3 паём барои ҳама (`MESSAGE_PIN_LIMIT`), рӯйхат дар `Chat.pins`. Unsend онро низ мегирад.
+- **Фон:** `PATCH /api/conversations/:id {wallpaperId}`, файли навъи `chat-wallpaper`, танҳо худи корбар мебинад. Болои акс қабати 80%-и ранги чат аст.
+- **Ҷавоби тайёр:** `/api/business/replies`, то 20, калимаи кӯтоҳ якхела намешавад. «/» дар майдони паём рӯйхатро мекушояд, паём худкор намеравад.
+- **Чорабинӣ:** `POST /api/messages {plan: {title, place, startsAt}}`, `PUT …/answer {choice}`, `POST …/cancel`. 1 соат пеш огоҳиномаи `CHAT_EVENT` ба касоне, ки «Меоям» ё «Шояд» гуфтаанд. Бекор кардан сатри чат ва огоҳинома медиҳад.
+
+## Канал (023)
+
+- Канал гурӯҳест бо `isChannel`: танҳо соҳиб менависад ва паёмро маҳкам мекунад, аъзо мехонад, emoji мегузорад ва дар пурсиш овоз медиҳад.
+- Сохтан: танҳо ҳисоби Public, ҳади обуначиён `CHANNEL_MIN_FOLLOWERS` (бе он 0). Дохил шудан аз профили соҳиб, бе иҷозат.
+- Рӯйхати аъзоёнро танҳо соҳиб мебинад; «Дид» ва «Менависад»-и аъзо ба дигарон намеравад. Block аъзоро хориҷ мекунад.
+- Соҳиб каналро мепӯшад: он барои ҳама бас мешавад.
+- API: `GET, POST /api/channels`, `POST /api/channels/:id/join`, `/leave`, `GET /api/channels/:id/members`, `DELETE /api/channels/:id/members/:accountId`.

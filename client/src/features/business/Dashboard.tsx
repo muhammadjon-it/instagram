@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AdsSection } from "@/features/ads/AdsSection";
 import { useMe } from "@/features/auth/session";
 import { formatCount } from "@/features/profile/format";
 import { LoadError } from "@/features/profile/LoadError";
@@ -19,6 +20,7 @@ export function Dashboard() {
     <BusinessOnly>
       <InsightsPage title={t.business.dashboard} back={`/${username}`}>
         <Overview />
+        <AdsSection />
         <ContentList />
       </InsightsPage>
     </BusinessOnly>

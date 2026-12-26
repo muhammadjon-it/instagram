@@ -13,10 +13,12 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { changeItem, useCreate, type Item } from "./createStore";
+import { AltField, OptionFields } from "../options/OptionFields";
 import { MusicRow } from "./MusicPicker";
 
 export function Details() {
-  const { items, selected, music } = useCreate();
+  const t = useT();
+  const { items, selected, music, options } = useCreate();
   const item = items[selected];
   return (
     <div className="flex flex-col gap-1 border-t border-line px-4 py-3">
@@ -27,6 +29,20 @@ export function Details() {
         onChange={(music) => useCreate.setState({ music })}
       />
       {item?.isVideo && <VideoCover key={item.key} item={item} />}
+      {item && !item.isVideo && (
+        <AltField
+          label={t.options.altOf(selected + 1)}
+          src={item.url}
+          value={item.alt ?? ""}
+          onChange={(alt) => changeItem(item.key, { alt })}
+        />
+      )}
+      <OptionFields
+        value={options}
+        onChange={(change) =>
+          useCreate.setState({ options: { ...options, ...change } })
+        }
+      />
     </div>
   );
 }

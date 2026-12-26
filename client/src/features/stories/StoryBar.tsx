@@ -15,9 +15,11 @@ import { SafeLink } from "@/shared/ui/SafeLink";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
   barAccounts,
+  ENDING,
   refreshStories,
   useBar,
   useDeleteStory,
+  useEnding,
   usePendingStories,
   useRetryStory,
   type Story,
@@ -25,7 +27,7 @@ import {
 import { openComposer } from "./composerStore";
 import { Scroller } from "./Scroller";
 import { RingAvatar, useRingLabel } from "./StoryRing";
-import { openViewer } from "./viewerStore";
+import { openViewer, useViewer } from "./viewerStore";
 
 const item =
   "flex w-full flex-col items-center gap-1 rounded-xl py-1 text-xs -outline-offset-2";
@@ -169,6 +171,51 @@ export const BarSkeleton = () => (
     ))}
   </div>
 );
+
+// Қатори «Ба қарибӣ тамом мешавад» дар лента: баъди дидан Story аз он меравад (R-198).
+export function EndingStories() {
+  const t = useT();
+  const client = useQueryClient();
+  const label = useRingLabel();
+  const open = useViewer((state) => Boolean(state.source));
+  const accounts = useEnding().data?.accounts;
+  useEffect(() => {
+    if (!open) client.invalidateQueries({ queryKey: ENDING });
+  }, [open, client]);
+  if (!accounts?.length) return null;
+  const ids = accounts.map(({ id }) => id);
+  return (
+    <section
+      aria-label={t.postTools.ending}
+      className="border-b border-line px-3 py-4 md:px-0"
+    >
+      <h2 className="pb-2 text-sm font-semibold text-muted">
+        {t.postTools.ending}
+      </h2>
+      <Scroller className={`${list} max-md:scroll-px-1.5`}>
+        {accounts.map((account, index) => (
+          <li key={account.id} className={cell}>
+            <button
+              type="button"
+              className={item}
+              aria-label={label(account.username, account.ring ?? "NEW")}
+              onClick={() => openViewer({ kind: "bar", ids, index })}
+            >
+              <Photo
+                name={account.username}
+                mediaId={account.avatarMediaId}
+                ring={account.ring}
+              />
+              <span className="w-full truncate text-center">
+                {account.username}
+              </span>
+            </button>
+          </li>
+        ))}
+      </Scroller>
+    </section>
+  );
+}
 
 // Навори ҳолат мисли постҳо: танҳо муаллиф онро мебинад (008-AC4, 008-AC5).
 export function PendingStories() {

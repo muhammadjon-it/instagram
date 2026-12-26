@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { readText } from "./caption.js";
+import { closeChannels } from "./channel.js";
 import { lockChat, readChat } from "./chatRows.js";
 import { addEvent } from "./message.js";
 import { notBlocked } from "./relations.js";
@@ -61,7 +62,7 @@ async function passAdmin(tx, conversationId, leavingId) {
 // Ҳисоб хомӯш ё ба интизории ҳазф гузошта шуд: дар ҳамаи гурӯҳҳояш admin дигар мешавад.
 export async function passAdminships(tx, accountId) {
   const groups = await tx.conversation.findMany({
-    where: { adminId: accountId },
+    where: { adminId: accountId, isChannel: false },
     orderBy: { id: "asc" },
     select: { id: true },
   });
@@ -82,6 +83,7 @@ export async function passAdminships(tx, accountId) {
 
 // Ҳазфи ниҳоии ҳисоб: ҷойи ӯ дар гурӯҳҳо озод мешавад, паёмҳояш мемонанд.
 export async function leaveAllGroups(tx, accountId) {
+  await closeChannels(tx, accountId);
   await passAdminships(tx, accountId);
   const rows = await tx.conversationParticipant.findMany({
     where: { accountId, leftSeq: null, conversation: { isGroup: true } },
@@ -100,10 +102,13 @@ export async function leaveAllGroups(tx, accountId) {
 // Ҳар тағйири гурӯҳ зери қулфи чат меравад, пас ҳадди 10 нафар ҳангоми ду дархости ҳамзамон ҳам риоя мешавад.
 // Ҳар амал ID-и сатри хурди чатро медиҳад: онро chatEvents ба ҳама мефиристад.
 export function createGroupService(db, { now = () => new Date() } = {}) {
-  async function openGroup(tx, id, viewerId) {
+  async function openGroup(tx, id, viewerId, change = false) {
     await lockChat(tx, id);
     const chat = await readChat(tx, viewerId, id);
     if (!chat?.isGroup || chat.leftSeq !== null) throw forbidden();
+    // Дар канал ном ва аксро танҳо соҳиб иваз мекунад, узвият дар channel.js аст.
+    if (chat.isChannel && (chat.adminId !== viewerId || !change))
+      throw forbidden();
     return chat;
   }
   async function requireAdmin(tx, id, viewerId) {
@@ -141,11 +146,12 @@ export function createGroupService(db, { now = () => new Date() } = {}) {
     },
     async update(id, viewerId, input) {
       return withTransaction(db, async (tx) => {
-        const chat = await openGroup(tx, id, viewerId);
+        const chat = await openGroup(tx, id, viewerId, true);
         if (chat.pending) throw appError(409, "REQUEST_PENDING");
         const events = [];
         if (input.title !== undefined) {
           const title = readTitle(input.title);
+          if (!title && chat.isChannel) throw invalid("title", "REQUIRED");
           if (title !== chat.title) {
             await tx.conversation.update({ where: { id }, data: { title } });
             events.push({ kind: "renamed", title });

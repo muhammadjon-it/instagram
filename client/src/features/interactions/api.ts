@@ -29,7 +29,9 @@ export type Comment = {
   parentId: string | null;
   author: Account;
   body: string;
+  sticker: string | null;
   createdAt: string;
+  edited?: boolean;
   pinned: boolean;
   likeCount: number;
   liked: boolean;
@@ -150,16 +152,29 @@ const fresh = {
 };
 const after = (cursor: string | null) => (cursor ? `cursor=${cursor}` : "");
 
+export type SavedItem = {
+  postId: string;
+  savedAt: string;
+  canRemove: boolean;
+  post: Post | null;
+  // Танҳо захираи худам ёддошт дорад (R-190)
+  saved: boolean;
+  note: string | null;
+  remindAt: string | null;
+};
 type SavedPage = {
-  items: { postId: string; savedAt: string; post: Post | null }[];
+  items: SavedItem[];
   nextCursor: string | null;
 };
 const SAVES = ["saves"];
 
-export const useSaves = () =>
+export const useSaves = (q = "") =>
   useInfiniteQuery({
-    queryKey: SAVES,
-    queryFn: ({ pageParam }) => api<SavedPage>(`/saves?${after(pageParam)}`),
+    queryKey: [...SAVES, q],
+    queryFn: ({ pageParam }) =>
+      api<SavedPage>(
+        `/saves?${q ? `q=${encodeURIComponent(q)}&` : ""}${after(pageParam)}`,
+      ),
     ...fresh,
   });
 
@@ -318,7 +333,11 @@ export function useSendComment(postId: string) {
   const client = useQueryClient();
   const last = useRef({ text: "", key: "" });
   return useMutation({
-    mutationFn: (input: { body: string; parentId?: string }) => {
+    mutationFn: (input: {
+      body: string;
+      sticker?: string;
+      parentId?: string;
+    }) => {
       const text = JSON.stringify(input);
       if (last.current.text !== text)
         last.current = { text, key: crypto.randomUUID() };
@@ -350,7 +369,7 @@ function useCommentAction<Input>(
 export const useDeleteComment = (comment: Comment) =>
   useCommentAction<void>(comment, () => ({ method: "DELETE" }));
 export const useManageComment = (comment: Comment) =>
-  useCommentAction<{ pinned: boolean } | { approved: true }>(
+  useCommentAction<{ pinned: boolean } | { approved: true } | { body: string }>(
     comment,
     (body) => ({ method: "PATCH", body }),
   );

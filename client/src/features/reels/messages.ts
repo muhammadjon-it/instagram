@@ -140,7 +140,6 @@ export default {
       feed: "Нишон додан дар лента",
       feedHint:
         "Reel дар бахши «Нашрҳо»-и профил ва лентаи обуначиён ҳам мебарояд.",
-      comments: "Шарҳҳо фаъоланд",
       likes: "Шумораи лайкҳо намоён",
       download: "Иҷозати зеркашӣ",
       remix: "Иҷозати Remix",
@@ -165,6 +164,10 @@ export default {
       audioType: (name: string) => `${name}: танҳо MP3, M4A ва WAV мумкин аст`,
       audioDuration: (name: string) =>
         `${name}: садо то 3 дақиқа буда метавонад`,
+      clipType: (name: string) =>
+        `${name}: танҳо акс (JPEG, PNG, WebP) ё видео (MP4, MOV, WebM) мумкин аст`,
+      tooMany: (_: string, limit: number) =>
+        `Аз ${limit} клип зиёд мумкин нест`,
       coverType: (name: string) =>
         `${name}: танҳо JPEG, PNG ва WebP мумкин аст`,
     },
@@ -309,7 +312,6 @@ export default {
       feed: "Показать в ленте",
       feedHint:
         "Видео появится и в «Публикациях» профиля, и в ленте подписчиков.",
-      comments: "Комментарии включены",
       likes: "Показывать число отметок",
       download: "Разрешить скачивание",
       remix: "Разрешить ремиксы",
@@ -333,6 +335,9 @@ export default {
       broken: (name: string) => `${name}: файл не открывается`,
       audioType: (name: string) => `${name}: можно только MP3, M4A и WAV`,
       audioDuration: (name: string) => `${name}: звук должен быть до 3 минут`,
+      clipType: (name: string) =>
+        `${name}: можно только фото (JPEG, PNG, WebP) или видео (MP4, MOV, WebM)`,
+      tooMany: (_: string, limit: number) => `Не больше ${limit} клипов`,
       coverType: (name: string) => `${name}: можно только JPEG, PNG и WebP`,
     },
   },
@@ -477,7 +482,6 @@ export default {
       feed: "Share to feed",
       feedHint:
         "The reel also appears in your profile posts and your followers' feed.",
-      comments: "Comments are on",
       likes: "Show like count",
       download: "Allow downloads",
       remix: "Allow remixes",
@@ -501,6 +505,9 @@ export default {
       broken: (name: string) => `${name}: could not open the file`,
       audioType: (name: string) => `${name}: only MP3, M4A and WAV are allowed`,
       audioDuration: (name: string) => `${name}: audio can be up to 3 minutes`,
+      clipType: (name: string) =>
+        `${name}: only photos (JPEG, PNG, WebP) or videos (MP4, MOV, WebM)`,
+      tooMany: (_: string, limit: number) => `No more than ${limit} clips`,
       coverType: (name: string) =>
         `${name}: only JPEG, PNG and WebP are allowed`,
     },

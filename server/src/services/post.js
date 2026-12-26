@@ -12,20 +12,37 @@ import {
   readPeople,
   readPlace,
 } from "./postDetails.js";
+import { saveCollaborators } from "./collab.js";
 import { deletePosts } from "./postFiles.js";
+import { readAlt, readNewAudio, readOptions, saveAlts } from "./postOptions.js";
+import { publishScheduled, readPublishAt } from "./publishPlan.js";
 import { withExtra, withExtras } from "./postExtras.js";
 import {
   createPublicationService,
   postInclude,
   toPostDto,
 } from "./publication.js";
+import { readGrid, saveSlideTexts } from "./slideOptions.js";
 import { readTopics, saveTopics } from "./topics.js";
 
 const KINDS = ["post-image", "post-video"];
 const MAX_FILES = 20;
 const ARCHIVE_PAGE = 24;
-// Танзимҳои муаллиф, ки баъди нашр иваз мешаванд (R-041, R-048).
-const SETTINGS = ["likesHidden", "commentsOff"];
+// Он чи муаллиф баъди нашр иваз мекунад.
+const EDITABLE = [
+  "caption",
+  "likesHidden",
+  "commentsOff",
+  "commentAudience",
+  "aiLabel",
+  "alts",
+  "audio",
+  "publishAt",
+  "collaborators",
+  "repostsOff",
+  "grid",
+  "slideTexts",
+];
 // ТЗ R-117: аз 4:5 то 1.91:1.
 const MIN_ASPECT = 0.8;
 const MAX_ASPECT = 1.91;
@@ -37,7 +54,7 @@ const inRange = (value, min, max, fallback) => {
   return value;
 };
 
-// { id, x?, y?, zoom? }: x ва y ҷойи буридан дар ҷойи озод (0–1), zoom 1–3.
+// { id, x?, y?, zoom?, alt? }: x ва y ҷойи буридан дар ҷойи озод (0–1), zoom 1–3.
 function readFiles(media) {
   if (!Array.isArray(media) || !media.length) throw invalid("media");
   if (media.length > MAX_FILES) throw invalid("media", "MAX");
@@ -48,6 +65,7 @@ function readFiles(media) {
       cropX: inRange(file.x, 0, 1, 0.5),
       cropY: inRange(file.y, 0, 1, 0.5),
       cropZoom: inRange(file.zoom, 1, 3, 1),
+      alt: readAlt(file.alt),
       cover: file.cover,
     };
   });
@@ -78,6 +96,7 @@ export async function createPost(db, authorId, input) {
   const caption = readCaption(input.caption);
   const topics = readTopics(input.topics);
   const place = readPlace(input.place);
+  const options = readOptions(input);
   const ids = files.map((file) => file.id);
   return withTransaction(db, async (tx) => {
     // Қулф намегузорад, ки ду пост якбора ҳамон файлро гирад.
@@ -101,7 +120,9 @@ export async function createPost(db, authorId, input) {
         authorId,
         caption,
         place,
+        ...options,
         ...music,
+        publishAt: await readPublishAt(tx, authorId, input.publishAt),
         people: { create: people },
         state: "PROCESSING",
         aspect: chosen ?? ownAspect(media[0]),
@@ -109,6 +130,12 @@ export async function createPost(db, authorId, input) {
     });
     await saveTags(tx, id, caption);
     await saveTopics(tx, id, topics);
+    if (input.collaborators !== undefined)
+      await saveCollaborators(
+        tx,
+        { id, authorId, state: "PROCESSING" },
+        input.collaborators,
+      );
     // Файлҳо дар ҳамин транзаксия ба навбати коркард мегузаранд.
     for (const [position, { id: mediaId, cover, ...crop }] of files.entries())
       await tx.media.update({
@@ -122,12 +149,12 @@ export async function createPost(db, authorId, input) {
           state: "PROCESSING",
         },
       });
-    return find(tx, id);
+    return findPost(tx, id);
   });
 }
 
 // Танҳо барои муаллиф: амали ӯ аллакай санҷида шудааст.
-const find = async (db, id) => {
+export const findPost = async (db, id) => {
   const row = await db.post.findUnique({ where: { id }, include: postInclude });
   return withExtra(db, row.authorId, toPostDto(row));
 };
@@ -150,25 +177,68 @@ export async function pendingPosts(db, authorId) {
   return { posts: await withExtras(db, authorId, rows.map(toPostDto)) };
 }
 
+// Бознашркунанда хабар намегирад, огоҳиномаи муаллиф низ меравад (R-196).
+async function takeReposts(tx, postId) {
+  await tx.repost.deleteMany({ where: { postId } });
+  await tx.notification.updateMany({
+    where: { kind: "REPOST", postId },
+    data: { active: false },
+  });
+}
+
 export async function editPost(db, authorId, id, input) {
-  const data = {};
-  for (const [field, value] of Object.entries(input)) {
-    if (field === "caption") data.caption = readCaption(value);
-    else if (SETTINGS.includes(field) && typeof value === "boolean")
-      data[field] = value;
-    else throw invalid(field);
-  }
-  if (!Object.keys(data).length) throw invalid("caption", "REQUIRED");
+  const fields = Object.keys(input);
+  const unknown = fields.find((field) => !EDITABLE.includes(field));
+  if (unknown) throw invalid(unknown);
+  if (!fields.length) throw invalid("caption", "REQUIRED");
+  const data = readOptions(input);
+  if ("caption" in input) data.caption = readCaption(input.caption);
+  if ("grid" in input) Object.assign(data, readGrid(input.grid));
   return withTransaction(db, async (tx) => {
     const { state } = await lockOwn(tx, authorId, id);
     const before = await tx.post.findUnique({ where: { id } });
+    if ("publishAt" in input) {
+      // Вақти пости аллакай нашршуда иваз намешавад.
+      if (!before.publishAt || !["PROCESSING", "SCHEDULED"].includes(state))
+        throw appError(409, "CONFLICT");
+      data.publishAt = await readPublishAt(tx, authorId, input.publishAt, id);
+      if (!data.publishAt) throw invalid("publishAt");
+    }
+    if ("audio" in input)
+      Object.assign(data, await readNewAudio(tx, before, input.audio));
+    if ("alts" in input) await saveAlts(tx, id, input.alts);
+    if ("slideTexts" in input) await saveSlideTexts(tx, id, input.slideTexts);
+    if (data.repostsOff) await takeReposts(tx, id);
+    if ("collaborators" in input)
+      await saveCollaborators(tx, before, input.collaborators);
     const post = await tx.post.update({ where: { id }, data });
     if ("caption" in data) {
       await saveTags(tx, id, post.caption);
       // Пости нотайёр баъди нашр хабар медиҳад (publication.js).
       if (state === "PUBLISHED") await notifyCaption(tx, post, before.caption);
     }
-    return find(tx, id);
+    return findPost(tx, id);
+  });
+}
+
+// Нашрҳои ба нақша гирифташуда, аз наздик ба дур. Танҳо барои муаллиф (018-AC6).
+export async function scheduledPosts(db, authorId) {
+  const rows = await db.post.findMany({
+    where: { authorId, state: "SCHEDULED" },
+    orderBy: [{ publishAt: "asc" }, { id: "asc" }],
+    include: postInclude,
+  });
+  return { posts: await withExtras(db, authorId, rows.map(toPostDto)) };
+}
+
+export async function publishPostNow(db, authorId, id) {
+  return withTransaction(db, async (tx) => {
+    const { state } = await lockOwn(tx, authorId, id);
+    if (!["PROCESSING", "SCHEDULED"].includes(state))
+      throw appError(409, "CONFLICT");
+    await tx.post.update({ where: { id }, data: { publishAt: null } });
+    if (state === "SCHEDULED") await publishScheduled(tx, { id });
+    return findPost(tx, id);
   });
 }
 
@@ -196,7 +266,7 @@ export async function archivePost(db, authorId, id, archived) {
         data,
       );
     }
-    return find(tx, id);
+    return findPost(tx, id);
   });
 }
 
@@ -239,6 +309,6 @@ export async function retryPost(db, authorId, id) {
         "PROCESSING",
       );
     }
-    return { post: await find(tx, id), queued };
+    return { post: await findPost(tx, id), queued };
   });
 }

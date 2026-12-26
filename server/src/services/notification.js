@@ -87,6 +87,27 @@ export function createNotificationService(db) {
           media: { orderBy: { position: "asc" }, take: 1 },
         },
       });
+      const timers = await db.storyElement.findMany({
+        where: {
+          kind: "COUNTDOWN",
+          id: {
+            in: page
+              .filter((row) => row.kind === "COUNTDOWN")
+              .map((row) => row.targetKey),
+          },
+        },
+        select: { id: true, data: true },
+      });
+      // targetKey-и чорабинӣ: чат:паём (R-176)
+      const events = page
+        .filter((row) => row.kind === "CHAT_EVENT")
+        .map((row) => row.targetKey.split(":"));
+      const plans = events.length
+        ? await db.message.findMany({
+            where: { id: { in: events.map(([, id]) => id) } },
+            select: { id: true, plan: true },
+          })
+        : [];
       return {
         notifications: page.map((row) => {
           const { actor, comment, story } = row;
@@ -118,10 +139,17 @@ export function createNotificationService(db) {
               comment?.state === "VISIBLE" &&
               !comment.hidden
                 ? comment.body
-                : null,
+                : (timers.find(({ id }) => id === row.targetKey)?.data.name ??
+                  plans.find(({ id }) => row.targetKey.endsWith(`:${id}`))?.plan
+                    ?.title ??
+                  null),
             conversationId: ["MESSAGE", "STORY_REPLY"].includes(row.kind)
               ? row.targetKey
-              : null,
+              : row.kind === "CHAT_EVENT"
+                ? row.targetKey.split(":")[0]
+                : null,
+            collectionId:
+              row.kind === "COLLECTION_INVITE" ? row.targetKey : null,
             createdAt: row.createdAt,
             read: Boolean(row.readAt),
           };

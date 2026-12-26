@@ -5,6 +5,7 @@ import { cn } from "cn";
 import {
   Check,
   ChevronRight,
+  List,
   MapPin,
   Music,
   Palette,
@@ -22,7 +23,9 @@ import {
 } from "react";
 import { useMe } from "@/features/auth/session";
 import { useDebounced } from "@/features/interactions/AccountPicker";
+import { usePeopleLists } from "@/features/lists/api";
 import type { Audio } from "@/features/posts/api";
+import { Toggle } from "@/features/profile/Toggle";
 import { stopAudio, toggleAudio } from "@/features/reels/audioPlayer";
 import { STICKERS } from "@/features/stories/Stickers";
 import { api } from "@/shared/api/client";
@@ -57,6 +60,11 @@ export function NoteEditor({ onClose }: { onClose: () => void }) {
   const [sticker, setSticker] = useState<string | null>(null);
   const [color, setColor] = useState<NoteColor | null>(null);
   const [audience, setAudience] = useState<NoteAudience>("FRIENDS");
+  // Рӯйхати худӣ (R-179) ва иҷозати шарҳ (R-178)
+  const lists = usePeopleLists().data?.lists ?? [];
+  const [listId, setListId] = useState<string | null>(null);
+  const list = lists.find((one) => one.id === listId);
+  const [commentsOn, setCommentsOn] = useState(false);
   useEffect(() => stopAudio, []);
   const count = countCharacters(text.trim());
   const ready =
@@ -67,6 +75,8 @@ export function NoteEditor({ onClose }: { onClose: () => void }) {
       {
         body: text.trim(),
         audience,
+        listId: listId ?? undefined,
+        commentsOn,
         audioId: audio?.id,
         place: place ?? undefined,
         sticker: sticker ?? undefined,
@@ -278,11 +288,17 @@ export function NoteEditor({ onClose }: { onClose: () => void }) {
                 >
                   {audience === "FRIENDS" ? (
                     <Users className="size-4 shrink-0" aria-hidden="true" />
+                  ) : list ? (
+                    <List className="size-4 shrink-0" aria-hidden="true" />
                   ) : (
                     <Star className="size-4 shrink-0" aria-hidden="true" />
                   )}
                   <span className="truncate">
-                    {t.notes.shareWith(t.notes.lists[audience])}
+                    {t.notes.shareWith(
+                      audience === "LIST"
+                        ? (list?.name ?? "")
+                        : t.notes.lists[audience],
+                    )}
                   </span>
                   <ChevronRight
                     className="size-4 shrink-0"
@@ -373,28 +389,45 @@ export function NoteEditor({ onClose }: { onClose: () => void }) {
                 <div
                   role="radiogroup"
                   aria-label={t.notes.audience}
-                  className="px-3.5 pt-1 pb-8"
+                  className="min-h-0 overflow-y-auto px-3.5 pt-1"
                 >
-                  {(
-                    [
-                      ["FRIENDS", t.notes.friends, Users],
-                      ["CLOSE_FRIENDS", t.notes.close, Star],
-                    ] as const
-                  ).map(([value, label, Icon]) => (
+                  {[
+                    {
+                      value: "FRIENDS" as const,
+                      id: null,
+                      label: t.notes.friends,
+                      Icon: Users,
+                    },
+                    {
+                      value: "CLOSE_FRIENDS" as const,
+                      id: null,
+                      label: t.notes.close,
+                      Icon: Star,
+                    },
+                    ...lists
+                      .filter(({ count }) => count > 0)
+                      .map(({ id, name }) => ({
+                        value: "LIST" as const,
+                        id,
+                        label: name,
+                        Icon: List,
+                      })),
+                  ].map(({ value, id, label, Icon }) => (
                     <button
-                      key={value}
+                      key={id ?? value}
                       type="button"
                       role="radio"
-                      aria-checked={audience === value}
+                      aria-checked={audience === value && listId === id}
                       onClick={() => {
                         setAudience(value);
+                        setListId(id);
                         close();
                       }}
                       className="flex min-h-14 w-full items-center gap-3 text-left text-base"
                     >
                       <Icon className="size-6 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">{label}</span>
-                      {audience === value && (
+                      <span className="min-w-0 flex-1 truncate">{label}</span>
+                      {audience === value && listId === id && (
                         <Check
                           className="size-5 shrink-0 text-link"
                           aria-hidden="true"
@@ -402,6 +435,13 @@ export function NoteEditor({ onClose }: { onClose: () => void }) {
                       )}
                     </button>
                   ))}
+                </div>
+                <div className="px-3.5 pb-8">
+                  <Toggle
+                    label={t.lists.note.comments}
+                    checked={commentsOn}
+                    onChange={setCommentsOn}
+                  />
                 </div>
               </Sheet>
             )}

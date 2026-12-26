@@ -3,6 +3,7 @@ import { appError, forbidden, invalid } from "../utils/errors.js";
 import { visibleAccount } from "./accountState.js";
 import { readRequired, readText } from "./caption.js";
 import { createConversationService } from "./conversation.js";
+import { requireList } from "./peopleLists.js";
 import { keysOf, mediaKeys } from "./postFiles.js";
 import { DAY_MS, toMedia } from "./publication.js";
 import { notify } from "./notify.js";
@@ -38,7 +39,16 @@ const openable = (viewerId, now) => {
     expiresAt: { gt: now },
     account: notBlocked(viewerId),
     OR: [
-      { recipients: mine(false), account: mutual(viewerId) },
+      {
+        audience: { not: "LIST" },
+        recipients: mine(false),
+        account: mutual(viewerId),
+      },
+      {
+        audience: "LIST",
+        recipients: mine(false),
+        list: { members: { some: { accountId: viewerId } } },
+      },
       {
         recipients: mine(true),
         account: { closeFriends: { some: { friendId: viewerId } } },
@@ -71,6 +81,15 @@ async function readPeople(tx, ownerId) {
   ]);
   return { friends, close };
 }
+// Рӯйхати худӣ (R-179): узвҳояш дар ҳамин лаҳза, бе Block.
+const readListed = async (tx, ownerId, listId) =>
+  (
+    await tx.peopleListMember.findMany({
+      where: { listId, account: notBlocked(ownerId) },
+      select: { accountId: true },
+      take: MAX_RECIPIENTS,
+    })
+  ).map((row) => row.accountId);
 function readIds(value, field) {
   if (value === undefined) return [];
   if (
@@ -123,7 +142,8 @@ export function createInstantService(db, { now = () => new Date() } = {}) {
       return { friends: friends.map(toPerson), close: close.map(toPerson) };
     },
     // friends ва close: ID-ҳои интихобшуда аз ҳар рӯйхат. Касе, ки ҳоло дигар дар рӯйхат нест, намегирад.
-    async create(accountId, { mediaId, caption, ...chosen }) {
+    // listId: ба ҷойи онҳо рӯйхати худӣ.
+    async create(accountId, { mediaId, caption, listId, ...chosen }) {
       const friendIds = readIds(chosen.friends, "friends");
       const closeIds = readIds(chosen.close, "close");
       const text =
@@ -139,7 +159,10 @@ export function createInstantService(db, { now = () => new Date() } = {}) {
         const onlyClose = pick(close, closeIds).filter(
           (id) => !mutualIds.includes(id),
         );
-        const recipients = [...mutualIds, ...onlyClose];
+        const list = listId ? await requireList(tx, accountId, listId) : null;
+        const recipients = list
+          ? await readListed(tx, accountId, list)
+          : [...mutualIds, ...onlyClose];
         if (!recipients.length) throw appError(409, "NO_RECIPIENTS");
         const createdAt = now();
         const { id } = await tx.instant.create({
@@ -147,7 +170,12 @@ export function createInstantService(db, { now = () => new Date() } = {}) {
             accountId,
             mediaId,
             caption: text,
-            audience: mutualIds.length ? "FRIENDS" : "CLOSE_FRIENDS",
+            audience: list
+              ? "LIST"
+              : mutualIds.length
+                ? "FRIENDS"
+                : "CLOSE_FRIENDS",
+            listId: list,
             createdAt,
             expiresAt: new Date(createdAt.getTime() + DAY_MS),
             recipients: {

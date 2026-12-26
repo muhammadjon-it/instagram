@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  arrangeGrid,
   getBlocked,
   getFollowers,
   getFollowing,
@@ -7,6 +8,7 @@ import {
   getProfileByUsername,
   getProfileContent,
   getTagged,
+  resetGrid,
   setPin,
   updateProfile,
   updateRestriction,
@@ -32,5 +34,7 @@ profileRoutes.delete("/:id/suggestions", handle(suggestAccount(false)));
 profileRoutes.post("/:id/views", handle(viewProfile));
 // kind: posts ё reels
 profileRoutes.get("/:id/content/:kind", handle(getProfileContent));
+profileRoutes.put("/:id/grid", handle(arrangeGrid));
+profileRoutes.delete("/:id/grid", handle(resetGrid));
 profileRoutes.put("/:id/pins/:kind/:itemId", handle(setPin(true)));
 profileRoutes.delete("/:id/pins/:kind/:itemId", handle(setPin(false)));

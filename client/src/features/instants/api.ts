@@ -11,7 +11,7 @@ import { uploadImage } from "@/features/profile/useProfile";
 import { api, toError } from "@/shared/api/client";
 
 export const MAX_CAPTION = 60;
-export type Audience = "FRIENDS" | "CLOSE_FRIENDS";
+export type Audience = "FRIENDS" | "CLOSE_FRIENDS" | "LIST";
 export type ListName = "friends" | "close";
 type Person = {
   id: string;
@@ -76,13 +76,18 @@ export function useSendInstant() {
     async mutationFn({
       photo,
       caption,
+      listId,
       ...people
-    }: { photo: File; caption: string } & Record<ListName, string[]>) {
+    }: {
+      photo: File;
+      caption: string;
+      listId?: string;
+    } & Record<ListName, string[]>) {
       const mediaId = await uploadImage(photo, "instant");
       return api<{ id: string; sentTo: number }>("/instants", {
         method: "POST",
         headers: { "idempotency-key": crypto.randomUUID() },
-        body: { mediaId, ...people, ...(caption && { caption }) },
+        body: { mediaId, listId, ...people, ...(caption && { caption }) },
       });
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ARCHIVE_KEY }),

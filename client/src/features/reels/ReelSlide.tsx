@@ -38,7 +38,7 @@ export function ReelSlide({
   const muted = usePlayer((state) => state.muted);
   const covered = useCovered(reel.id);
   const [media] = reel.media;
-  const ready = reel.state === "PUBLISHED" || reel.state === "ARCHIVED";
+  const ready = ["PUBLISHED", "ARCHIVED", "SCHEDULED"].includes(reel.state);
   return (
     <article
       data-reel={reel.id}

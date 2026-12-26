@@ -1,5 +1,7 @@
 "use client";
 
+import { useNextAds } from "@/features/ads/api";
+import { FeedAd } from "@/features/ads/FeedAd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
@@ -14,7 +16,11 @@ import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { useReels } from "@/features/reels/store";
 import { Home } from "@/features/shell/Home";
-import { PendingStories, StoryBar } from "@/features/stories/StoryBar";
+import {
+  EndingStories,
+  PendingStories,
+  StoryBar,
+} from "@/features/stories/StoryBar";
 import { endSession, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -98,11 +104,13 @@ function Posts({ variant }: { variant: Variant }) {
           post.author.followStatus === "ACCEPTED" ||
           notes[post.id] === "noSuggest"),
     );
+  const next = useNextAds(variant === "for-you").data?.ads;
+  const ads = variant === "for-you" ? next : undefined;
   const choose = () => setChoosing(true);
   return (
     <>
       {hasNew && (
-        <div className="sticky top-16 z-20 flex h-0 justify-center md:top-4">
+        <div className="sticky top-14 z-20 flex h-0 justify-center md:top-4">
           <Button className="shadow-lg" onClick={reload}>
             {t.posts.new}
           </Button>
@@ -121,6 +129,11 @@ function Posts({ variant }: { variant: Variant }) {
             {posts.map((post, index) => (
               <Fragment key={post.id}>
                 <FeedPost post={post} forYou={variant === "for-you"} />
+                {index === Math.min(1, posts.length - 1) && <EndingStories />}
+                {/* Як таблиғ дар 8 мавод, танҳо For You (R-232). */}
+                {index % 8 === 3 && ads?.[(index - 3) / 8] && (
+                  <FeedAd ad={ads[(index - 3) / 8]} />
+                )}
                 {variant === "for-you" &&
                   index === BEFORE_PEOPLE - 1 &&
                   posts.length > BEFORE_PEOPLE && <SuggestionCards />}

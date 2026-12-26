@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Sticker, X } from "lucide-react";
 import { useEffect, useId, useState, type RefObject } from "react";
 import { countCharacters, MAX_CAPTION } from "@/features/posts/captionText";
 import { errorText } from "@/shared/i18n/errorText";
@@ -8,6 +8,7 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { EmojiButton } from "@/shared/ui/EmojiButton";
 import { submitOnEnter } from "@/shared/ui/submitOnEnter";
+import { StickerPicker } from "@/features/stories/Stickers";
 import { useSendComment, type Comment } from "./api";
 import { openReplies } from "./repliesStore";
 
@@ -26,6 +27,8 @@ export function CommentForm({
   const t = useT();
   const id = useId();
   const [text, setText] = useState("");
+  const [sticker, setSticker] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const send = useSendComment(postId);
   useEffect(() => {
     if (!target) return;
@@ -41,11 +44,12 @@ export function CommentForm({
         event.preventDefault();
         const parentId = target ? (target.parentId ?? target.id) : undefined;
         send.mutate(
-          { body: text, parentId },
+          { body: text, sticker: sticker ?? undefined, parentId },
           {
             onSuccess() {
               if (parentId) openReplies(parentId);
               setText("");
+              setSticker(null);
               onTarget(null);
             },
           },
@@ -71,8 +75,46 @@ export function CommentForm({
           </Button>
         </p>
       )}
+      {picking && (
+        <div className="px-3 py-2">
+          <StickerPicker
+            disabled={send.isPending}
+            onChoose={(name) => {
+              setSticker(name);
+              setPicking(false);
+              fieldRef.current?.focus();
+            }}
+          />
+        </div>
+      )}
+      {sticker && (
+        <p className="flex items-center gap-1 px-3 py-1">
+          <img
+            src={`/stickers/${sticker}.svg`}
+            alt={t.options.sticker(sticker)}
+            className="size-12"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.extras.removeSticker}
+            onClick={() => setSticker(null)}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </Button>
+        </p>
+      )}
       <div className="flex items-end">
         <EmojiButton field={fieldRef} onChange={setText} />
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t.options.chooseSticker}
+          aria-expanded={picking}
+          onClick={() => setPicking(!picking)}
+        >
+          <Sticker aria-hidden="true" className="size-5" />
+        </Button>
         <textarea
           ref={fieldRef}
           rows={1}
@@ -91,7 +133,7 @@ export function CommentForm({
           variant="ghost"
           className="h-11 px-3 text-primary hover:bg-transparent hover:text-primary-hover"
           pending={send.isPending}
-          disabled={!text.trim() || tooLong}
+          disabled={(!text.trim() && !sticker) || tooLong}
         >
           {t.interactions.send}
         </Button>

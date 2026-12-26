@@ -1,6 +1,12 @@
 import { withTransaction } from "../db/transaction.js";
 import { AppError, forbidden, invalid } from "../utils/errors.js";
 import { createMessageService, openChat, readBody } from "./message.js";
+import { endAds } from "./ads.js";
+import { publishDue } from "./publishPlan.js";
+import { sendSaveReminders } from "./save.js";
+import { sendPlanReminders } from "./chatCards.js";
+import { sendReminders } from "./storyReminder.js";
+import { sweepVanished } from "./vanish.js";
 
 export const MIN_DELAY = 60_000;
 export const MAX_DELAY = 29 * 24 * 60 * 60_000;
@@ -135,10 +141,11 @@ export function createScheduledService(
   };
 }
 
-// Ҳар 5 сония паёмҳои вақташ расидаро мефиристад. Паёми замони хомӯшии сервер баъди сар шудан меравад (R-131).
+// Ҳар 5 сония паёмҳо ва нашрҳои (R-143) вақташ расидаро мефиристад. Паёми замони хомӯшии сервер баъди сар шудан меравад (R-131).
 export function createScheduler({
   db,
   live,
+  storage,
   chatEvents,
   now,
   logger,
@@ -156,6 +163,18 @@ export function createScheduler({
       errorCode: error.code,
     });
   async function work() {
+    await publishDue(db, now?.()).catch(log);
+    await sendReminders(db, now?.()).catch(log);
+    await sendSaveReminders(db, now?.()).catch(log);
+    await sendPlanReminders(db, now?.()).catch(log);
+    await endAds(db, now?.()).catch(log);
+    const { ids = [], keys = [] } =
+      (await sweepVanished(db, {
+        now: now?.(),
+        watching: (accountId, id) => live.isWatching(accountId, id),
+      }).catch(log)) ?? {};
+    for (const id of ids) await chatEvents.message(id, "message:changed");
+    for (const key of keys) await storage?.remove(key).catch(log);
     for (const { id, conversationId, senderId } of await service.due()) {
       const result = await service.sendDue(id).catch(log);
       if (!result) continue;

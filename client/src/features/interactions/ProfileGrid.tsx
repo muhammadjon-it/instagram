@@ -1,8 +1,10 @@
 "use client";
 
+import { PromoteButton } from "@/features/ads/Promote";
+import { useMe } from "@/features/auth/session";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Copy, Heart, MessageCircle, Pin } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { postPath, type Post } from "@/features/posts/api";
 import { Thumb } from "@/features/posts/Thumb";
@@ -30,6 +32,10 @@ export function PostGrid({
   onOpen?: (id: string) => void;
 }) {
   const router = useRouter();
+  const me = useMe();
+  // Танҳо дар профили худ ва танҳо Business (R-231).
+  const canPromote =
+    usePathname() === `/${me.username}` && me.accountType === "BUSINESS";
   const [openId, setOpenId] = useState<string | null>(null);
   const open = ({ id, isReel }: ContentItem) => {
     onOpen?.(id);
@@ -44,8 +50,14 @@ export function PostGrid({
     <>
       <ul className={PROFILE_GRID}>
         {items.map((item, index) => (
-          <li key={item.id}>
+          <li key={item.id} className="group/tile relative">
             <Tile item={item} index={index + 1} onOpen={() => open(item)} />
+            {canPromote && item.kind === "posts" && (
+              <PromoteButton
+                item={item}
+                className="absolute inset-x-2 bottom-2 z-10 opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100 max-md:hidden"
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -100,7 +112,17 @@ export function Tile({
     >
       <span className="sr-only">{t.profile.openPost(index)}</span>
       {cover && (
-        <Thumb media={cover} alt={item.caption ?? ""} className="size-full" />
+        <Thumb
+          media={cover}
+          grid={item.grid}
+          alt={item.caption ?? ""}
+          className="size-full"
+        />
+      )}
+      {item.trial && (
+        <span className="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-semibold text-white">
+          {t.reelExtras.trial.badge}
+        </span>
       )}
       <span className="absolute top-2 right-2 flex gap-1.5 text-white">
         {item.pinned && (

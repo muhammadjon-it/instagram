@@ -15,7 +15,9 @@ export type ReelProblem = {
     | "broken"
     | "audioType"
     | "audioDuration"
-    | "coverType";
+    | "coverType"
+    | "clipType"
+    | "tooMany";
   limit: number;
 };
 

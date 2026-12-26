@@ -9,6 +9,7 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogFrame, DialogTitle } from "@/shared/ui/dialog";
 import { countCharacters, MAX_CAPTION } from "../captionText";
+import { timeProblem } from "../options/values";
 import { usePublishedRefresh } from "../PendingPosts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFail } from "@/features/interactions/api";
@@ -152,7 +153,7 @@ export function CreateDialog() {
 // Мисли Instagram: бозгашт дар чап, номи қадам дар марказ, «Давом» ё «Нашр» дар рост.
 function Header() {
   const t = useT();
-  const { phase, items, reading, caption } = useCreate();
+  const { phase, items, reading, caption, options } = useCreate();
   const publish = usePublish();
   const words = t.posts.create;
   const go = (next: Phase) => () => useCreate.setState({ phase: next });
@@ -190,7 +191,9 @@ function Header() {
           className="h-11 justify-self-end rounded-lg px-3 text-sm font-semibold text-primary hover:text-primary-hover disabled:opacity-50"
           disabled={
             reading ||
-            (phase === "caption" && countCharacters(caption) > MAX_CAPTION)
+            (phase === "caption" &&
+              (countCharacters(caption) > MAX_CAPTION ||
+                Boolean(timeProblem(options.publishAt))))
           }
           // Пахши дукарата ё нигоҳ доштани Enter набояд аз қадам гузарад ва худ нашр кунад.
           onKeyDown={(event) => event.repeat && event.preventDefault()}

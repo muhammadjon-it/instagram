@@ -1,8 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { refreshOwnPosts, type Audio } from "@/features/posts/api";
+import { optionsBody } from "@/features/posts/options/values";
 import { api, endSession, type ApiError } from "@/shared/api/client";
 import { sendFile } from "@/shared/api/upload";
-import { DRAFTS, type Reel } from "../api";
+import { DRAFTS, type Clip, type Reel } from "../api";
 import type { AudioFile } from "./reelFiles";
 import { resetReel, useReelCreate } from "./reelStore";
 
@@ -64,7 +65,42 @@ export async function sendAudio(
   return api<Audio>("/audio", { method: "POST", body: { mediaId, title } });
 }
 
+// Клипҳо паси ҳам мераванд, аллакай рафтагӣ аз нав фиристода намешавад.
+async function sendClips(signal: AbortSignal) {
+  const { clips } = get();
+  const size = (clip: Clip) => clip.file?.size ?? 0;
+  const all = clips.reduce((sum, clip) => sum + size(clip), 0) || 1;
+  let done = 0;
+  for (const clip of clips) {
+    if (signal.aborted) return;
+    if (!clip.mediaId && clip.file) {
+      const mediaId = await put(
+        {
+          kind: clip.isImage ? "reel-photo" : "reel",
+          mimeType: clip.mimeType,
+          ...(!clip.isImage && { durationMs: clip.durationMs }),
+        },
+        clip.file,
+        {
+          onProgress: (part) =>
+            signal.aborted ||
+            set({ progress: (done + part * size(clip)) / all }),
+          signal,
+        },
+      );
+      set({
+        clips: get().clips.map((one) =>
+          one.key === clip.key ? { ...one, mediaId } : one,
+        ),
+      });
+    }
+    done += size(clip);
+  }
+  if (!signal.aborted) set({ sent: true, progress: 1 });
+}
+
 async function sendVideo(signal: AbortSignal) {
+  if (get().clips.length) return sendClips(signal);
   const { source, uploadKey, uploadId, sent } = get();
   if (sent || !source?.file) return;
   await put(
@@ -104,10 +140,25 @@ function readBody() {
     inFeed: s.inFeed,
     allowDownload: s.allowDownload,
     allowRemix: s.allowRemix,
-    commentsOff: !s.comments,
+    allowTemplate: s.allowTemplate,
+    trial: s.trial,
+    subtitles: s.subtitles,
+    ...optionsBody(s.options),
     likesHidden: !s.likes,
     // Бе пешнамоиш дарозиро танҳо сервер медонад.
-    ...(s.source?.durationMs && { trim: s.trim }),
+    ...(s.clips.length
+      ? {
+          clips: s.clips.map(
+            ({ mediaId, startMs, endMs, speed, transition }) => ({
+              mediaId,
+              startMs,
+              endMs,
+              speed,
+              transition,
+            }),
+          ),
+        }
+      : s.source?.durationMs && { trim: s.trim }),
     cover: s.coverFile
       ? { mediaId: s.coverFile.mediaId }
       : { atMs: s.coverAtMs },
@@ -126,7 +177,7 @@ async function createReel(draft: boolean) {
   const { uploadId, remixOf } = get();
   const body = {
     ...readBody(),
-    mediaId: uploadId,
+    ...(!get().clips.length && { mediaId: uploadId }),
     remixOfId: remixOf?.id ?? null,
     draft,
   };

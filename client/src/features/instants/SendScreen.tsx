@@ -36,6 +36,7 @@ export function SendScreen({
             {
               photo: photo.file,
               caption: caption.trim(),
+              listId: audience.list?.id,
               friends,
               close,
             },
@@ -85,6 +86,7 @@ export function SendScreen({
         ) : (
           data &&
           !total &&
+          !audience.list &&
           audience.mode !== "custom" && (
             <p role="status" className="text-center text-muted">
               {t.instants.nobody[audience.mode]}

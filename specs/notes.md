@@ -23,7 +23,13 @@
 ## API
 
 - `GET /api/notes` → `{ own, notes: [{ ..., author }] }`
-- `PUT /api/notes` `{ body, audience: "FRIENDS" | "CLOSE_FRIENDS", audioId?, place?, sticker?, color? }`, `DELETE /api/notes`
+- `PUT /api/notes` `{ body, audience: "FRIENDS" | "CLOSE_FRIENDS" | "LIST", listId?, commentsOn?, audioId?, place?, sticker?, color? }`, `DELETE /api/notes`
 - `GET /api/audio/browse?tab=foryou|trending|saved|original&q=` → `{ items: [{ ..., saved }] }`
 - `POST /api/notes/:id/reply` `{ body, clientMessageId }`
 - Профил `note` дорад: `null`, агар набошад ё барои бинанда набошад.
+
+## Рӯйхат, ҷой ва шарҳ (023)
+
+- Note рӯйхати худӣ (`LIST`) ва вақти боқимонда дорад. Рӯйхат ва иҷозати шарҳ дар варақи аудитория интихоб мешаванд.
+- Шарҳ танҳо бо иҷозати соҳиб ва танҳо аз аудиторияи ҳамон Note. Ҳазф: соҳиб ё нависанда. Шарҳи шахси Restrict-шуда ё бо Hidden Words танҳо барои нависандааш намоён аст.
+- API: `GET, POST /api/notes/:id/comments`, `DELETE /api/notes/comments/:id`.

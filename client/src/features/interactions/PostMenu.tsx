@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Ellipsis } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSetFavorite } from "@/features/explore/api";
 import { postPath, type Post } from "@/features/posts/api";
 import {
@@ -12,8 +12,9 @@ import {
   useRestrict,
 } from "@/features/profile/useProfile";
 import { downloadReel, useNote, type Reel } from "@/features/reels/api";
-import { remixReel } from "@/features/reels/create/reelStore";
+import { openTemplate, remixReel } from "@/features/reels/create/reelStore";
 import { openComposer } from "@/features/stories/composerStore";
+import { useCollabAnswer, useOwnCollab } from "@/features/posts/options/Collab";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import {
@@ -31,10 +32,20 @@ import { dropAuthor } from "./patchPost";
 import { ReportDialog } from "./ReportDialog";
 import { ShareDialog } from "./SharePost";
 
-type Props = { post: Post; inFeed?: boolean; triggerClassName?: string };
+type Props = {
+  post: Post;
+  inFeed?: boolean;
+  triggerClassName?: string;
+  children?: ReactNode; // бандҳои иловагии плеери Reels
+};
 
 // Менюи пости дигарон. Амалҳо дар ин ҷо меистанд, зеро мӯҳтавои меню баъди интихоб аз саҳифа меравад.
-export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
+export function PostMenu({
+  post,
+  inFeed = false,
+  triggerClassName,
+  children,
+}: Props) {
   const t = useT();
   const client = useQueryClient();
   const [dialog, setDialog] = useState<"report" | "about" | "share" | null>(
@@ -58,6 +69,8 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
       },
       () => {},
     );
+  const collab = useOwnCollab(post);
+  const leave = useCollabAnswer(post);
   const setFavorite = (on: boolean) =>
     favorite.mutate(
       { id: authorId, on },
@@ -121,6 +134,11 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
                   {t.reels.remix}
                 </MenuItem>
               )}
+              {post.reel.canTemplate && (
+                <MenuItem onSelect={() => openTemplate(post.id).catch(fail)}>
+                  {t.reelExtras.template.use}
+                </MenuItem>
+              )}
               {post.reel.canDownload && (
                 <MenuItem onSelect={() => downloadReel(post.id)}>
                   {t.reels.download}
@@ -135,9 +153,15 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
             {t.posts.share}
           </MenuItem>
           <MenuItem onSelect={link.copy}>{t.interactions.copyLink}</MenuItem>
+          {collab === "ACCEPTED" && (
+            <MenuItem onSelect={() => leave.mutate(false)}>
+              {t.options.collabLeave}
+            </MenuItem>
+          )}
           <MenuItem onSelect={() => setDialog("about")}>
             {t.interactions.about}
           </MenuItem>
+          {children}
           <MenuItem>{t.interactions.cancel}</MenuItem>
         </MenuContent>
       </Menu>

@@ -13,15 +13,36 @@ import type { Account } from "@/features/interactions/api";
 import type { Media, Post } from "@/features/posts/api";
 import type { Profile } from "@/features/profile/useProfile";
 import { api } from "@/shared/api/client";
+import type { Font } from "./TextStyle";
 
 // NEW: ранга, CLOSE: сабз, SEEN: хокистарӣ, SEEN_CLOSE: хокистарӣ бо аломати сабз.
 export type Ring = "NEW" | "CLOSE" | "SEEN" | "SEEN_CLOSE" | null;
-export type Audience = "ALL" | "CLOSE_FRIENDS";
+export type Audience = "ALL" | "CLOSE_FRIENDS" | "LIST";
 
 // x ва y (0–1): ҷойи элемент дар ҷойи озоди чорчӯба. 0 — канори чап ё боло, 1 — рост ё поён.
+// id: элементи Story-и мавҷуд ҳангоми таҳрир (020-AC11).
 type Place = { x: number; y: number };
-export type ElementInput = Place &
-  (
+export type Stroke = { color: string; width: number; points: number[] };
+type TextData = {
+  kind: "TEXT";
+  text: string;
+  font: Font;
+  color: string;
+  background: string | null;
+  size: number;
+};
+type DrawData = { kind: "DRAW"; strokes: Stroke[] };
+export type ElementInput = Place & { id?: string } & (
+    | {
+        kind: "QUIZ";
+        question: string;
+        options: string[];
+        correct: number;
+      }
+    | { kind: "COUNTDOWN"; name: string; endsAt: string }
+    | { kind: "ADD_YOURS"; prompt: string; chainId?: string }
+    | TextData
+    | DrawData
     | { kind: "POLL"; question: string | null; options: string[] }
     | { kind: "QUESTION"; question: string }
     | { kind: "SLIDER"; question: string | null; emoji: string }
@@ -31,6 +52,18 @@ export type ElementInput = Place &
   );
 export type StoryElement = { id: string } & Place &
   (
+    | {
+        kind: "QUIZ";
+        question: string;
+        options: string[];
+        answer: number | null;
+        correct: number | null;
+        results: number[] | null;
+      }
+    | { kind: "COUNTDOWN"; name: string; endsAt: string; reminded: boolean }
+    | { kind: "ADD_YOURS"; prompt: string; chainId: string | null }
+    | TextData
+    | DrawData
     | { kind: "STICKER"; sticker: string; scale: number }
     | {
         kind: "POLL";
@@ -63,6 +96,7 @@ export type Story = {
   author: Account;
   kind: "MEDIA" | "POST";
   audience: Audience;
+  aiLabel: boolean;
   state: "PROCESSING" | "PUBLISHED" | "FAILED";
   createdAt: string;
   expiresAt: string;
@@ -73,6 +107,8 @@ export type Story = {
   audio?: (Audio & { startMs: number }) | null;
   viewer: { seen: boolean; liked: boolean };
   viewerCount?: number;
+  // Танҳо барои муаллиф: то кай таҳрир мумкин аст (R-162)
+  editableUntil?: string | null;
 };
 export type BarAccount = Account & { ring: Ring };
 type BarPage = {
@@ -107,6 +143,15 @@ export const useBar = () =>
     queryFn: ({ pageParam }) => api<BarPage>(page("/stories/bar", pageParam)),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+    staleTime: 0,
+  });
+
+// Stories-и нодида, ки камтар аз 3 соат доранд (R-198).
+export const ENDING = ["stories", "ending"];
+export const useEnding = () =>
+  useQuery({
+    queryKey: ENDING,
+    queryFn: () => api<{ accounts: BarPage["accounts"] }>("/stories/ending"),
     staleTime: 0,
   });
 
@@ -145,6 +190,14 @@ export const refreshStories = (client: QueryClient) =>
     ),
   );
 
+export function useStoryLabel() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, aiLabel }: { id: string; aiLabel: boolean }) =>
+      api(`/stories/${id}`, { method: "PATCH", body: { aiLabel } }),
+    onSuccess: () => void refreshStories(client),
+  });
+}
 export function useDeleteStory() {
   const client = useQueryClient();
   return useMutation({
@@ -205,7 +258,7 @@ export function ringAfter(stories: Story[]): Ring {
   return close(stories) ? "SEEN_CLOSE" : "SEEN";
 }
 
-export type Viewer = Account & { liked: boolean };
+export type Viewer = Account & { liked: boolean; watched: number };
 export type Answer = {
   id: string;
   account: Account;

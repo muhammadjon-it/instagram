@@ -30,7 +30,7 @@
 ## API
 
 - `GET /api/instants` → нодидаҳо, бе матн. `GET /api/instants/people` → `{ friends, close }`.
-- `POST /api/instants` `{ mediaId, caption?, friends: [id], close: [id] }`, `Idempotency-Key` ҳатмист. Касе намонад: 409 `NO_RECIPIENTS`.
+- `POST /api/instants` `{ mediaId, caption?, friends: [id], close: [id], listId? }`, `Idempotency-Key` ҳатмист. Касе намонад: 409 `NO_RECIPIENTS`.
 - `POST /api/instants/collage` `{ mediaId, ids }`, `Idempotency-Key` ҳатмист.
 - `POST /api/instants/:id/{open,screenshot,undo,reply}`, `GET /api/instants/:id/recipients`, `GET /api/instants/archive?cursor=`, `DELETE /api/instants/:id`.
 - Матн ҳангоми кушодан дар сарлавҳаи `x-instant-caption` меояд. Канали зинда: `instants`. Огоҳинома: `INSTANT_SCREENSHOT`.
@@ -38,3 +38,7 @@
 ## PWA
 
 `client/src/app/manifest.ts`: сайтро дар телефон ҳамчун барнома насб кардан мумкин аст. Кори офлайн нест.
+
+## Рӯйхати худӣ (023)
+
+Instant-ро ба рӯйхати худӣ фиристодан мумкин аст (`listId`, ба ҷойи `friends` ва `close`). Дар интихоби қабулкунандагон рӯйхатҳо баъди «Интихоби одамон» меоянд. Одамон дар лаҳзаи фиристодан муайян мешаванд.

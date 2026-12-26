@@ -33,6 +33,7 @@ import { ChatSkeleton } from "./ChatSkeleton";
 import { Composer } from "./Composer";
 import { useTyping, watchChat } from "./live";
 import { MessageList } from "./MessageList";
+import { PinBar } from "./PinBar";
 import {
   ChatAvatar,
   useChatName,
@@ -153,6 +154,7 @@ function OpenChat({
           onInfo={() => setInfo(!info)}
           mini={mini}
         />
+        <PinBar pins={chat.pins} onJump={jump} />
         <MessageList
           data={data}
           target={target}
@@ -166,6 +168,14 @@ function OpenChat({
             setEditing(message);
           }}
         />
+        {chat.vanishing && (
+          <p
+            role="status"
+            className="shrink-0 px-6 py-1 text-center text-xs text-muted"
+          >
+            {t.chatCards.vanishHint}
+          </p>
+        )}
         <ScheduledBar chatId={id} />
         {chat.pending ? (
           <RequestBar chat={chat} />
@@ -181,7 +191,13 @@ function OpenChat({
           />
         ) : (
           <p className="shrink-0 border-t border-line p-5 text-center text-sm text-muted">
-            {chat.group?.left ? t.groups.left : t.direct.closed}
+            {chat.group?.isChannel
+              ? chat.group.left
+                ? t.channels.left
+                : t.channels.readOnly
+              : chat.group?.left
+                ? t.groups.left
+                : t.direct.closed}
           </p>
         )}
       </section>

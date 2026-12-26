@@ -1,16 +1,41 @@
-import { readBar } from "../services/storyBar.js";
+import { readBar, readEnding } from "../services/storyBar.js";
 import { createStoryService } from "../services/story.js";
 import { createConversationService } from "../services/conversation.js";
 import { requireActive } from "../services/storyAccess.js";
+import { readChainStories } from "../services/storyChain.js";
+import { setReminder } from "../services/storyReminder.js";
 import { deliver, sender } from "./message.controller.js";
 import { ok } from "../utils/respond.js";
 
 export const createStory = async ({ db, actorId, body }) =>
   ok(await createStoryService(db).create(actorId, body), 201);
+// aiLabel ҳамеша, элементҳо ва мусиқӣ танҳо дар 15 дақиқаи аввал.
+export async function updateStory({ db, actorId, params, body }) {
+  const stories = createStoryService(db);
+  return ok(
+    body.aiLabel === undefined
+      ? await stories.edit(actorId, params.id, body)
+      : await stories.label(params.id, actorId, body.aiLabel),
+  );
+}
+export const untagStory = async ({ db, actorId, params }) =>
+  ok(await createStoryService(db).untag(actorId, params.id));
+export const watchStory = async ({ db, actorId, params, body }) =>
+  ok(await createStoryService(db).watch(actorId, params.id, body.percent));
+export const getChain = async ({ db, actorId, params, query }) =>
+  ok(await readChainStories(db, actorId, params.chainId, query.cursor));
+const remind =
+  (on) =>
+  async ({ db, actorId, params }) =>
+    ok(await setReminder(db, actorId, params.id, params.elementId, on));
+export const addReminder = remind(true);
+export const removeReminder = remind(false);
 export const getStory = async ({ db, actorId, params }) =>
   ok(await createStoryService(db).get(actorId, params.id));
 export const getBar = async ({ db, actorId, query }) =>
   ok(await readBar(db, actorId, query.cursor));
+export const getEnding = async ({ db, actorId }) =>
+  ok(await readEnding(db, actorId));
 export const getAccountStories = async ({ db, actorId, params }) =>
   ok(await createStoryService(db).ofAccount(actorId, params.accountId));
 export const getArchivedStories = async ({ db, actorId, query }) =>

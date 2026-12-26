@@ -1,7 +1,9 @@
 import { viewablePosts } from "./access.js";
+import { notifyCollaborators } from "./collab.js";
 import { notify, notifyCaption } from "./notify.js";
 import { notifyTags } from "./postDetails.js";
 import { withExtra } from "./postExtras.js";
+import { toGrid } from "./slideOptions.js";
 import { activeStories } from "./storyAccess.js";
 import { withTransaction } from "../db/transaction.js";
 import { forbidden } from "../utils/errors.js";
@@ -9,7 +11,8 @@ import { forbidden } from "../utils/errors.js";
 export const DAY_MS = 86_400_000;
 const transitions = {
   DRAFT: new Set(["PROCESSING"]),
-  PROCESSING: new Set(["PUBLISHED", "FAILED"]),
+  PROCESSING: new Set(["PUBLISHED", "SCHEDULED", "FAILED"]),
+  SCHEDULED: new Set(["PUBLISHED"]),
   PUBLISHED: new Set(["ARCHIVED"]),
   FAILED: new Set(["PROCESSING"]),
   ARCHIVED: new Set(["PUBLISHED"]),
@@ -65,24 +68,34 @@ export async function lockPosts(tx, mediaId) {
   await tx.$queryRaw`SELECT p."id" FROM "Post" p JOIN "Media" m ON m."postId" = p."id" WHERE m."id" = ${mediaId} FOR UPDATE OF p`;
 }
 
+// Пост барои дигарон пайдо шуд: номбаршуда, қайдшуда ва ҳаммуаллиф хабар мегиранд.
+export async function announce(tx, post) {
+  await notifyCaption(tx, post);
+  await notifyTags(tx, post);
+  await notifyCollaborators(tx, post);
+}
+
 export async function publishReady(tx, mediaId) {
-  const count = await createPublicationService(tx, "post").transition(
-    {
-      ...usesMedia("post", mediaId),
-      AND: { media: { every: { state: "PUBLISHED" } } },
-    },
-    "PROCESSING",
-    "PUBLISHED",
-    { publishedAt: new Date() },
-  );
-  if (count) {
-    const post = await tx.post.findFirstOrThrow({
-      where: usesMedia("post", mediaId),
-    });
-    await notifyCaption(tx, post);
-    await notifyTags(tx, post);
-  }
   const now = new Date();
+  const posts = createPublicationService(tx, "post");
+  const ready = {
+    ...usesMedia("post", mediaId),
+    AND: { media: { every: { state: "PUBLISHED" } } },
+  };
+  // Вақташ ҳанӯз нарасидааст: файлҳо тайёр, нашр дар publishAt (018-AC5).
+  await posts.transition(
+    { ...ready, publishAt: { gt: now } },
+    "PROCESSING",
+    "SCHEDULED",
+  );
+  const count = await posts.transition(ready, "PROCESSING", "PUBLISHED", {
+    publishedAt: now,
+  });
+  if (count)
+    await announce(
+      tx,
+      await tx.post.findFirstOrThrow({ where: usesMedia("post", mediaId) }),
+    );
   const stories = await createPublicationService(tx, "story").transition(
     { mediaId },
     "PROCESSING",
@@ -135,6 +148,8 @@ export const toMedia = (m) => ({
   width: m.width,
   height: m.height,
   durationMs: m.durationMs,
+  alt: m.alt ?? null,
+  text: m.slideText ?? null,
   // Cover-и Reel. v: баъди иваз браузер акси навро мегирад.
   ...(m.posterKey && {
     poster: `/api/media/${m.id}/poster?v=${m.posterKey.slice(0, 8)}`,
@@ -156,6 +171,7 @@ export const toPostDto = (row) => ({
   caption: row.caption,
   pinned: Boolean(row.pinnedAt),
   aspect: row.aspect,
+  grid: toGrid(row),
   shareCount: row.shareCount,
   createdAt: row.createdAt,
   publishedAt: row.publishedAt,

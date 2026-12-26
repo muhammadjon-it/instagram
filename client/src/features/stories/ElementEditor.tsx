@@ -16,6 +16,7 @@ import type { ElementInput } from "./api";
 import { useDebounced } from "@/features/interactions/AccountPicker";
 import type { Editing } from "./Composer";
 import { saveElement, useComposer } from "./composerStore";
+import { ExtraForm, type ExtraKind } from "./ExtraForms";
 
 const EMOJI = "😍 😂 🔥 👏 😮 😢 ❤️ 💯".split(" ");
 // Элементҳои нав болои ҳамдигар намеафтанд.
@@ -35,9 +36,10 @@ export function ElementEditor({
   const t = useT();
   const words = t.stories.create;
   const { kind, key } = editing;
+  const title = isExtra(kind) ? t.storyExtras.kinds[kind] : words[kind];
   return (
     <section
-      aria-label={words[kind]}
+      aria-label={title}
       className="flex flex-col gap-4"
       onKeyDown={(event) => {
         // Esc танҳо ҳамин қисмро мебандад, на тамоми равзанаро.
@@ -47,15 +49,20 @@ export function ElementEditor({
         onClose();
       }}
     >
-      <h3 className="font-semibold">{words[kind]}</h3>
+      <h3 className="font-semibold">{title}</h3>
       {kind === "MENTION" ? (
         <People onClose={onClose} />
+      ) : isExtra(kind) ? (
+        <ExtraForm kind={kind} id={key} onClose={onClose} />
       ) : (
         <Form kind={kind} id={key} onClose={onClose} />
       )}
     </section>
   );
 }
+
+const isExtra = (kind: Editing["kind"]): kind is ExtraKind =>
+  ["QUIZ", "COUNTDOWN", "ADD_YOURS", "TEXT"].includes(kind);
 
 const isWeb = (value: string) => {
   try {
@@ -70,7 +77,7 @@ function Form({
   id,
   onClose,
 }: {
-  kind: Exclude<ElementInput["kind"], "MENTION" | "STICKER">;
+  kind: Exclude<Editing["kind"], "MENTION" | ExtraKind>;
   id: string | null;
   onClose: () => void;
 }) {
@@ -127,7 +134,11 @@ function Form({
       )
     )
       return;
-    const place = { x: old?.x ?? 0.5, y: old?.y ?? FIRST_Y[kind] };
+    const place = {
+      ...(old?.id && { id: old.id }),
+      x: old?.x ?? 0.5,
+      y: old?.y ?? FIRST_Y[kind],
+    };
     const asked = question.trim() || null;
     saveElement(
       id,

@@ -252,3 +252,23 @@ test("[013-AC21] a collage of own Instants stays only in the archive", async () 
   );
   assert.equal((await waiting(friend)).includes(made.body.id), false);
 });
+
+test("[023-AC3] an instant for a personal list reaches only its members", async () => {
+  const { me, friend, close, fan } = await circle();
+  const { id: listId } = await w.ok(me, "POST", "/people-lists", {
+    name: "Оила",
+  });
+  const only = { friends: [], listId };
+  assert.equal((await send(me, only)).body.error.code, "LIST_EMPTY");
+  await w.ok(me, "PUT", `/people-lists/${listId}/members/${friend}`);
+  const { id, body } = await send(me, only);
+  assert.equal(body.sentTo, 1);
+  assert.deepEqual(await waiting(friend), [id]);
+  assert.deepEqual(await waiting(close), []);
+  assert.equal((await open(fan, id)).status, 403);
+  // Аз рӯйхат баромад: Instant дигар кушода намешавад.
+  await w.ok(me, "DELETE", `/people-lists/${listId}/members/${friend}`);
+  assert.deepEqual(await waiting(friend), []);
+  assert.equal((await open(friend, id)).status, 403);
+  assert.equal((await send(friend, only)).status, 403);
+});
