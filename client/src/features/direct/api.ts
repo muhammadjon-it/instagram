@@ -311,6 +311,7 @@ export function useDeleteChat(id: string, onDone: () => void) {
     mutationFn: () => api(`/conversations/${id}`, { method: "DELETE" }),
     onSuccess() {
       onDone();
+      client.invalidateQueries({ queryKey: ["direct-search"] });
       client.invalidateQueries({ queryKey: SESSION_KEY });
       return refreshChats(client);
     },

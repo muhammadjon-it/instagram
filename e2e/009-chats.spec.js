@@ -179,6 +179,51 @@ test("[009-AC9] deleting a chat asks first and clears it only for me", async ({
   await close(one, two);
 });
 
+test("[009-AC9] a chat is deleted from the list, the open one is closed", async ({
+  browser,
+}) => {
+  const { one, two, id } = await pair(browser);
+  await say(two, id, "таърих");
+  // Аз рӯйхат, бе кушодани чат.
+  await one.goto("/direct");
+  const row = list(one).getByRole("link", { name: /Bobur/ });
+  const more = button(list(one), /Actions for the chat with Bobur/);
+  await expect(row).toBeVisible();
+  await one.mouse.move(0, 0);
+  await expect(more).toHaveCSS("opacity", "0");
+  await row.hover();
+  await expect(more).toHaveCSS("opacity", "1");
+  await shot(one, "009-AC9-row-menu");
+  await more.click();
+  const ask = async () => {
+    await one.getByRole("menuitem", { name: "Delete chat" }).click();
+    return one.getByRole("dialog", { name: "Delete chat?" });
+  };
+  await button(await ask(), "Cancel").click();
+  await expect(row).toBeVisible();
+  // Бо клавиатура.
+  await more.focus();
+  await one.keyboard.press("Enter");
+  const dialog = await ask();
+  await shot(one, "009-AC9-delete");
+  await button(dialog, "Delete chat").click();
+  await expect(row).toHaveCount(0);
+  await expect(list(one).getByText("No messages yet")).toBeVisible();
+
+  // Паёми нав чатро бе таърих бармегардонад, ва чати кушода низ аз рӯйхат нест мешавад.
+  await say(two, id, "оғози нав");
+  await row.click();
+  await expect(log(one).locator("[data-message]")).toHaveCount(1);
+  await row.hover();
+  await more.click();
+  await button(await ask(), "Delete chat").click();
+  await expect(one).toHaveURL("/direct");
+  await expect(row).toHaveCount(0);
+  await two.goto(chatUrl(id));
+  await expect(bubble(two, "таърих")).toBeVisible();
+  await close(one, two);
+});
+
 test("[009-AC36] a lost connection shows Retry, a strange chat says nothing about itself", async ({
   browser,
   page,

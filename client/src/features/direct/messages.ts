@@ -3,6 +3,7 @@ const tg = {
   newMessage: "Паёми нав",
   search: "Ҷустуҷӯ",
   clear: "Пок кардан",
+  chatMenu: (name: string) => `Амалҳо бо чати ${name}`,
   requests: "Дархостҳо",
   requestsCount: (n: number) => `Дархостҳо (${n})`,
   requestsHint:
@@ -149,6 +150,7 @@ const ru: typeof tg = {
   newMessage: "Новое сообщение",
   search: "Поиск",
   clear: "Очистить",
+  chatMenu: (name) => `Действия с чатом ${name}`,
   requests: "Запросы",
   requestsCount: (n) => `Запросы (${n})`,
   requestsHint:
@@ -294,6 +296,7 @@ const en: typeof tg = {
   newMessage: "New message",
   search: "Search",
   clear: "Clear",
+  chatMenu: (name) => `Actions for the chat with ${name}`,
   requests: "Requests",
   requestsCount: (n) => `Requests (${n})`,
   requestsHint:

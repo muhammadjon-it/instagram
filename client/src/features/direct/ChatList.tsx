@@ -1,20 +1,35 @@
 "use client";
 
 import { cn } from "cn";
-import { ArrowLeft, ChevronRight, Search, SquarePen, X } from "lucide-react";
-import { usePathname } from "next/navigation";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Ellipsis,
+  Search,
+  SquarePen,
+  X,
+} from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useMe } from "@/features/auth/session";
+import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { formatAgo } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from "@/shared/ui/action-menu";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
   FOLDER_PATHS,
   useChats,
+  useDeleteChat,
   useChatSearch,
   type Chat,
   type Folder,
@@ -229,47 +244,104 @@ function Row({ chat }: { chat: Chat }) {
   const { lastMessage } = chat;
   const unread = chat.unread > 0;
   return (
-    <SafeLink
-      href={`/direct/t/${chat.id}`}
-      aria-current={active ? "page" : undefined}
-      className={rowClass(active)}
-    >
-      <PersonAvatar
-        person={chat.other}
-        online={chat.presence?.online}
-        className="size-14 text-xl"
-      />
-      <span className="min-w-0 flex-1 text-sm">
-        <span className={cn("block truncate", unread && "font-semibold")}>
-          {name}
-        </span>
-        {typing ? (
-          <span className="block truncate text-xs text-muted">
-            {t.direct.typing}
+    <div className="group relative">
+      <SafeLink
+        href={`/direct/t/${chat.id}`}
+        aria-current={active ? "page" : undefined}
+        className={cn(rowClass(active), "pr-13 lg:pr-14")}
+      >
+        <PersonAvatar
+          person={chat.other}
+          online={chat.presence?.online}
+          className="size-14 text-xl"
+        />
+        <span className="min-w-0 flex-1 text-sm">
+          <span className={cn("block truncate", unread && "font-semibold")}>
+            {name}
           </span>
-        ) : (
-          lastMessage && (
-            <span className="flex text-xs text-muted">
-              <span
-                className={cn("truncate", unread && "font-semibold text-ink")}
-              >
-                {snippet(lastMessage)}
-              </span>
-              <span className="shrink-0 whitespace-pre">
-                {" · "}
-                {formatAgo(
-                  new Date(lastMessage.createdAt),
-                  locale,
-                  undefined,
-                  timeZone,
-                )}
-              </span>
+          {typing ? (
+            <span className="block truncate text-xs text-muted">
+              {t.direct.typing}
             </span>
-          )
-        )}
-      </span>
-      {unread && <UnreadDot />}
-    </SafeLink>
+          ) : (
+            lastMessage && (
+              <span className="flex text-xs text-muted">
+                <span
+                  className={cn("truncate", unread && "font-semibold text-ink")}
+                >
+                  {snippet(lastMessage)}
+                </span>
+                <span className="shrink-0 whitespace-pre">
+                  {" · "}
+                  {formatAgo(
+                    new Date(lastMessage.createdAt),
+                    locale,
+                    undefined,
+                    timeZone,
+                  )}
+                </span>
+              </span>
+            )
+          )}
+        </span>
+        {unread && <UnreadDot />}
+      </SafeLink>
+      <RowMenu id={chat.id} name={name} active={active} />
+    </div>
+  );
+}
+
+// «•••»: бо муш ҳангоми рафтан ба сатр, дар экрани ламсӣ ҳамеша намоён аст.
+function RowMenu({
+  id,
+  name,
+  active,
+}: {
+  id: string;
+  name: string;
+  active: boolean;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const remove = useDeleteChat(id, () => {
+    setAsking(false);
+    if (active) router.replace(FOLDER_PATHS.CHATS);
+  });
+  return (
+    <>
+      <Menu>
+        <MenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={t.direct.chatMenu(name)}
+            className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-ink lg:right-2 [@media(hover:hover)]:[.group:not(:hover,:focus-within)_&]:opacity-0"
+          >
+            <Ellipsis className="size-5" aria-hidden="true" />
+          </button>
+        </MenuTrigger>
+        <MenuContent label={t.direct.chatMenu(name)}>
+          <MenuItem
+            className="font-bold text-danger-ink"
+            onSelect={() => setAsking(true)}
+          >
+            {t.direct.info.delete}
+          </MenuItem>
+          <MenuItem>{t.profile.cancel}</MenuItem>
+        </MenuContent>
+      </Menu>
+      {asking && (
+        <ConfirmDialog
+          title={t.direct.info.deleteTitle}
+          text={t.direct.info.deleteHint}
+          action={t.direct.info.delete}
+          danger
+          pending={remove.isPending}
+          onClose={() => setAsking(false)}
+          onConfirm={() => remove.mutate()}
+        />
+      )}
+    </>
   );
 }
 
