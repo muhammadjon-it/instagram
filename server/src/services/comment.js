@@ -1,12 +1,13 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
-import { readRequired } from "./caption.js";
+import { readRequired, readText } from "./caption.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
 import { hasHiddenWord } from "./hiddenWords.js";
 import { notify, notifyComment, withdraw } from "./notify.js";
 import { lockOwn } from "./post.js";
 import { readPublication } from "./publication.js";
 import { isRestricted, notBlocked } from "./relations.js";
+import { STICKERS } from "./storyElements.js";
 
 const PAGE = 20;
 const MAX_LENGTH = 2200;
@@ -98,6 +99,7 @@ async function toComments(db, post, viewerId, rows) {
       avatarMediaId: row.author.profile?.avatarMediaId ?? null,
     },
     body: row.body,
+    sticker: row.sticker,
     createdAt: row.createdAt,
     pinned: Boolean(row.pinnedAt),
     likeCount: number(likes, "commentId", row.id),
@@ -165,8 +167,15 @@ export function createCommentService(db) {
     },
     async create(authorId, input) {
       if (typeof input.postId !== "string") throw invalid("postId");
-      const body = readRequired(input.body, "body", MAX_LENGTH);
+      const { sticker = null } = input;
+      if (sticker !== null && !STICKERS.includes(sticker))
+        throw appError(409, "STICKER_UNAVAILABLE");
+      // Матн танҳо бо стикер холӣ буда метавонад (018-AC16).
+      const body = sticker
+        ? (readText(input.body ?? "", "body", MAX_LENGTH)?.trim() ?? "")
+        : readRequired(input.body, "body", MAX_LENGTH);
       const post = await openPost(db, input.postId, authorId);
+      if (!post.canComment) throw appError(403, "COMMENTS_LIMITED");
       let parentId = null;
       if (input.parentId !== undefined && input.parentId !== null) {
         const { comment } = await openComment(
@@ -185,6 +194,7 @@ export function createCommentService(db) {
             authorId,
             parentId,
             body,
+            sticker,
             state: (await isRestricted(tx, post.authorId, authorId))
               ? "PENDING"
               : "VISIBLE",

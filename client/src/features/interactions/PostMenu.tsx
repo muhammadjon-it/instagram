@@ -14,6 +14,7 @@ import {
 import { downloadReel, useNote, type Reel } from "@/features/reels/api";
 import { remixReel } from "@/features/reels/create/reelStore";
 import { openComposer } from "@/features/stories/composerStore";
+import { useCollabAnswer, useOwnCollab } from "@/features/posts/options/Collab";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import {
@@ -58,6 +59,8 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
       },
       () => {},
     );
+  const collab = useOwnCollab(post);
+  const leave = useCollabAnswer(post);
   const setFavorite = (on: boolean) =>
     favorite.mutate(
       { id: authorId, on },
@@ -135,6 +138,11 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
             {t.posts.share}
           </MenuItem>
           <MenuItem onSelect={link.copy}>{t.interactions.copyLink}</MenuItem>
+          {collab === "ACCEPTED" && (
+            <MenuItem onSelect={() => leave.mutate(false)}>
+              {t.options.collabLeave}
+            </MenuItem>
+          )}
           <MenuItem onSelect={() => setDialog("about")}>
             {t.interactions.about}
           </MenuItem>

@@ -140,7 +140,6 @@ export default {
       feed: "Нишон додан дар лента",
       feedHint:
         "Reel дар бахши «Нашрҳо»-и профил ва лентаи обуначиён ҳам мебарояд.",
-      comments: "Шарҳҳо фаъоланд",
       likes: "Шумораи лайкҳо намоён",
       download: "Иҷозати зеркашӣ",
       remix: "Иҷозати Remix",
@@ -309,7 +308,6 @@ export default {
       feed: "Показать в ленте",
       feedHint:
         "Видео появится и в «Публикациях» профиля, и в ленте подписчиков.",
-      comments: "Комментарии включены",
       likes: "Показывать число отметок",
       download: "Разрешить скачивание",
       remix: "Разрешить ремиксы",
@@ -477,7 +475,6 @@ export default {
       feed: "Share to feed",
       feedHint:
         "The reel also appears in your profile posts and your followers' feed.",
-      comments: "Comments are on",
       likes: "Show like count",
       download: "Allow downloads",
       remix: "Allow remixes",

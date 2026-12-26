@@ -16,10 +16,13 @@ export const NOTIFICATION_KINDS = [
   "MESSAGE",
   "STORY_REPLY",
   "POST_TAG",
+  "COLLAB_INVITE",
+  "COLLAB_ACCEPTED",
+  "COLLECTION_INVITE",
 ];
 
-const keyOf = ({ commentId, postId, storyId }) =>
-  commentId ?? postId ?? storyId ?? "";
+const keyOf = ({ commentId, postId, storyId, collectionId }) =>
+  commentId ?? postId ?? storyId ?? collectionId ?? "";
 
 // Дар ҳамон транзаксияи худи амал даъват мешавад. Такрори амал сатри нав намесозад, танҳо пинҳоншударо бармегардонад.
 export async function notify(tx, recipients, { kind, actorId, ...target }) {
@@ -60,14 +63,14 @@ export async function notify(tx, recipients, { kind, actorId, ...target }) {
 // Амал бекор шуд: огоҳинома аз рӯйхат ва шумора меравад.
 export const withdraw = (
   tx,
-  { kind, actorId, recipientId, postId, commentId, storyId },
+  { kind, actorId, recipientId, postId, commentId, storyId, collectionId },
 ) =>
   tx.notification.updateMany({
     where: {
       kind: { in: [kind].flat() },
       actorId,
       recipientId,
-      targetKey: keyOf({ postId, commentId, storyId }),
+      targetKey: keyOf({ postId, commentId, storyId, collectionId }),
     },
     data: { active: false },
   });

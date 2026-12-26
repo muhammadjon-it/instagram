@@ -130,15 +130,18 @@ export function PostCollections({
       >
         <div className="flex flex-col gap-3 p-5">
           {data ? (
-            data.collections.map(({ id, name, hasPost = false }) => (
-              <Toggle
-                key={id}
-                label={name}
-                checked={hasPost}
-                disabled={change.isPending}
-                onChange={(on) => change.mutate({ id, on })}
-              />
-            ))
+            data.collections
+              .filter(({ role }) => role !== "INVITED")
+              .map(({ id, name, hasPost = false, canRemove }) => (
+                <Toggle
+                  key={id}
+                  label={name}
+                  checked={hasPost}
+                  // Иловаи узви дигарро танҳо соҳиби маҷмуа мегирад (018-AC19).
+                  disabled={change.isPending || (hasPost && !canRemove)}
+                  onChange={(on) => change.mutate({ id, on })}
+                />
+              ))
           ) : error ? (
             <LoadError error={error} pending={isFetching} onRetry={refetch} />
           ) : (

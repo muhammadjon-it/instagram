@@ -63,6 +63,7 @@ export type Story = {
   author: Account;
   kind: "MEDIA" | "POST";
   audience: Audience;
+  aiLabel: boolean;
   state: "PROCESSING" | "PUBLISHED" | "FAILED";
   createdAt: string;
   expiresAt: string;
@@ -144,6 +145,14 @@ export const refreshStories = (client: QueryClient) =>
     ),
   );
 
+export function useStoryLabel() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, aiLabel }: { id: string; aiLabel: boolean }) =>
+      api(`/stories/${id}`, { method: "PATCH", body: { aiLabel } }),
+    onSuccess: () => void refreshStories(client),
+  });
+}
 export function useDeleteStory() {
   const client = useQueryClient();
   return useMutation({

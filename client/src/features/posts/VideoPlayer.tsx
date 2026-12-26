@@ -31,6 +31,7 @@ export function VideoPlayer({
   active,
   near,
   watched,
+  silent = false,
 }: {
   id: string;
   src: string;
@@ -38,6 +39,7 @@ export function VideoPlayer({
   active: boolean;
   near: boolean;
   watched?: Post;
+  silent?: boolean; // муаллиф садоро хомӯш кардааст (018-AC13)
 }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ export function VideoPlayer({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [full, setFull] = useState(false);
-  const muted = usePlayer((state) => state.muted);
+  const muted = usePlayer((state) => state.muted) || silent;
   const allowed = usePlayer(
     (state) => state.current === id && !state.paused[id],
   );
@@ -201,17 +203,19 @@ export function VideoPlayer({
           {full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
         </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute right-[5px] bottom-[5px] text-white hover:bg-transparent"
-        aria-label={muted ? t.posts.soundOn : t.posts.soundOff}
-        onClick={() => usePlayer.setState({ muted: !muted })}
-      >
-        <span className="flex size-7 items-center justify-center rounded-full bg-[#25292e] [&_svg]:size-3">
-          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-        </span>
-      </Button>
+      {silent || (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-[5px] bottom-[5px] text-white hover:bg-transparent"
+          aria-label={muted ? t.posts.soundOn : t.posts.soundOff}
+          onClick={() => usePlayer.setState({ muted: !muted })}
+        >
+          <span className="flex size-7 items-center justify-center rounded-full bg-[#25292e] [&_svg]:size-3">
+            {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+          </span>
+        </Button>
+      )}
     </div>
   );
 }

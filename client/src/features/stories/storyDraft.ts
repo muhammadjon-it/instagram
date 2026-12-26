@@ -14,7 +14,7 @@ export { deleteDraft };
 export const LIMITS = { image: 100, video: 100, seconds: 60 };
 
 export async function saveStoryDraft() {
-  const { file, elements, audience, music, draftId, draftMediaId } =
+  const { file, elements, audience, aiLabel, music, draftId, draftMediaId } =
     useComposer.getState();
   if (!file) return;
   const mediaId =
@@ -23,7 +23,7 @@ export async function saveStoryDraft() {
   await writeDraft(
     draftId,
     "STORY",
-    { name: file.file.name, elements, audience, music },
+    { name: file.file.name, elements, audience, aiLabel, music },
     [mediaId],
   );
 }

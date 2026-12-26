@@ -3,6 +3,7 @@
 import { useMe } from "@/features/auth/session";
 import { TopicPicker } from "@/features/explore/TopicPicker";
 import { CaptionField } from "@/features/posts/CaptionField";
+import { OptionFields } from "@/features/posts/options/OptionFields";
 import { Toggle } from "@/features/profile/Toggle";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
@@ -41,11 +42,6 @@ export function DetailsStep() {
         />
         <p className="pb-2 text-xs text-muted">{words.feedHint}</p>
         <Toggle
-          label={words.comments}
-          checked={s.comments}
-          onChange={(comments) => change({ comments })}
-        />
-        <Toggle
           label={words.likes}
           checked={s.likes}
           onChange={(likes) => change({ likes })}
@@ -61,6 +57,12 @@ export function DetailsStep() {
           label={words.download}
           checked={s.allowDownload}
           onChange={(allowDownload) => change({ allowDownload })}
+        />
+        <OptionFields
+          value={s.options}
+          onChange={(options) =>
+            change({ options: { ...s.options, ...options } })
+          }
         />
       </div>
     </div>

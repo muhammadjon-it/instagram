@@ -95,6 +95,7 @@ export async function savePostDraft() {
       look: item.look,
       // Акси муқова дар Draft намемонад, танҳо лаҳзаи кадр.
       cover: item.cover && "atMs" in item.cover ? item.cover : undefined,
+      alt: item.alt,
     });
   }
   await writeDraft(
@@ -108,6 +109,7 @@ export async function savePostDraft() {
       place: state.place,
       people: state.people,
       music: state.music,
+      options: state.options,
     },
     mediaIds,
   );
@@ -115,7 +117,7 @@ export async function savePostDraft() {
 
 async function openPostDraft(draft: Draft) {
   const data = draft.data as {
-    items: (Pick<Item, "key" | "crop" | "look" | "cover"> & {
+    items: (Pick<Item, "key" | "crop" | "look" | "cover" | "alt"> & {
       mediaId: string;
       name: string;
     })[];
@@ -135,6 +137,7 @@ async function openPostDraft(draft: Draft) {
       crop: saved.crop,
       look: saved.look,
       cover: saved.cover,
+      alt: saved.alt,
       draftMediaId: media.id,
       uploadKey: crypto.randomUUID(),
       progress: 0,

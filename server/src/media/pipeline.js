@@ -2,6 +2,7 @@ import { optimizeMedia } from "./optimize.js";
 import { libraryPath } from "./library.js";
 import { probeMedia } from "./probe.js";
 import { extractSound, renderPoster, renderReel } from "./reelRender.js";
+import { requireAudio } from "../services/audioAccess.js";
 import {
   failPublications,
   lockPosts,
@@ -114,7 +115,10 @@ export function createMediaPipeline({
         : null,
     });
     const data = { posterKey: await outputs.commit(poster) };
-    if (!hasSound || edit?.withAudio || media.post.ownAudio) return { data };
+    // Видеои хомӯшкарда садои аслӣ надорад (018-AC13).
+    const silent = edit?.videoVolume === 0 && edit.audioVolume === 0;
+    if (!hasSound || edit?.withAudio || silent || media.post.ownAudio)
+      return { data };
     const file = await outputs.temp();
     const sound = await extractSound({ video, output: file });
     const objectKey = await outputs.commit(file);
@@ -185,6 +189,67 @@ export function createMediaPipeline({
     };
   }
 
+  // Садои нави Reel-и нашршуда: то анҷом нусхаи пешина намоён аст, дар хато он мемонад (018-AC14).
+  async function swapAudio(media) {
+    const { id, authorId, audioQueuedAt, nextAudio } = media.post;
+    const { audioId, edit: change } = nextAudio;
+    const outputs = createOutputs();
+    const current = { id, audioQueuedAt };
+    let old = [];
+    let again = false;
+    try {
+      if (audioId) await requireAudio(db, authorId, audioId);
+      const audio = audioId
+        ? await db.audio.findUnique({
+            where: { id: audioId },
+            include: { media: true },
+          })
+        : null;
+      const edit = { ...media.post.edit, ...change };
+      const made = await makeReel(
+        { ...media, post: { ...media.post, audio, edit } },
+        outputs,
+      );
+      await db.$transaction(async (tx) => {
+        await lockPosts(tx, media.id);
+        // Муаллиф дар ин миён садои дигар интихоб кард ё Reel-ро ҳазф кард.
+        const { count } = await tx.post.updateMany({
+          where: current,
+          data: { audioId, audioQueuedAt: null },
+        });
+        if (!count) return void (again = true);
+        await tx.media.update({ where: { id: media.id }, data: made.data });
+        await tx.reelEdit.upsert({
+          where: { postId: id },
+          create: { postId: id, ...change },
+          update: change,
+        });
+        await made.save?.(tx);
+        old = [media.displayKey, media.posterKey];
+      });
+      if (again) {
+        await outputs.undo();
+        queue.enqueue(media.id);
+      }
+    } catch (error) {
+      old = [];
+      await outputs.undo();
+      logger.error("media.audio_failed", {
+        mediaId: media.id,
+        errorName: error.name,
+        errorCode: error.code,
+      });
+      await db.post.updateMany({
+        where: current,
+        data: { audioQueuedAt: null, audioFailed: true },
+      });
+    } finally {
+      await outputs.clean();
+      for (const key of old) if (key) await storage.remove(key).catch(() => {});
+      await removeOrphan(media.id, outputs.keys);
+    }
+  }
+
   const reelParts = {
     include: {
       edit: { include: { cover: true } },
@@ -202,6 +267,8 @@ export function createMediaPipeline({
     // Draft то нашр коркард намешавад (010-AC24).
     if (media?.post?.state === "DRAFT") return;
     const isReel = media?.post?.kind === "REEL";
+    if (isReel && media.state === "PUBLISHED" && media.post.audioQueuedAt)
+      return swapAudio(media);
     // Видеои пеш аз 010, 012 ё намоишӣ: он тайёр аст, танҳо Cover (ва садои Reel) намерасад.
     const old =
       media?.post &&
@@ -296,6 +363,10 @@ export function createMediaPipeline({
         orderBy: { queuedAt: "asc" },
         select: { id: true },
       });
+      const sounds = await db.media.findMany({
+        where: { state: "PUBLISHED", post: { audioQueuedAt: { not: null } } },
+        select: { id: true },
+      });
       // Видеоҳои кӯҳна баъди корҳои нав.
       const old = await db.media.findMany({
         where: {
@@ -308,7 +379,7 @@ export function createMediaPipeline({
         orderBy: { createdAt: "desc" },
         select: { id: true },
       });
-      for (const { id } of [...rows, ...old])
+      for (const { id } of [...rows, ...sounds, ...old])
         if (!skipped.has(id)) queue.enqueue(id);
     },
     // Навбатро аз база ҳозир ва баъд мунтазам мехонад: агар база дер дастрас шавад, кор гум намешавад.

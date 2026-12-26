@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, endSession, type ApiError } from "@/shared/api/client";
 import { sendFile } from "@/shared/api/upload";
 import { refreshOwnPosts, type Post } from "../api";
+import { optionsBody, timeProblem } from "../options/values";
 import {
   changeItem,
   chosenAspect,
@@ -65,7 +66,8 @@ async function sendItem(item: Item, signal: AbortSignal) {
 }
 
 async function createPost(): Promise<string> {
-  const { items, ratio, caption, topics, place, people, music } = get();
+  const { items, ratio, caption, topics, place, people, music, options } =
+    get();
   const covers = new Map<string, { atMs: number } | { mediaId: string }>();
   for (const item of items)
     if (item.isVideo && item.cover)
@@ -82,6 +84,7 @@ async function createPost(): Promise<string> {
     media: items.map((item) => ({
       id: item.uploadId,
       ...item.crop,
+      alt: item.alt?.trim() || undefined,
       cover: covers.get(item.key),
     })),
     place: place.trim() || undefined,
@@ -89,6 +92,7 @@ async function createPost(): Promise<string> {
       const file = items.find((item) => item.key === itemKey);
       return file ? { accountId, mediaId: file.uploadId, x, y } : { accountId };
     }),
+    ...optionsBody(options),
     audio: music ? { id: music.audio.id, startMs: music.startMs } : undefined,
   };
   const text = JSON.stringify(body);
@@ -127,6 +131,8 @@ const answered = () =>
 async function publish(client: QueryClient) {
   const { phase } = get();
   if (phase !== "caption" && phase !== "interrupted") return;
+  // Вақти интихобшуда дар ин миён гузашт: майдон хаторо нишон медиҳад.
+  if (timeProblem(get().options.publishAt)) return set({ phase: "caption" });
   abort = new AbortController();
   const { signal } = abort;
   set({ phase: "uploading", error: null });

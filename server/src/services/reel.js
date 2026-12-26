@@ -4,9 +4,12 @@ import { viewablePosts } from "./access.js";
 import { recheckAudio, requireAudio } from "./audioAccess.js";
 import { readCaption } from "./caption.js";
 import { saveTags } from "./captionLinks.js";
+import { saveCollaborators } from "./collab.js";
 import { notifyCaption } from "./notify.js";
 import { lockOwn } from "./post.js";
 import { withExtra, withExtras } from "./postExtras.js";
+import { readOptions } from "./postOptions.js";
+import { readPublishAt } from "./publishPlan.js";
 import {
   createPublicationService,
   postInclude,
@@ -17,13 +20,7 @@ import { readTopics, saveTopics } from "./topics.js";
 
 const MIN_LENGTH_MS = 1000;
 const MAX_DRAFTS = 100;
-const FLAGS = [
-  "likesHidden",
-  "commentsOff",
-  "allowDownload",
-  "allowRemix",
-  "inFeed",
-];
+const FLAGS = ["allowDownload", "allowRemix", "inFeed"];
 // То нашр муаллиф ҳама чизро иваз карда метавонад.
 const OPEN = ["DRAFT", "FAILED"];
 
@@ -38,7 +35,7 @@ const readNumber = (value, field, min, max, fallback) => {
 
 // Танҳо майдонҳои фиристодашуда: барои сохтан ва таҳрир якхела.
 function readFields(input) {
-  const data = {};
+  const data = readOptions(input);
   if (input.caption !== undefined) data.caption = readCaption(input.caption);
   for (const flag of FLAGS)
     if (input[flag] !== undefined) {
@@ -220,9 +217,16 @@ export async function createReel(db, authorId, input) {
         state: draft ? "DRAFT" : "PROCESSING",
         remixOfId,
         audioId,
+        publishAt: await readPublishAt(tx, authorId, input.publishAt),
         edit: { create: edit },
       },
     });
+    if (input.collaborators !== undefined)
+      await saveCollaborators(
+        tx,
+        { id, authorId, state: "PROCESSING" },
+        input.collaborators,
+      );
     await saveTags(tx, id, data.caption);
     await saveTopics(tx, id, topics);
     await tx.media.update({
@@ -262,7 +266,13 @@ export async function editReel(db, authorId, id, input) {
         update: edit,
       });
     }
-    if (!deep && !topics && !Object.keys(data).length)
+    if (input.publishAt !== undefined) {
+      if (!OPEN.includes(before.state)) throw appError(409, "CONFLICT");
+      data.publishAt = await readPublishAt(tx, authorId, input.publishAt, id);
+    }
+    if (input.collaborators !== undefined)
+      await saveCollaborators(tx, before, input.collaborators);
+    else if (!deep && !topics && !Object.keys(data).length)
       throw invalid("caption", "REQUIRED");
     const post = await tx.post.update({ where: { id }, data });
     if (topics) await saveTopics(tx, id, topics);
@@ -281,6 +291,9 @@ export async function publishReel(db, authorId, id) {
     if (post.state !== "DRAFT") throw appError(409, "CONFLICT");
     if (post.remixOfId) await requireOriginal(tx, authorId, post.remixOfId);
     await recheckAudio(tx, post);
+    // Вақти дар Draft навишташуда то нашр гузашта метавонад.
+    if (post.publishAt)
+      await readPublishAt(tx, authorId, post.publishAt.toISOString(), id);
     await tx.media.updateMany({
       where: { postId: id },
       data: { state: "PROCESSING", queuedAt: new Date() },

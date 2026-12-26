@@ -24,9 +24,11 @@ import {
 import { showToast } from "@/shared/ui/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { startProgress } from "@/shared/ui/NavProgress";
-import { postPath, type Post } from "./api";
+import { postPath, usePublishNow, type Post } from "./api";
 import { DeletePost } from "./DeletePost";
 import { EditCaption } from "./EditCaption";
+import { OptionsDialog } from "./options/OptionsDialog";
+import { useFail } from "@/features/interactions/api";
 
 // onDeleted: аз равзана ба саҳифаи дигар гузаштан лозим нест.
 export function OwnPostMenu({
@@ -45,9 +47,11 @@ export function OwnPostMenu({
   const router = useRouter();
   const client = useQueryClient();
   const [dialog, setDialog] = useState<
-    "edit" | "delete" | "share" | "cover" | null
+    "edit" | "options" | "delete" | "share" | "cover" | null
   >(null);
   const settings = usePostSettings(post.id);
+  const publish = usePublishNow(post.id);
+  const fail = useFail();
   const archive = useArchivePost(post.id);
   const pin = usePin(post.authorId);
   const link = useCopyLink(path);
@@ -82,6 +86,18 @@ export function OwnPostMenu({
           {state !== "ARCHIVED" && (
             <MenuItem onSelect={() => setDialog("edit")}>
               {t.posts.edit}
+            </MenuItem>
+          )}
+          {post.media.length > 0 && state !== "FAILED" && (
+            <MenuItem onSelect={() => setDialog("options")}>
+              {t.options.title}
+            </MenuItem>
+          )}
+          {state === "SCHEDULED" && (
+            <MenuItem
+              onSelect={() => publish.mutate(undefined, { onError: fail })}
+            >
+              {t.options.publishNow}
             </MenuItem>
           )}
           {isBusiness && (published || state === "ARCHIVED") && (
@@ -175,6 +191,7 @@ export function OwnPostMenu({
       {dialog === "cover" && (
         <CoverDialog reel={post as Reel} onClose={close} />
       )}
+      {dialog === "options" && <OptionsDialog post={post} onClose={close} />}
       {dialog === "edit" && <EditCaption post={post} onClose={close} />}
       {dialog === "delete" && (
         <DeletePost

@@ -9,6 +9,7 @@ import {
   getPendingStories,
   getStory,
   getViewers,
+  labelStory,
   likeStory,
   removeStory,
   replyStory,
@@ -25,6 +26,7 @@ storyRoutes.get("/archive", handle(getArchivedStories));
 storyRoutes.get("/pending", handle(getPendingStories));
 storyRoutes.get("/account/:accountId", handle(getAccountStories));
 storyRoutes.get("/:id", handle(getStory));
+storyRoutes.patch("/:id", handle(labelStory));
 storyRoutes.delete("/:id", handle(removeStory));
 storyRoutes.put("/:id/view", handle(seeStory));
 storyRoutes.put("/:id/like", handle(likeStory));

@@ -22,6 +22,7 @@ export function PeoplePicker({
   max,
   except = [],
   named = false,
+  limit,
   pending,
   onSubmit,
   onClose,
@@ -32,8 +33,9 @@ export function PeoplePicker({
   max: number;
   except?: string[];
   named?: boolean;
+  limit?: string; // матни ҳад, агар гурӯҳ набошад
   pending: boolean;
-  onSubmit: (accountIds: string[], name: string) => void;
+  onSubmit: (accountIds: string[], name: string, people: SharePerson[]) => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -52,7 +54,8 @@ export function PeoplePicker({
   const toggle = (person: SharePerson) => {
     if (chosen.some((one) => one.id === person.id))
       return setChosen(chosen.filter((one) => one.id !== person.id));
-    if (chosen.length >= max) return showToast(t.groups.limit, "error");
+    if (chosen.length >= max)
+      return showToast(limit ?? t.groups.limit, "error");
     setChosen([...chosen, person]);
   };
   return (
@@ -169,6 +172,7 @@ export function PeoplePicker({
                 onSubmit(
                   chosen.map((person) => person.id),
                   name.trim(),
+                  chosen,
                 )
               }
             >

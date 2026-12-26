@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { AppError, forbidden, invalid } from "../utils/errors.js";
 import { createMessageService, openChat, readBody } from "./message.js";
+import { publishDue } from "./publishPlan.js";
 
 export const MIN_DELAY = 60_000;
 export const MAX_DELAY = 29 * 24 * 60 * 60_000;
@@ -135,7 +136,7 @@ export function createScheduledService(
   };
 }
 
-// Ҳар 5 сония паёмҳои вақташ расидаро мефиристад. Паёми замони хомӯшии сервер баъди сар шудан меравад (R-131).
+// Ҳар 5 сония паёмҳо ва нашрҳои (R-143) вақташ расидаро мефиристад. Паёми замони хомӯшии сервер баъди сар шудан меравад (R-131).
 export function createScheduler({
   db,
   live,
@@ -156,6 +157,7 @@ export function createScheduler({
       errorCode: error.code,
     });
   async function work() {
+    await publishDue(db, now?.()).catch(log);
     for (const { id, conversationId, senderId } of await service.due()) {
       const result = await service.sendDue(id).catch(log);
       if (!result) continue;

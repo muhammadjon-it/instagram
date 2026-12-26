@@ -25,6 +25,7 @@ import {
   type ReelPhase,
 } from "./reelStore";
 import { SaveStep } from "./SaveStep";
+import { timeProblem } from "@/features/posts/options/values";
 import { cancelReel } from "./saveReel";
 import { SoundStep } from "./SoundStep";
 import { useSaveReel } from "./useSaveReel";
@@ -131,7 +132,7 @@ export function CreateReel() {
 function Header() {
   const t = useT();
   const words = t.reels.create;
-  const { phase, caption, remixOf, reelId, dirty } = useReelCreate();
+  const { phase, caption, options, remixOf, reelId, dirty } = useReelCreate();
   const save = useSaveReel();
   const go = (next: ReelPhase) => () => useReelCreate.setState({ phase: next });
   const start = reelId
@@ -176,7 +177,9 @@ function Header() {
           data-next
           className="h-11 justify-self-end rounded-lg px-3 text-sm font-semibold text-primary hover:text-primary-hover disabled:opacity-50"
           disabled={
-            phase === "details" && countCharacters(caption) > MAX_CAPTION
+            phase === "details" &&
+            (countCharacters(caption) > MAX_CAPTION ||
+              Boolean(timeProblem(options.publishAt)))
           }
           // Пахши дукарата ё нигоҳ доштани Enter набояд аз қадам гузарад ва худ нашр кунад.
           onKeyDown={(event) => event.repeat && event.preventDefault()}

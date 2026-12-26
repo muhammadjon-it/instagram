@@ -62,3 +62,11 @@
 - Мусиқӣ: китобхонаи худамон (`client/public/library/`) ё аудиои боркардаи худ; `audio: {id, startMs}`.
 - Тарҷума: `POST /api/posts/:id/translation {language}`, танҳо бо тугма, бо MyMemory. Матни ҳисоби Private ба берун намеравад. `TRANSLATE_URL=off` хизматро хомӯш мекунад.
 - Нишонаи тасдиқ: `Account.verifiedAt`, танҳо даста дар база мегузорад; API барои гирифтани он нест.
+
+## Иловаҳои пост (018)
+
+- Ҳаммуаллиф: то 5, танҳо касе, ки постро дида метавонад. Баъди қабул пост дар ҳар ду профил аст (`inProfile`, `services/collab.js`), дастрасӣ аз рӯйи муаллиф. `PUT|DELETE /api/posts/:id/collaboration`.
+- Нашр ба вақти муайян: `publishAt` бо UTC, ҳолати `SCHEDULED`, аз 1 дақиқа то 30 рӯз, 25 дар як рӯзи UTC. Рӯйхат: `/archive/scheduled`. Нашр танҳо аз `services/publishPlan.js`.
+- `PATCH /api/posts/:id` ҳамаи интихобҳои баъди нашрро мегирад: тавсифи акс (`alts`), `aiLabel`, `commentAudience`, `audio`, `collaborators`, `publishAt`.
+- Садои Reel аз нав сохта мешавад (`swapAudio` дар `media/pipeline.js`); то анҷом ва дар хато нусхаи пешина мемонад. `audioChange` танҳо ба муаллиф меравад.
+- Бе тавсиф `alt`-и акс номи муаллиф ва санаи нашр аст.

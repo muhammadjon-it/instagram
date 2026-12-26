@@ -7,6 +7,8 @@ import { ok } from "../utils/respond.js";
 
 export const createStory = async ({ db, actorId, body }) =>
   ok(await createStoryService(db).create(actorId, body), 201);
+export const labelStory = async ({ db, actorId, params, body }) =>
+  ok(await createStoryService(db).label(params.id, actorId, body.aiLabel));
 export const getStory = async ({ db, actorId, params }) =>
   ok(await createStoryService(db).get(actorId, params.id));
 export const getBar = async ({ db, actorId, query }) =>

@@ -1,5 +1,5 @@
-import { forbidden } from "../utils/errors.js";
 import { viewablePosts } from "./access.js";
+import { requireCollection } from "./collection.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { withExtras } from "./postExtras.js";
 import { postInclude, readPublication, toPostDto } from "./publication.js";
@@ -10,22 +10,22 @@ const PAGE = 24;
 export function createSaveService(db) {
   return {
     async list(accountId, { collectionId, cursor }) {
-      if (
-        collectionId &&
-        !(await db.collection.findFirst({
-          where: { id: collectionId, accountId },
-        }))
-      )
-        throw forbidden();
-      const rows = await db.save.findMany({
-        where: {
-          accountId,
-          ...(collectionId ? { items: { some: { collectionId } } } : {}),
-          ...afterCursor(cursor, "postId"),
-        },
+      const collection =
+        collectionId && (await requireCollection(db, collectionId, accountId));
+      const list = {
         orderBy: [{ createdAt: "desc" }, { postId: "desc" }],
         take: PAGE + 1,
-      });
+      };
+      // Дар маҷмуа захираҳои ҳамаи узвҳо меоянд, дастрасӣ ба ҳар пост поён санҷида мешавад (018-AC19).
+      const rows = collection
+        ? await db.collectionItem.findMany({
+            where: { collectionId, ...afterCursor(cursor, "postId") },
+            ...list,
+          })
+        : await db.save.findMany({
+            where: { accountId, ...afterCursor(cursor, "postId") },
+            ...list,
+          });
       const page = rows.slice(0, PAGE);
       // Посте, ки ҳуқуқи диданаш гум шуд: сатр мемонад, вале танҳо бо null.
       const open = await db.post.findMany({
@@ -39,9 +39,10 @@ export function createSaveService(db) {
       });
       const posts = await withExtras(db, accountId, open.map(toPostDto));
       return {
-        items: page.map(({ postId, createdAt }) => ({
+        items: page.map(({ postId, createdAt, accountId: by }) => ({
           postId,
           savedAt: createdAt,
+          canRemove: by === accountId || collection?.accountId === accountId,
           post: posts.find((post) => post.id === postId) ?? null,
         })),
         nextCursor:

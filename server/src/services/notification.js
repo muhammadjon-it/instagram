@@ -118,6 +118,8 @@ export function createNotificationService(db) {
             conversationId: ["MESSAGE", "STORY_REPLY"].includes(row.kind)
               ? row.targetKey
               : null,
+            collectionId:
+              row.kind === "COLLECTION_INVITE" ? row.targetKey : null,
             createdAt: row.createdAt,
             read: Boolean(row.readAt),
           };

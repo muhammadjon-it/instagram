@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { invalid, notFound } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
+import { dropShared } from "./collab.js";
 import { dropFollows } from "./followLog.js";
 import { withdrawFollow } from "./notify.js";
 import { listPeople } from "./people.js";
@@ -68,6 +69,7 @@ export function createRestrictionService(db) {
               ],
             },
           });
+          await dropShared(tx, ownerId, targetId);
           await withdrawFollow(tx, ownerId, targetId);
           await withdrawFollow(tx, targetId, ownerId);
         }

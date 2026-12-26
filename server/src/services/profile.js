@@ -7,6 +7,7 @@ import { postInclude } from "./publication.js";
 import { toPostDto } from "./publication.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { remixOpen } from "./access.js";
+import { inProfile } from "./collab.js";
 import { isVisible, visibleAccount } from "./accountState.js";
 import { readNote } from "./note.js";
 import { publicBusiness } from "./business.js";
@@ -161,8 +162,7 @@ export function createProfileService(db) {
     });
     // Пост ва Reel якҷоя, ҳар кадом як бор (R-122).
     const published = {
-      ...remixOpen(viewerId),
-      authorId: row.id,
+      AND: [remixOpen(viewerId), inProfile(row.id, viewerId)],
       state: "PUBLISHED",
     };
     const [

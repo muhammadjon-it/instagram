@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { canViewAccount, remixOpen } from "./access.js";
+import { inProfile } from "./collab.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { toMedia } from "./publication.js";
 import { notBlocked } from "./relations.js";
@@ -27,12 +28,13 @@ const include = (viewerId) => ({
   likes: { where: { accountId: viewerId }, select: { id: true } },
 });
 // likeCount null: муаллиф шумораро пинҳон кардааст (006-AC39).
-const toItem = (kind, row, viewerId) => ({
+const toItem = (kind, row, viewerId, accountId) => ({
   id: row.id,
   kind,
   isReel: row.kind === "REEL",
   createdAt: row.createdAt,
-  pinned: Boolean(row.pinnedAt),
+  // Пости ҳаммуаллифӣ танҳо дар профили муаллифаш маҳкам аст.
+  pinned: Boolean(row.pinnedAt) && row.authorId === accountId,
   media: row.media.map(toMedia),
   // Шумораи тамошоро танҳо соҳиб мегирад.
   ...(row.authorId === viewerId && { viewCount: row._count.views }),
@@ -49,22 +51,22 @@ export function createProfileContentService(db) {
       const section = sectionOf(kind);
       if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
       const where = {
-        authorId: accountId,
         state: "PUBLISHED",
         ...section,
-        AND: remixOpen(viewerId),
+        AND: [remixOpen(viewerId), inProfile(accountId, viewerId)],
       };
+      const pinnedHere = { authorId: accountId, pinnedAt: { not: null } };
       const pinned = cursor
         ? []
         : await db.post.findMany({
-            where: { ...where, pinnedAt: { not: null } },
+            where: { ...where, ...pinnedHere },
             orderBy: [{ pinnedAt: "desc" }, { id: "desc" }],
             include: include(viewerId),
           });
       const rows = await db.post.findMany({
         where: {
           ...where,
-          pinnedAt: null,
+          NOT: pinnedHere,
           ...afterCursor(cursor),
         },
         orderBy: order,
@@ -73,7 +75,9 @@ export function createProfileContentService(db) {
       });
       const page = rows.slice(0, PAGE);
       return {
-        items: [...pinned, ...page].map((row) => toItem(kind, row, viewerId)),
+        items: [...pinned, ...page].map((row) =>
+          toItem(kind, row, viewerId, accountId),
+        ),
         nextCursor:
           rows.length > PAGE ? toCursor(page.at(-1), page.at(-1).id) : null,
       };

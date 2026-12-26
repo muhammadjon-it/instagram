@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { refreshOwnPosts, type Audio } from "@/features/posts/api";
+import { optionsBody } from "@/features/posts/options/values";
 import { api, endSession, type ApiError } from "@/shared/api/client";
 import { sendFile } from "@/shared/api/upload";
 import { DRAFTS, type Reel } from "../api";
@@ -104,7 +105,7 @@ function readBody() {
     inFeed: s.inFeed,
     allowDownload: s.allowDownload,
     allowRemix: s.allowRemix,
-    commentsOff: !s.comments,
+    ...optionsBody(s.options),
     likesHidden: !s.likes,
     // Бе пешнамоиш дарозиро танҳо сервер медонад.
     ...(s.source?.durationMs && { trim: s.trim }),

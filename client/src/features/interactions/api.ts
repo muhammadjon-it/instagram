@@ -29,6 +29,7 @@ export type Comment = {
   parentId: string | null;
   author: Account;
   body: string;
+  sticker: string | null;
   createdAt: string;
   pinned: boolean;
   likeCount: number;
@@ -142,9 +143,18 @@ export type Collection = {
   name: string;
   count: number;
   hasPost?: boolean;
+  canRemove?: boolean; // иловаи худам, ё маҷмуаи худам
+  owner: Account;
+  role: "OWNER" | "MEMBER" | "INVITED";
+  memberCount: number;
 };
 type SavedPage = {
-  items: { postId: string; savedAt: string; post: Post | null }[];
+  items: {
+    postId: string;
+    savedAt: string;
+    canRemove: boolean;
+    post: Post | null;
+  }[];
   nextCursor: string | null;
 };
 const SAVES = ["saves"];
@@ -331,7 +341,11 @@ export function useSendComment(postId: string) {
   const client = useQueryClient();
   const last = useRef({ text: "", key: "" });
   return useMutation({
-    mutationFn: (input: { body: string; parentId?: string }) => {
+    mutationFn: (input: {
+      body: string;
+      sticker?: string;
+      parentId?: string;
+    }) => {
       const text = JSON.stringify(input);
       if (last.current.text !== text)
         last.current = { text, key: crypto.randomUUID() };

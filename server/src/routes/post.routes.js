@@ -1,10 +1,13 @@
 import { Router } from "express";
 import { viewPost } from "../controllers/business.controller.js";
 import {
+  answerCollaboration,
   archive,
   createPostHandler,
   getArchivedPosts,
   getPendingPosts,
+  getScheduledPosts,
+  publishNow,
   removePost,
   retryPostHandler,
   translate,
@@ -23,11 +26,15 @@ export const postRoutes = Router();
 postRoutes.post("/", handle(createPostHandler, { requireKey: true }));
 postRoutes.get("/pending", handle(getPendingPosts));
 postRoutes.get("/archived", handle(getArchivedPosts));
+postRoutes.get("/scheduled", handle(getScheduledPosts));
 postRoutes.get("/:id", handle(getPublication));
 postRoutes.patch("/:id", handle(updatePost));
 postRoutes.delete("/:id", handle(removePost));
 postRoutes.post("/:id/archive", handle(archive(true)));
 postRoutes.post("/:id/restore", handle(archive(false)));
+postRoutes.post("/:id/publish", handle(publishNow));
+postRoutes.put("/:id/collaboration", handle(answerCollaboration(true)));
+postRoutes.delete("/:id/collaboration", handle(answerCollaboration(false)));
 postRoutes.post("/:id/retry", handle(retryPostHandler));
 postRoutes.post("/:id/views", handle(viewPost));
 postRoutes.delete("/:id/people/me", handle(untagMe));

@@ -1,6 +1,11 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    commentsLimited: "Шарҳ навиштанро муаллиф маҳдуд кардааст",
+    scheduleLimit: "Дар як рӯз то 25 нашрро ба нақша гирифтан мумкин аст",
+    collabUnavailable: "Ин ҳисобро ҳаммуаллиф даъват кардан мумкин нест",
+    collectionFull: "Дар маҷмуа то 10 узв мумкин аст",
+    friendRequired: "Танҳо касеро даъват кунед, ки шумо обунаи ӯед",
     apiUnavailable: "Пайвастшавӣ нашуд, дубора кӯшиш кунед",
     businessOnly: "Ин танҳо барои ҳисоби Business аст",
     publicRequired: "Профил бояд кушода (Public) шавад",
@@ -66,6 +71,11 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    commentsLimited: "Автор ограничил комментарии",
+    scheduleLimit: "В один день можно запланировать до 25 публикаций",
+    collabUnavailable: "Этот аккаунт нельзя пригласить в соавторы",
+    collectionFull: "В подборке может быть до 10 участников",
+    friendRequired: "Пригласить можно только тех, на кого вы подписаны",
     apiUnavailable: "Не удалось подключиться, попробуйте ещё раз",
     businessOnly: "Это доступно только аккаунтам Business",
     publicRequired: "Профиль должен быть открытым (Public)",
@@ -130,6 +140,11 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    commentsLimited: "The author limited who can comment",
+    scheduleLimit: "You can schedule up to 25 posts for one day",
+    collabUnavailable: "This account cannot be invited as a collaborator",
+    collectionFull: "A collection can have up to 10 members",
+    friendRequired: "You can only invite people you follow",
     apiUnavailable: "Couldn't connect, please try again",
     businessOnly: "This is only for Business accounts",
     publicRequired: "The profile has to be public",

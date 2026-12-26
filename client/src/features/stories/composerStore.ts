@@ -37,6 +37,7 @@ const empty = () => ({
   draftId: null as string | null,
   draftMediaId: null as string | null,
   audience: "ALL" as Audience,
+  aiLabel: false,
   progress: 0,
   uploadId: null as string | null,
   uploadKey: "",
@@ -156,10 +157,12 @@ export async function publishStory(client: QueryClient, onDone: () => void) {
     await answered();
     if (signal.aborted) return;
     set({ phase: "creating" });
-    const { post, uploadId, audience, elements, music, draftId } = get();
+    const { post, uploadId, audience, aiLabel, elements, music, draftId } =
+      get();
     const body = {
       ...(post ? { postId: post.id } : { mediaId: uploadId }),
       audience,
+      aiLabel,
       elements: elements.map(({ element }) => element),
       audio: music ? { id: music.audio.id, startMs: music.startMs } : undefined,
     };

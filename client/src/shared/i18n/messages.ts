@@ -2,6 +2,7 @@
 import auth from "@/features/auth/messages";
 import posts from "@/features/posts/messages";
 import extras from "@/features/posts/extraMessages";
+import options from "@/features/posts/options/messages";
 import interactions from "@/features/interactions/messages";
 import stories from "@/features/stories/messages";
 import reels from "@/features/reels/messages";
@@ -30,6 +31,7 @@ const parts = {
   auth,
   posts,
   extras,
+  options,
   interactions,
   stories,
   reels,

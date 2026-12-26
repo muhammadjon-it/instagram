@@ -91,6 +91,13 @@ export function CommentItem(props: Props) {
               ),
             )}
           </p>
+          {comment.sticker && (
+            <img
+              src={`/stickers/${comment.sticker}.svg`}
+              alt={t.options.sticker(comment.sticker)}
+              className="my-1 size-16"
+            />
+          )}
           <div className="flex flex-wrap items-center gap-x-4 text-xs">
             <time
               dateTime={comment.createdAt}

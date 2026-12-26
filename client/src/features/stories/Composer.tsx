@@ -15,6 +15,7 @@ import { ACCEPT } from "@/features/posts/create/files";
 import { MusicRow } from "@/features/posts/create/MusicPicker";
 import { useFail } from "@/features/interactions/api";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
+import { Toggle } from "@/features/profile/Toggle";
 import { api, sessionEnded } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -186,8 +187,17 @@ function Workspace() {
   const t = useT();
   const words = t.stories.create;
   const client = useQueryClient();
-  const { file, post, elements, phase, progress, error, audience, music } =
-    useComposer();
+  const {
+    file,
+    post,
+    elements,
+    phase,
+    progress,
+    error,
+    audience,
+    aiLabel,
+    music,
+  } = useComposer();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [filling, setFilling] = useState(false);
   const friends = useCloseFriends("members");
@@ -360,6 +370,13 @@ function Workspace() {
                 onChange={(music) => useComposer.setState({ music })}
               />
             </fieldset>
+
+            <Toggle
+              label={t.options.ai}
+              checked={aiLabel}
+              disabled={busy}
+              onChange={(aiLabel) => useComposer.setState({ aiLabel })}
+            />
 
             <fieldset disabled={busy} className="flex min-w-0 flex-col">
               <legend className="pb-1 font-semibold">{words.audience}</legend>

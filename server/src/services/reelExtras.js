@@ -22,14 +22,20 @@ export async function readReelExtras(db, viewerId, ids) {
       },
       audioId: true,
       ownAudio: { select: { id: true } },
-      edit: { select: { withAudio: true } },
+      edit: {
+        select: { withAudio: true, videoVolume: true, audioVolume: true },
+      },
       preferences: {
         where: { accountId: viewerId },
         select: { kind: true },
       },
     },
   });
-  const audioOf = (row) => row.audioId ?? row.ownAudio?.id ?? null;
+  // Садо хомӯш карда шудааст (018-AC13): номи садои аслӣ низ намебарояд.
+  const silent = ({ edit }) =>
+    edit && !edit.withAudio && !edit.videoVolume && !edit.audioVolume;
+  const audioOf = (row) =>
+    silent(row) ? null : (row.audioId ?? row.ownAudio?.id ?? null);
   const audios = await db.audio.findMany({
     where: {
       AND: [

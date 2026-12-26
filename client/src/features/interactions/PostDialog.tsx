@@ -7,6 +7,11 @@ import { usePost, type Post } from "@/features/posts/api";
 import { Caption } from "@/features/posts/Caption";
 import { Carousel } from "@/features/posts/Carousel";
 import { PostMeta } from "@/features/posts/PostMeta";
+import {
+  AiLabel,
+  CoAuthors,
+  CollabInvite,
+} from "@/features/posts/options/Collab";
 import { Verified } from "@/shared/ui/Verified";
 import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
 import { HeaderFollow } from "@/features/profile/FollowButton";
@@ -170,7 +175,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
       <div ref={panel} className="flex w-(--panel) min-w-0 shrink-0 flex-col">
         <div className="flex h-15 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4">
           <AuthorAvatar author={post.author} />
-          <span className="flex min-w-0 flex-1 items-center gap-1">
+          <span className="flex min-w-0 flex-1 items-center gap-1 text-sm">
             <SafeLink
               href={`/${username}`}
               onNavigate={onClose}
@@ -179,6 +184,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
               {username}
             </SafeLink>
             <Verified on={post.author.verified} />
+            <CoAuthors post={post} />
           </span>
           {post.authorId === me.id ? (
             <OwnPostMenu post={post} onDeleted={onClose} />
@@ -190,6 +196,10 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
           )}
         </div>
         <PostNote post={post} />
+        {post.aiLabel && <AiLabel className="px-4 pt-2 text-xs text-muted" />}
+        <div className="pt-2 empty:hidden">
+          <CollabInvite post={post} />
+        </div>
         <Comments
           post={post}
           onNavigate={onClose}

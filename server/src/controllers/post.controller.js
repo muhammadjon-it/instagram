@@ -5,8 +5,11 @@ import {
   deletePost,
   editPost,
   pendingPosts,
+  publishPostNow,
   retryPost,
+  scheduledPosts,
 } from "../services/post.js";
+import { answerCollab } from "../services/collab.js";
 import { removeMyTag } from "../services/postDetails.js";
 import { translateCaption } from "../services/translation.js";
 import { ok } from "../utils/respond.js";
@@ -31,8 +34,20 @@ export const archive =
   (archived) =>
   async ({ db, actorId, params }) =>
     ok(await archivePost(db, actorId, params.id, archived));
-export const updatePost = async ({ db, actorId, params, body }) =>
-  ok(await editPost(db, actorId, params.id, body));
+export const updatePost = async (ctx) => {
+  const post = await editPost(ctx.db, ctx.actorId, ctx.params.id, ctx.body);
+  // Садои нави Reel дар навбати коркард сохта мешавад (018-AC14).
+  if (post.audioChange === "PENDING") enqueue(post, ctx);
+  return ok(post);
+};
+export const getScheduledPosts = async ({ db, actorId }) =>
+  ok(await scheduledPosts(db, actorId));
+export const publishNow = async ({ db, actorId, params }) =>
+  ok(await publishPostNow(db, actorId, params.id));
+export const answerCollaboration =
+  (accept) =>
+  async ({ db, actorId, params }) =>
+    ok(await answerCollab(db, actorId, params.id, accept));
 export const removePost = async ({
   db,
   actorId,

@@ -89,6 +89,7 @@ export async function toStories(db, viewerId, rows) {
       author: toPerson(row.author),
       kind: row.mediaId ? "MEDIA" : "POST",
       audience: row.audience,
+      aiLabel: row.aiLabel,
       state: row.state,
       createdAt: row.publishedAt ?? row.createdAt,
       expiresAt: row.expiresAt,
@@ -154,8 +155,22 @@ export function createStoryService(db) {
     );
 
   return {
-    async create(authorId, { audience = "ALL", elements, audio, ...source }) {
+    // Нишонаи ИИ баъди нашр ҳам иваз мешавад (018-AC11).
+    async label(id, authorId, aiLabel) {
+      if (typeof aiLabel !== "boolean") throw invalid("aiLabel");
+      const { count } = await db.story.updateMany({
+        where: { id, authorId },
+        data: { aiLabel },
+      });
+      if (!count) throw forbidden();
+      return one(db, authorId, id);
+    },
+    async create(
+      authorId,
+      { audience = "ALL", elements, audio, aiLabel = false, ...source },
+    ) {
       if (!AUDIENCES.includes(audience)) throw invalid("audience");
+      if (typeof aiLabel !== "boolean") throw invalid("aiLabel");
       return withTransaction(db, async (tx) => {
         const data = await readElements(tx, authorId, elements);
         if (
@@ -172,6 +187,7 @@ export function createStoryService(db) {
             ...music,
             authorId,
             audience,
+            aiLabel,
             // Барои файли дар коркард 24 соат баъди нашр аз нав ҳисоб мешавад (publication.js).
             expiresAt: new Date(now.getTime() + DAY_MS),
             publishedAt: from.state === "PUBLISHED" ? now : null,

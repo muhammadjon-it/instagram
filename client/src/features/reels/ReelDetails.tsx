@@ -4,6 +4,11 @@ import { Blend, Music2, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { splitCaption } from "@/features/posts/captionText";
+import {
+  AiLabel,
+  CoAuthors,
+  CollabInvite,
+} from "@/features/posts/options/Collab";
 import { useFollow } from "@/features/profile/useProfile";
 import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -38,8 +43,13 @@ export function ReelDetails({ reel }: { reel: Reel }) {
         >
           {author.username}
         </SafeLink>
+        <CoAuthors post={reel} />
         <Follow reel={reel} />
       </div>
+      <div className="text-ink empty:hidden">
+        <CollabInvite post={reel} />
+      </div>
+      {reel.aiLabel && <AiLabel className="self-start text-xs" />}
       {caption && <Text key={reel.id} text={caption} />}
       {remixOf && (
         <SafeLink href={`/reels/${remixOf.id}`} className={row}>

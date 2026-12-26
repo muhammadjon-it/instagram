@@ -13,6 +13,8 @@ import { SafeLink } from "@/shared/ui/SafeLink";
 import { postPath, type Post } from "./api";
 import { Caption } from "./Caption";
 import { Carousel } from "./Carousel";
+import { CoAuthors, CollabInvite } from "./options/Collab";
+import { ScheduledNote } from "./options/Scheduled";
 import { PostMeta } from "./PostMeta";
 import { Verified } from "@/shared/ui/Verified";
 
@@ -79,6 +81,7 @@ export function PostCard({
       className="pb-10"
     >
       {post.repostedBy && <Reposted by={post.repostedBy} />}
+      <CollabInvite post={post} />
       {/* Сари видео аз болои ҳамин қуттӣ ҷой мегирад, на аз сатри бознашр. */}
       <div className="relative">
         <div
@@ -107,6 +110,7 @@ export function PostCard({
                 {username}
               </SafeLink>
               <Verified on={post.author.verified} />
+              <CoAuthors post={post} />
               {dot}
               <SafeLink
                 href={postPath(post)}
@@ -142,11 +146,12 @@ export function PostCard({
             {t.interactions.archivedNote}
           </p>
         )}
+        {post.state === "SCHEDULED" && <ScheduledNote post={post} />}
         {post.state === "PUBLISHED" ? (
           <DoubleTapLike post={post}>
             <Carousel post={post} frame={FRAME} />
           </DoubleTapLike>
-        ) : post.state === "ARCHIVED" ? (
+        ) : post.state === "ARCHIVED" || post.state === "SCHEDULED" ? (
           <Carousel post={post} frame={FRAME} />
         ) : (
           <p role="status" className="bg-surface px-6 py-20 text-center">

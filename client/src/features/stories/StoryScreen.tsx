@@ -8,6 +8,7 @@ import {
   Heart,
   Pause,
   Play,
+  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -44,6 +45,7 @@ import { showToast } from "@/shared/ui/toast";
 import {
   useDeleteHighlight,
   useDeleteStory,
+  useStoryLabel,
   type Story,
   type StoryElement,
 } from "./api";
@@ -95,6 +97,7 @@ export function StoryScreen(props: Props) {
   const fail = useFail();
   const link = useCopyLink(`/stories/${story.author.username}/${story.id}`);
   const remove = useDeleteStory();
+  const label = useStoryLabel();
   const removeHighlight = useDeleteHighlight();
   const { author, media, active } = story;
   const isOwn = author.id === me.id;
@@ -439,6 +442,16 @@ export function StoryScreen(props: Props) {
           >
             {formatAgo(date, locale, undefined, me.timeZone)}
           </time>
+          {story.aiLabel && (
+            <span
+              role="img"
+              aria-label={t.options.ai}
+              title={t.options.ai}
+              className="ml-2 flex size-5 shrink-0 items-center justify-center"
+            >
+              <Sparkles className="size-4" aria-hidden="true" />
+            </span>
+          )}
           {story.audience === "CLOSE_FRIENDS" && (
             <span
               role="img"
@@ -507,6 +520,15 @@ export function StoryScreen(props: Props) {
                         {t.stories.highlight.edit}
                       </MenuItem>
                     </>
+                  )}
+                  {isOwn && (
+                    <MenuItem
+                      onSelect={() =>
+                        label.mutate({ id: story.id, aiLabel: !story.aiLabel })
+                      }
+                    >
+                      {story.aiLabel ? t.options.removeAi : t.options.addAi}
+                    </MenuItem>
                   )}
                   {isOwn && (
                     <MenuItem onSelect={() => setPanel("highlight")}>

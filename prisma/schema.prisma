@@ -119,6 +119,9 @@ enum NotificationKind {
   MESSAGE
   STORY_REPLY
   POST_TAG
+  COLLAB_INVITE
+  COLLAB_ACCEPTED
+  COLLECTION_INVITE
 }
 
 enum StoryAudience {
@@ -153,6 +156,20 @@ enum PublicationState {
   PUBLISHED
   FAILED
   ARCHIVED
+  // Файлҳо тайёр, нашр дар publishAt (R-143)
+  SCHEDULED
+}
+
+// Кӣ шарҳ менависад (R-150). «Ҳеҷ кас» commentsOff аст
+enum CommentAudience {
+  EVERYONE
+  FOLLOWERS
+  FOLLOWING
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
 }
 
 // Танҳо ACTIVE ба дигарон намоён аст (ADR-0035). DELETING то deleteAt барқарор мешавад
@@ -245,6 +262,8 @@ model Account {
   scheduledMessages  ScheduledMessage[]
   instants           Instant[]
   receivedInstants   InstantRecipient[]
+  collaborations     PostCollaborator[]
+  sharedCollections  CollectionMember[]
 
   @@index([state, deleteAt])
 }
@@ -337,6 +356,8 @@ model Media {
   // Муқоваи интихобшудаи видеои пост: лаҳзаи кадр ё акси худи муаллиф
   coverAtMs       Int?
   coverImageId    String?
+  // Тавсифи акс барои экранхон (R-144)
+  alt             String?
   draft           Draft?           @relation(fields: [draftId], references: [id], onDelete: SetNull)
 
   @@unique([postId, position])
@@ -395,9 +416,24 @@ model Post {
 
   notifications Notification[]
   place         String?
-  audioStartMs  Int            @default(0)
+  audioStartMs  Int                @default(0)
   people        PostPerson[]
+  collaborators PostCollaborator[]
 
+  // Нашр ба вақти муайян, UTC (R-143)
+  publishAt       DateTime?
+  // «Бо ИИ сохта шудааст» (R-145)
+  aiLabel         Boolean         @default(false)
+  commentAudience CommentAudience @default(EVERYONE)
+  // Садои видеои пост хомӯш аст (R-146)
+  soundOff        Boolean         @default(false)
+  // Садои нави Reel: то анҷоми коркард нусхаи пешина намоён аст (R-146)
+  nextAudio       Json?
+  audioQueuedAt   DateTime?
+  audioFailed     Boolean         @default(false)
+
+  @@index([state, publishAt])
+  @@index([audioQueuedAt])
   @@index([place])
   @@index([authorId, createdAt])
   @@index([authorId, publishedAt, id])
@@ -424,6 +460,8 @@ model Comment {
   authorId  String
   parentId  String?
   body      String
+  // Номи стикер аз китобхона. Бо он body метавонад холӣ бошад (R-147)
+  sticker   String?
   state     CommentState  @default(VISIBLE)
   // Калимаи Hidden Words-и соҳиби пост дорад: танҳо ӯ ва нависанда мебинанд (R-127)
   hidden    Boolean       @default(false)
@@ -467,14 +505,14 @@ model Save {
 }
 
 model Collection {
-  id        String           @id @default(cuid())
+  id        String             @id @default(cuid())
   accountId String
   name      String
-  createdAt DateTime         @default(now())
-  account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now())
+  account   Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
   items     CollectionItem[]
+  members   CollectionMember[]
 
-  @@unique([id, accountId])
   @@index([accountId])
 }
 
@@ -482,14 +520,28 @@ model Collection {
 // accountId дар ҳарду калид: пост танҳо ба маҷмуаи ҳамон соҳиб медарояд
 model CollectionItem {
   collectionId String
+  // Кӣ илова кард: дар Collection-и муштарак он узв аст (R-148)
   accountId    String
   postId       String
   createdAt    DateTime   @default(now())
-  collection   Collection @relation(fields: [collectionId, accountId], references: [id, accountId], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   save         Save       @relation(fields: [accountId, postId], references: [accountId, postId], onDelete: Cascade)
 
   @@id([collectionId, postId])
   @@index([accountId, postId])
+}
+
+// Узви Collection-и муштарак (R-148). Соҳиб дар ин ҷо нест
+model CollectionMember {
+  collectionId String
+  accountId    String
+  status       InviteStatus @default(PENDING)
+  createdAt    DateTime     @default(now())
+  collection   Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  account      Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, accountId])
+  @@index([accountId, status])
 }
 
 model Repost {
@@ -605,6 +657,7 @@ model Story {
   notifications  Notification[]
   audioId        String?
   audioStartMs   Int              @default(0)
+  aiLabel        Boolean          @default(false)
   audio          Audio?           @relation("storyAudio", fields: [audioId], references: [id], onDelete: SetNull)
 
   @@index([audioId])
@@ -1141,6 +1194,19 @@ model Draft {
 }
 
 // Одамони қайдшудаи пост. PostTag ҳештег аст
+// Ҳаммуаллиф (R-142). То қабул пост танҳо дар профили муаллиф аст
+model PostCollaborator {
+  postId    String
+  accountId String
+  status    InviteStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([postId, accountId])
+  @@index([accountId, status])
+}
+
 model PostPerson {
   postId    String
   accountId String

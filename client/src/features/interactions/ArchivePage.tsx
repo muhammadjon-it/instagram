@@ -8,6 +8,7 @@ import { InstantArchive } from "@/features/instants/InstantArchive";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { Empty, GridSkeleton } from "@/features/profile/ProfileTabs";
+import { ScheduledGrid } from "@/features/posts/options/Scheduled";
 import { StoryArchive } from "@/features/stories/StoryArchive";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { buttonVariants } from "@/shared/ui/button";
@@ -19,6 +20,7 @@ const TABS = [
   ["stories", "/archive/stories"],
   ["posts", "/archive"],
   ["instants", "/archive/instants"],
+  ["scheduled", "/archive/scheduled"],
 ] as const;
 
 // Сарлавҳаи се саҳифаи Бойгонӣ. Ҳар таб суроғаи худро дорад.
@@ -26,7 +28,7 @@ function ArchiveFrame({
   tab,
   children,
 }: {
-  tab: "stories" | "posts" | "instants";
+  tab: (typeof TABS)[number][0];
   children: ReactNode;
 }) {
   const t = useT();
@@ -45,7 +47,7 @@ function ArchiveFrame({
       </div>
       <nav
         aria-label={t.interactions.archiveTitle}
-        className="flex border-b border-line px-4 md:px-0"
+        className="flex overflow-x-auto border-b border-line px-4 md:px-0"
       >
         {TABS.map(([name, href]) => (
           <SafeLink
@@ -53,13 +55,17 @@ function ArchiveFrame({
             href={href}
             aria-current={tab === name ? "page" : undefined}
             className={cn(
-              "-mb-px flex h-12 items-center border-b-2 px-4 text-sm font-semibold",
+              "flex h-12 shrink-0 items-center border-b-2 px-4 text-sm font-semibold",
               tab === name
                 ? "border-ink"
                 : "border-transparent text-muted hover:text-ink",
             )}
           >
-            {name === "instants" ? t.instants.archive : t.stories.archive[name]}
+            {name === "instants"
+              ? t.instants.archive
+              : name === "scheduled"
+                ? t.options.scheduled
+                : t.stories.archive[name]}
           </SafeLink>
         ))}
       </nav>
@@ -76,6 +82,18 @@ export function StoryArchivePage() {
         {t.stories.archive.onlyYou}
       </p>
       <StoryArchive />
+    </ArchiveFrame>
+  );
+}
+
+export function ScheduledPage() {
+  const t = useT();
+  return (
+    <ArchiveFrame tab="scheduled">
+      <p className="px-4 py-4 text-center text-xs text-muted">
+        {t.options.scheduledHint}
+      </p>
+      <ScheduledGrid />
     </ArchiveFrame>
   );
 }

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { Audio } from "@/features/posts/api";
 import { api, type ApiError } from "@/shared/api/client";
 import type { Topic } from "@/shared/i18n/topics";
+import { NO_OPTIONS } from "@/features/posts/options/values";
 import type { Reel } from "../api";
 import { readCover, readVideo, type ReelProblem } from "./reelFiles";
 
@@ -52,7 +53,7 @@ const empty = () => ({
   inFeed: true,
   allowDownload: false,
   allowRemix: true,
-  comments: true,
+  options: NO_OPTIONS,
   likes: true,
 
   uploadKey: "",
@@ -131,7 +132,12 @@ export async function openReel(id: string) {
       inFeed: reel.reel.inFeed,
       allowDownload: reel.reel.allowDownload,
       allowRemix: reel.reel.allowRemix,
-      comments: !reel.commentsOff,
+      options: {
+        aiLabel: reel.aiLabel,
+        audience: reel.commentsOff ? "NOBODY" : reel.commentAudience,
+        publishAt: reel.publishAt ?? null,
+        collaborators: reel.collaborators,
+      },
       likes: !reel.likesHidden,
       sent: true,
     });
