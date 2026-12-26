@@ -40,7 +40,8 @@ async function openMedia(db, id, viewerId) {
   });
   if (!media) throw forbidden();
   const isOwner = media.ownerId === viewerId;
-  const isDraft = isOwner && media.post?.state === "DRAFT";
+  const isDraft =
+    isOwner && (media.post?.state === "DRAFT" || Boolean(media.draftId));
   // Касе, ки бинандаро бастааст, аксашро низ нишон намедиҳад (R-123).
   const isAvatar =
     isVisible(media.owner) &&

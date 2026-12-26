@@ -24,7 +24,7 @@ export function createAudioService(db) {
   // Reel-ҳо бо ин садо, ки бинанда мебинад.
   const uses = (id, viewerId) => ({
     AND: [
-      { kind: "REEL", state: "PUBLISHED" },
+      { state: "PUBLISHED" },
       { OR: [{ audioId: id }, { ownAudio: { id } }] },
       { hiddenFor: { none: { accountId: viewerId } } },
       viewablePosts(viewerId),

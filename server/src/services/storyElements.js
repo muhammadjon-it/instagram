@@ -1,4 +1,4 @@
-import { invalid } from "../utils/errors.js";
+import { appError, invalid } from "../utils/errors.js";
 import { readRequired } from "./caption.js";
 import { readLink } from "./profile.js";
 import { notBlocked } from "./relations.js";
@@ -7,6 +7,20 @@ const MAX_QUESTION = 80;
 const MAX_CHOICE = 24;
 const MAX_LINK_TEXT = 30;
 const MAX_MENTIONS = 10;
+const MAX_STICKERS = 10;
+// Расмҳо: client/public/stickers/<ном>.svg
+export const STICKERS = [
+  "heart",
+  "star",
+  "fire",
+  "sun",
+  "smile",
+  "flower",
+  "crown",
+  "bolt",
+  "balloon",
+  "coffee",
+];
 
 const optional = (value, max) =>
   value === undefined || value === null || !String(value).trim()
@@ -47,6 +61,12 @@ const READ = {
     text: optional(text, MAX_LINK_TEXT),
   }),
   MENTION: () => ({}),
+  STICKER: ({ sticker, scale = 1 }) => {
+    if (!STICKERS.includes(sticker)) throw appError(409, "STICKER_UNAVAILABLE");
+    if (typeof scale !== "number" || !(scale >= 0.5 && scale <= 3))
+      throw invalid("elements");
+    return { sticker, scale };
+  },
 };
 
 const place = (value) => {
@@ -71,7 +91,11 @@ export async function readElements(db, authorId, input = []) {
     };
   });
   const people = elements.filter((e) => e.kind === "MENTION");
-  const others = elements.filter((e) => e.kind !== "MENTION");
+  const stickers = elements.filter((e) => e.kind === "STICKER");
+  if (stickers.length > MAX_STICKERS) throw invalid("elements", "TOO_MANY");
+  const others = elements.filter(
+    (e) => e.kind !== "MENTION" && e.kind !== "STICKER",
+  );
   const ids = new Set(people.map((e) => e.accountId));
   if (new Set(others.map((e) => e.kind)).size !== others.length)
     throw invalid("elements", "TOO_MANY");

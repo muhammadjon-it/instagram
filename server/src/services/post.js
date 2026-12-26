@@ -6,6 +6,12 @@ import { afterCursor, toCursor } from "./cursor.js";
 import { notifyCaption } from "./notify.js";
 import { viewablePosts } from "./access.js";
 import { recheckAudio } from "./audioAccess.js";
+import {
+  readFileCover,
+  readMusic,
+  readPeople,
+  readPlace,
+} from "./postDetails.js";
 import { deletePosts } from "./postFiles.js";
 import { withExtra, withExtras } from "./postExtras.js";
 import {
@@ -42,6 +48,7 @@ function readFiles(media) {
       cropX: inRange(file.x, 0, 1, 0.5),
       cropY: inRange(file.y, 0, 1, 0.5),
       cropZoom: inRange(file.zoom, 1, 3, 1),
+      cover: file.cover,
     };
   });
   if (new Set(files.map((file) => file.id)).size !== files.length)
@@ -70,6 +77,7 @@ export async function createPost(db, authorId, input) {
   const chosen = readAspect(input.aspect);
   const caption = readCaption(input.caption);
   const topics = readTopics(input.topics);
+  const place = readPlace(input.place);
   const ids = files.map((file) => file.id);
   return withTransaction(db, async (tx) => {
     // Қулф намегузорад, ки ду пост якбора ҳамон файлро гирад.
@@ -86,10 +94,15 @@ export async function createPost(db, authorId, input) {
       });
     if (media.some((row) => !row.objectKey))
       throw appError(409, "UPLOAD_INCOMPLETE");
+    const people = await readPeople(tx, authorId, input.people, media);
+    const music = await readMusic(tx, authorId, input.audio);
     const { id } = await tx.post.create({
       data: {
         authorId,
         caption,
+        place,
+        ...music,
+        people: { create: people },
         state: "PROCESSING",
         aspect: chosen ?? ownAspect(media[0]),
       },
@@ -97,10 +110,11 @@ export async function createPost(db, authorId, input) {
     await saveTags(tx, id, caption);
     await saveTopics(tx, id, topics);
     // Файлҳо дар ҳамин транзаксия ба навбати коркард мегузаранд.
-    for (const [position, { id: mediaId, ...crop }] of files.entries())
+    for (const [position, { id: mediaId, cover, ...crop }] of files.entries())
       await tx.media.update({
         where: { id: mediaId },
         data: {
+          ...(await readFileCover(tx, authorId, cover, media[position])),
           postId: id,
           position,
           ...crop,

@@ -1,3 +1,10 @@
+import { viewablePosts } from "./access.js";
+import { canViewAccount } from "./access.js";
+import { afterCursor } from "./cursor.js";
+import { toCursor } from "./cursor.js";
+import { withExtras } from "./postExtras.js";
+import { postInclude } from "./publication.js";
+import { toPostDto } from "./publication.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { remixOpen } from "./access.js";
 import { isVisible, visibleAccount } from "./accountState.js";
@@ -56,6 +63,38 @@ async function readAvatar(db, value, accountId) {
   if (media.kind !== "avatar" || media.state !== "PUBLISHED")
     throw invalid("avatarMediaId");
   return value;
+}
+
+// Постҳое, ки дар онҳо ин ҳисоб қайд шудааст ва бинанда онҳоро мебинад (017-AC7).
+const taggedPosts = (accountId, viewerId) => ({
+  AND: [
+    { state: "PUBLISHED", people: { some: { accountId } } },
+    viewablePosts(viewerId),
+  ],
+});
+const TAGGED_PAGE = 24;
+
+export async function taggedContent(db, accountId, viewerId, cursor) {
+  if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
+  const rows = await db.post.findMany({
+    where: {
+      AND: [
+        taggedPosts(accountId, viewerId),
+        afterCursor(cursor, "id", "publishedAt"),
+      ],
+    },
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    take: TAGGED_PAGE + 1,
+    include: postInclude,
+  });
+  const page = rows.slice(0, TAGGED_PAGE);
+  return {
+    posts: await withExtras(db, viewerId, page.map(toPostDto)),
+    nextCursor:
+      rows.length > TAGGED_PAGE
+        ? toCursor(page.at(-1), page.at(-1).id, "publishedAt")
+        : null,
+  };
 }
 
 export function createProfileService(db) {
@@ -126,43 +165,54 @@ export function createProfileService(db) {
       authorId: row.id,
       state: "PUBLISHED",
     };
-    const [rings, note, reposted, posts, followers, following, requests] =
-      await Promise.all([
-        readRings(db, viewerId, [row.id]),
-        readNote(db, row.id, viewerId),
-        canView && hasReposts(db, row.id, viewerId),
-        db.post.count({ where: published }),
-        db.follow.count({
-          where: {
-            followingId: row.id,
-            status: "ACCEPTED",
-            follower: visibleAccount,
-          },
-        }),
-        db.follow.count({
-          where: {
-            followerId: row.id,
-            status: "ACCEPTED",
-            following: visibleAccount,
-          },
-        }),
-        isOwner
-          ? db.follow.count({
-              where: {
-                followingId: row.id,
-                status: "PENDING",
-                follower: visibleAccount,
-              },
-            })
-          : 0,
-      ]);
+    const [
+      tagged,
+      rings,
+      note,
+      reposted,
+      posts,
+      followers,
+      following,
+      requests,
+    ] = await Promise.all([
+      canView &&
+        db.post.count({ where: taggedPosts(row.id, viewerId), take: 1 }),
+      readRings(db, viewerId, [row.id]),
+      readNote(db, row.id, viewerId),
+      canView && hasReposts(db, row.id, viewerId),
+      db.post.count({ where: published }),
+      db.follow.count({
+        where: {
+          followingId: row.id,
+          status: "ACCEPTED",
+          follower: visibleAccount,
+        },
+      }),
+      db.follow.count({
+        where: {
+          followerId: row.id,
+          status: "ACCEPTED",
+          following: visibleAccount,
+        },
+      }),
+      isOwner
+        ? db.follow.count({
+            where: {
+              followingId: row.id,
+              status: "PENDING",
+              follower: visibleAccount,
+            },
+          })
+        : 0,
+    ]);
     return {
       ...profile,
       ring: rings(row.id),
       note,
       // Дар телефон бахши холӣ намебарояд (R-122). Қайди одамон дар пост ҳанӯз дар база нест.
       hasReposts: reposted,
-      hasTagged: false,
+      hasTagged: tagged > 0,
+      verified: Boolean(row.verifiedAt),
       bio: row.profile?.bio ?? null,
       // Дар профили пӯшида танҳо акс, ном, тавсиф ва шумораҳо намоёнанд (R-016).
       links: canView ? (row.profile?.links ?? []) : [],

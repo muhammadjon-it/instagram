@@ -9,6 +9,8 @@ import { closeFriendsRoutes } from "./closeFriends.routes.js";
 import { collectionRoutes } from "./collection.routes.js";
 import { commentRoutes } from "./comment.routes.js";
 import { conversationRoutes } from "./conversation.routes.js";
+import { draftRoutes } from "./draft.routes.js";
+import { placeRoutes } from "./place.routes.js";
 import {
   exploreRoutes,
   favoriteRoutes,
@@ -73,6 +75,8 @@ apiRoutes.use("/hidden-posts", hiddenPostRoutes);
 apiRoutes.use("/notifications", notificationRoutes);
 apiRoutes.use("/notes", noteRoutes);
 apiRoutes.use("/search", searchRoutes);
+apiRoutes.use("/drafts", draftRoutes);
+apiRoutes.use("/places", placeRoutes);
 apiRoutes.use("/media", mediaRoutes);
 apiRoutes.use("/conversations", conversationRoutes);
 apiRoutes.use("/messages", messageRoutes);

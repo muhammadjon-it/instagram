@@ -325,6 +325,9 @@ model Media {
   audio           Audio?
   // Файли Draft: ҳанӯз коркард намешавад
   draftId         String?
+  // Муқоваи интихобшудаи видеои пост: лаҳзаи кадр ё акси худи муаллиф
+  coverAtMs       Int?
+  coverImageId    String?
   draft           Draft?           @relation(fields: [draftId], references: [id], onDelete: SetNull)
 
   @@unique([postId, position])

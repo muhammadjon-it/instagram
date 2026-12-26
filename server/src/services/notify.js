@@ -15,6 +15,7 @@ export const NOTIFICATION_KINDS = [
   "STORY_MENTION",
   "MESSAGE",
   "STORY_REPLY",
+  "POST_TAG",
 ];
 
 const keyOf = ({ commentId, postId, storyId }) =>

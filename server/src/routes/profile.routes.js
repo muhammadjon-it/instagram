@@ -6,6 +6,7 @@ import {
   getProfile,
   getProfileByUsername,
   getProfileContent,
+  getTagged,
   setPin,
   updateProfile,
   updateRestriction,
@@ -21,6 +22,7 @@ profileRoutes.get("/by-username/:username", handle(getProfileByUsername));
 
 profileRoutes.get("/:id", handle(getProfile));
 profileRoutes.patch("/:id", handle(updateProfile));
+profileRoutes.get("/:id/tagged", handle(getTagged));
 profileRoutes.get("/:id/followers", handle(getFollowers));
 profileRoutes.get("/:id/following", handle(getFollowing));
 profileRoutes.patch("/:id/restriction", handle(updateRestriction));

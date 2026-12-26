@@ -7,11 +7,16 @@ async function collect(db, where) {
       id: true,
       edit: { select: { coverMediaId: true } },
       ownAudio: { select: { mediaId: true } },
+      media: { select: { coverImageId: true } },
     },
   });
   const ids = posts.map((post) => post.id);
-  const extra = posts.flatMap(({ edit, ownAudio }) =>
-    [edit?.coverMediaId, ownAudio?.mediaId].filter(Boolean),
+  const extra = posts.flatMap(({ edit, ownAudio, media }) =>
+    [
+      edit?.coverMediaId,
+      ownAudio?.mediaId,
+      ...media.map((file) => file.coverImageId),
+    ].filter(Boolean),
   );
   const files = await db.media.findMany({
     where: { OR: [{ postId: { in: ids } }, { id: { in: extra } }] },

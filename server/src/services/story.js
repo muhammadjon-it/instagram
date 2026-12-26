@@ -1,3 +1,5 @@
+import { audioInclude, toAudio } from "./audioAccess.js";
+import { readMusic } from "./postDetails.js";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { viewablePosts } from "./access.js";
@@ -40,7 +42,12 @@ export const toPerson = (row) => ({
   displayName: row.profile?.displayName ?? null,
   avatarMediaId: row.profile?.avatarMediaId ?? null,
 });
-export const storyInclude = { media: true, author, elements: elementInclude };
+export const storyInclude = {
+  media: true,
+  author,
+  elements: elementInclude,
+  audio: { include: audioInclude },
+};
 const oldestFirst = [{ publishedAt: "asc" }, { id: "asc" }];
 
 // Stories барои як бинанда. Дастрасӣ пеш аз ин санҷида шудааст.
@@ -97,6 +104,9 @@ export async function toStories(db, viewerId, rows) {
           }))(toPostDto(post))
         : null,
       elements: elements.get(row.id),
+      audio: row.audio
+        ? { ...toAudio(row.audio), startMs: row.audioStartMs }
+        : null,
       viewer: { seen: Boolean(view), liked: Boolean(view?.likedAt) },
       ...(isOwn && {
         viewerCount:
@@ -144,7 +154,7 @@ export function createStoryService(db) {
     );
 
   return {
-    async create(authorId, { audience = "ALL", elements, ...source }) {
+    async create(authorId, { audience = "ALL", elements, audio, ...source }) {
       if (!AUDIENCES.includes(audience)) throw invalid("audience");
       return withTransaction(db, async (tx) => {
         const data = await readElements(tx, authorId, elements);
@@ -154,10 +164,12 @@ export function createStoryService(db) {
         )
           throw appError(409, "CLOSE_FRIENDS_EMPTY");
         const from = await readSource(tx, authorId, source);
+        const music = await readMusic(tx, authorId, audio);
         const now = new Date();
         const story = await tx.story.create({
           data: {
             ...from,
+            ...music,
             authorId,
             audience,
             // Барои файли дар коркард 24 соат баъди нашр аз нав ҳисоб мешавад (publication.js).

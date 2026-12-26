@@ -80,13 +80,24 @@ export function createMediaPipeline({
     const data = useCopy ? displayOf(await outputs.commit(output), copy) : {};
     if (!media.post || !isVideo(media)) return { data };
     const file = storage.pathOf(data.displayKey ?? media.objectKey);
-    return { data: { ...data, ...(await makePoster(file, outputs)) } };
+    return {
+      data: { ...data, ...(await makePoster(file, outputs, media)) },
+    };
   }
 
   // Акси пешнамоиши видеои пост: шабака пеш аз кушодан худи видеоро бор намекунад (R-073).
-  async function makePoster(video, outputs) {
+  async function makePoster(video, outputs, media) {
     const poster = await outputs.temp();
-    await renderPoster({ video, output: poster });
+    // Интихоби муаллиф (017-AC1): кадр ё акси худаш. Бе интихоб кадри аввал.
+    const cover = media.coverImageId
+      ? await db.media.findUnique({ where: { id: media.coverImageId } })
+      : null;
+    await renderPoster({
+      video,
+      output: poster,
+      atMs: media.coverAtMs ?? undefined,
+      image: cover?.objectKey ? storage.pathOf(cover.objectKey) : null,
+    });
     return { posterKey: await outputs.commit(poster) };
   }
 
@@ -204,7 +215,7 @@ export function createMediaPipeline({
       const finish = async () =>
         isReel
           ? finishReel(media, outputs, file, (await probeMedia(file))?.hasAudio)
-          : { data: await makePoster(file, outputs) };
+          : { data: await makePoster(file, outputs, media) };
       const made = old
         ? await finish()
         : await (isReel ? makeReel : makeCopy)(media, outputs);
