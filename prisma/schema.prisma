@@ -124,6 +124,12 @@ enum StoryAudience {
   CLOSE_FRIENDS
 }
 
+// FRIENDS: ду нафаре, ки ба ҳамдигар обунаанд
+enum NoteAudience {
+  FRIENDS
+  CLOSE_FRIENDS
+}
+
 enum StoryElementKind {
   POLL
   QUESTION
@@ -224,6 +230,7 @@ model Account {
   favorites          Favorite[]                @relation("favoriteOwner")
   favoriteOf         Favorite[]                @relation("favoriteTarget")
   hiddenWords        HiddenWord[]
+  note               Note?
 
   @@index([state, deleteAt])
 }
@@ -646,6 +653,19 @@ model CloseFriend {
 
   @@id([ownerId, friendId])
   @@index([friendId])
+}
+
+// Як ҳисоб як Note дорад (R-115). Кӣ онро мебинад: services/note.js
+model Note {
+  id        String       @id @default(cuid())
+  accountId String       @unique
+  body      String
+  audience  NoteAudience @default(FRIENDS)
+  createdAt DateTime     @default(now())
+  expiresAt DateTime
+  account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 // coverStoryId холӣ: аввалин Story-и дастрас

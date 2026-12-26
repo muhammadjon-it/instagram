@@ -15,13 +15,20 @@ import { RepostButton } from "./RepostButton";
 import { SaveButton } from "./SaveButton";
 import { ShareDialog } from "./SharePost";
 
+const LIKE = [1, 1.2, 0.95, 1].map((scale) => ({
+  transform: `scale(${scale})`,
+}));
+
 // onComments: шарҳҳо дар худи саҳифа ҳастанд, пас равзана лозим нест.
+// beside: шумораҳо дар паҳлӯи иконкаҳо (лента), вагарна дар зери онҳо (равзанаи пост).
 export function PostActions({
   post,
   onComments,
+  beside = false,
 }: {
   post: Post;
   onComments?: () => void;
+  beside?: boolean;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -36,33 +43,63 @@ export function PostActions({
   const likes =
     likeCount !== null &&
     t.profile.likes(likeCount, formatCount(likeCount, locale));
+  const allComments = t.interactions.allComments(
+    formatCount(commentCount ?? 0, locale),
+  );
   return (
-    <div className="px-4 text-sm md:px-1">
-      <div className="-mx-2.5 flex items-center pt-1">
+    <div className={cn("text-sm", beside ? "px-1 pt-1" : "px-4 md:px-1")}>
+      <div
+        className={cn(
+          "flex items-center",
+          beside
+            ? "[&_button[data-action]]:size-10 [&_button[data-action]]:hover:bg-transparent [&_button[data-action]]:hover:opacity-50"
+            : "-mx-2.5 pt-1",
+        )}
+      >
         <Button
           variant="ghost"
           size="icon"
           aria-label={t.interactions.like}
           aria-pressed={liked}
-          onClick={like}
+          data-action
+          onClick={({ currentTarget }) => {
+            like();
+            if (
+              !liked &&
+              !matchMedia("(prefers-reduced-motion: reduce)").matches
+            )
+              currentTarget.querySelector("svg")?.animate(LIKE, 450);
+          }}
         >
           <Heart
             aria-hidden="true"
             className={cn("size-6", liked && "fill-badge text-badge")}
           />
         </Button>
+        {beside && likes && Boolean(likeCount) && (
+          <Count label={likes} onClick={() => setDialog("likers")}>
+            {formatCount(likeCount!, locale)}
+          </Count>
+        )}
         <Button
           variant="ghost"
           size="icon"
+          data-action
           aria-label={t.interactions.comments}
           onClick={openComments}
         >
           <MessageCircle aria-hidden="true" className="size-6 -scale-x-100" />
         </Button>
+        {beside && Boolean(commentCount) && (
+          <Count label={allComments} onClick={openComments}>
+            {formatCount(commentCount!, locale)}
+          </Count>
+        )}
         {post.canRepost && <RepostButton post={post} />}
         <Button
           variant="ghost"
           size="icon"
+          data-action
           aria-label={t.posts.share}
           onClick={() => setDialog("share")}
         >
@@ -81,7 +118,8 @@ export function PostActions({
         )}
         <SaveButton post={post} />
       </div>
-      {likes &&
+      {!beside &&
+        likes &&
         (likeCount ? (
           <button
             type="button"
@@ -93,18 +131,39 @@ export function PostActions({
         ) : (
           <p className="py-1 font-semibold">{likes}</p>
         ))}
-      {!onComments && Boolean(commentCount) && (
+      {!beside && !onComments && Boolean(commentCount) && (
         <button
           type="button"
           className="block py-1 text-muted"
           onClick={openComments}
         >
-          {t.interactions.allComments(formatCount(commentCount!, locale))}
+          {allComments}
         </button>
       )}
       {dialog === "share" && <ShareDialog post={post} onClose={close} />}
       {dialog === "likers" && <LikersDialog postId={post.id} onClose={close} />}
       {dialog === "comments" && <CommentsDialog post={post} onClose={close} />}
     </div>
+  );
+}
+
+function Count({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className="-ml-0.5 min-h-6 pr-[7px] font-semibold"
+      onClick={onClick}
+    >
+      {children}
+    </button>
   );
 }

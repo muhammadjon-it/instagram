@@ -238,6 +238,8 @@ for (const width of [360, 1440])
   test(`[004-AC33] Create, feed and post fit ${width} px in three languages`, async ({
     page,
   }, info) => {
+    // Се забон ва ду ҳисоб: дар компютери серкор 20 сония намерасад.
+    test.setTimeout(60_000);
     const me = await open(page, "narrow");
     const reader = await addAccount("reader");
     await addFollow(reader, me);

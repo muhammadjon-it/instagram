@@ -6,6 +6,8 @@ const visibleNav = (page) =>
 const panel = (page) => page.getByRole("dialog", { name: "Notifications" });
 const open = async (page, width, path = "/") => {
   await page.setViewportSize({ width, height: 900 });
+  // Дар давра саҳифаи пешина кушода аст: дархостҳояш ба вуруди нав халал мерасонанд.
+  await page.goto("about:blank");
   await signIn(page, "madina");
   await page.goto(path);
   await expect(visibleNav(page)).toBeVisible();
@@ -187,7 +189,9 @@ test("[002-AC23] [002-AC34] Create shows four choices, the unfinished one leads 
       await expect(page.getByRole("menuitem")).toHaveCount(4);
       await page.getByRole("menuitem", { name: kind, exact: true }).click();
       await expect(page).toHaveURL(`/create/${kind.toLowerCase()}`);
-      await expect(page.getByText("Not ready yet")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Not ready yet" }),
+      ).toBeVisible();
       await page.getByRole("link", { name: "Back" }).click();
       await expect(page).toHaveURL("/");
     }
@@ -199,7 +203,9 @@ test("[002-AC34] unfinished sections say so and lead back", async ({
 }) => {
   await open(page, 1300);
   await page.goto("/create/live");
-  await expect(page.getByText("Not ready yet")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Not ready yet" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL("/");
 });

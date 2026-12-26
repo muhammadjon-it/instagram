@@ -54,6 +54,7 @@ async function readData(db, accountId) {
     reels,
     likes,
     messages,
+    note,
   ] = await Promise.all([
     db.favorite.findMany(listed),
     db.suggestionBlock.findMany(listed),
@@ -123,6 +124,10 @@ async function readData(db, accountId) {
       where: { senderId: accountId, unsentAt: null },
       include: { media: files },
       ...order,
+    }),
+    db.note.findUnique({
+      where: { accountId },
+      select: { body: true, audience: true, createdAt: true },
     }),
   ]);
   const person = (key) => (row) => ({
@@ -199,6 +204,7 @@ async function readData(db, accountId) {
       hiddenWords: hiddenWords.map(({ word }) => word),
       resetAt: account.tasteSince,
     },
+    note,
     storyAnswers: storyAnswers.map(({ element, ...row }) => ({
       ...element,
       ...row,

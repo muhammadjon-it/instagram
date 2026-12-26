@@ -24,9 +24,10 @@ import { PostMenu } from "./PostMenu";
 import { PostNote, useTasteNote } from "./PostNote";
 import { RowsSkeleton } from "./RowsSkeleton";
 
-// Баландии файл: то 852px, вале паҳнояш бо панел ва ду тирча дар экран меғунҷад.
-const SIZE =
-  "min(852px, 100dvh - 48px, (100vw - var(--panel) - 160px) / var(--aspect))";
+// Равзана бо панел ва ду тирча дар экран меғунҷад. Барои панел ҳадди ками баландӣ 480px аст:
+// акси паҳн онро пур мекунад ва канорҳояш бурида мешаванд, рах намемонад (мисли Instagram).
+const ROOM = "(100vw - var(--panel) - 160px)";
+const HEIGHT = `max(min(852px, 100dvh - 48px, ${ROOM} / var(--aspect)), min(480px, 100dvh - 48px))`;
 
 // Пост болои шабака. ids: тартиби шабака барои тирчаҳои пеш ва пас.
 export function PostDialog({
@@ -142,7 +143,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
       {formatAgo(date, locale, undefined, timeZone)}
     </time>
   );
-  const media = <Carousel post={post} />;
+  const media = <Carousel post={post} fill />;
   if (note.covers)
     return (
       <div className="flex min-h-60 w-[min(480px,calc(100vw-160px))] flex-col justify-center">
@@ -152,22 +153,16 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
     );
   return (
     <div
-      className="flex h-[max(var(--size),min(480px,100dvh-48px))]"
-      style={{ "--aspect": aspect, "--size": SIZE } as CSSProperties}
+      className="flex h-(--height)"
+      style={{ "--aspect": aspect, "--height": HEIGHT } as CSSProperties}
     >
       <DialogTitle className="sr-only">{t.posts.by(username)}</DialogTitle>
       <div
         // Нуқтаҳо болои акс меистанд, то дар зери он ҷойи холӣ намонад.
-        className={`flex items-center [&_[data-dots]]:absolute [&_[data-dots]]:inset-x-0 [&_[data-dots]]:bottom-3 ${hasVideo ? "bg-black [&_[data-dots]]:hidden" : "bg-surface"}`}
-        style={{ width: "calc(var(--size) * var(--aspect))" }}
+        className={`[&_[data-dots]]:absolute [&_[data-dots]]:inset-x-0 [&_[data-dots]]:bottom-3 ${hasVideo ? "bg-black [&_[data-dots]]:hidden" : "bg-surface"}`}
+        style={{ width: `min(var(--height) * var(--aspect), ${ROOM})` }}
       >
-        <div className="w-full">
-          {published ? (
-            <DoubleTapLike post={post}>{media}</DoubleTapLike>
-          ) : (
-            media
-          )}
-        </div>
+        {published ? <DoubleTapLike post={post}>{media}</DoubleTapLike> : media}
       </div>
       <div ref={panel} className="flex w-(--panel) min-w-0 shrink-0 flex-col">
         <div className="flex h-15 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4">

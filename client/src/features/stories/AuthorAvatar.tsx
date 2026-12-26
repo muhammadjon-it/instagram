@@ -24,7 +24,7 @@ export function AuthorAvatar({ author }: { author: Post["author"] }) {
     <button
       type="button"
       aria-label={label(username, ring)}
-      className="-m-1 flex rounded-full p-1"
+      className="-m-1 flex items-center self-center rounded-full p-1"
       onClick={() => openViewer({ kind: "account", id })}
     >
       <RingAvatar

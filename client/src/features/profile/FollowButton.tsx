@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useMe } from "@/features/auth/session";
@@ -36,7 +37,7 @@ export function FollowButton({ person }: { person: Person }) {
   );
 }
 
-// Дар сари пости тавсияшуда (012-AC7). Барои обунаи пешина нест, баъди пахш ҳолати навро нишон медиҳад.
+// Матни «Follow» дар сари пости тавсияшуда (012-AC7), мисли Instagram. Барои обунаи пешина нест, баъди пахш ҳолати навро нишон медиҳад.
 export function HeaderFollow({ post }: { post: Post }) {
   const t = useT();
   const me = useMe();
@@ -45,10 +46,13 @@ export function HeaderFollow({ post }: { post: Post }) {
   const [offered] = useState(status !== "ACCEPTED");
   if (!offered || post.authorId === me.id) return null;
   return (
-    <Button
-      variant="ghost"
-      className={`px-2 ${status ? "text-muted" : "text-link"}`}
-      pending={follow.isPending}
+    <button
+      type="button"
+      className={cn(
+        "-my-2 min-h-8 shrink-0 text-sm font-semibold hover:opacity-60 disabled:opacity-60",
+        status ? "text-muted" : "text-link",
+      )}
+      disabled={follow.isPending}
       onClick={() => follow.mutate({ id: post.authorId, follow: !status })}
     >
       {status === "ACCEPTED"
@@ -56,7 +60,7 @@ export function HeaderFollow({ post }: { post: Post }) {
         : status
           ? t.profile.requested
           : t.profile.follow}
-    </Button>
+    </button>
   );
 }
 

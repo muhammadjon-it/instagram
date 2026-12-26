@@ -56,6 +56,7 @@ export function createAccountRemoval({
         where: { OR: [{ ownerId: id }, { targetId: id }] },
       });
       await tx.hiddenWord.deleteMany({ where: { ownerId: id } });
+      await tx.note.deleteMany({ where: { accountId } });
       await tx.like.deleteMany({ where: { accountId } });
       await tx.media.deleteMany({
         where: { id: { in: media.map((m) => m.id) } },
@@ -127,7 +128,9 @@ export function createAccountRemoval({
 
   async function sweep() {
     await removeFiles(await removeLostRemixes(db, now()));
-    await db.authTicket.deleteMany({ where: { expiresAt: { lte: now() } } });
+    const expired = { where: { expiresAt: { lte: now() } } };
+    await db.authTicket.deleteMany(expired);
+    await db.note.deleteMany(expired);
     const rows = await db.account.findMany({
       where: { state: "DELETING", deleteAt: { lte: now() } },
       select: { id: true },

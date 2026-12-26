@@ -11,6 +11,23 @@ import { notBlocked } from "./relations.js";
 const PAGE = 24;
 const MAX_NOTE = 60;
 
+// Агар пост бойгонӣ ё муаллиф Private шавад, бознашр барои ҳама, ҳатто барои худи корбар, пинҳон мешавад.
+const shown = (accountId, viewerId) => ({
+  accountId,
+  post: {
+    ...remixOpen(viewerId),
+    state: "PUBLISHED",
+    author: { visibility: "PUBLIC", ...notBlocked(viewerId) },
+  },
+});
+export const hasReposts = async (db, accountId, viewerId) =>
+  Boolean(
+    await db.repost.findFirst({
+      where: shown(accountId, viewerId),
+      select: { postId: true },
+    }),
+  );
+
 // Бознашр танҳо ба пости аслӣ ишора мекунад, файлҳоро нусха намекунад (R-042).
 export function createRepostService(db) {
   return {
@@ -44,17 +61,11 @@ export function createRepostService(db) {
       });
       return { postId, reposted: false };
     },
-    // Агар пост бойгонӣ ё муаллиф Private шавад, бознашр барои ҳама, ҳатто барои худи корбар, пинҳон мешавад.
     async list(accountId, viewerId, cursor) {
       if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
       const rows = await db.repost.findMany({
         where: {
-          accountId,
-          post: {
-            ...remixOpen(viewerId),
-            state: "PUBLISHED",
-            author: { visibility: "PUBLIC", ...notBlocked(viewerId) },
-          },
+          ...shown(accountId, viewerId),
           ...afterCursor(cursor, "postId"),
         },
         orderBy: [{ createdAt: "desc" }, { postId: "desc" }],

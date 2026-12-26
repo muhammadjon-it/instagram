@@ -39,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isWide =
     "username" in params ||
     /^\/(settings|accounts|archive\/stories|explore)(\/|$)/.test(pathname);
+  const isHome = pathname === "/";
   // Direct тамоми экранро мегирад: рӯйхат ва чат. Дар телефон чати кушода меню надорад.
   const isDirect = /^\/direct(\/|$)/.test(pathname);
   const isChat = pathname.startsWith("/direct/t/");
@@ -52,10 +53,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <SideMenu />
       {!isDirect && !isReels && <TopBar />}
+      {/* Home: лента ва панел дар миёнаи тамоми равзана, мисли Instagram (design/instagram-spec.md). */}
       <div
         className={cn(
-          "mx-auto flex justify-center gap-16 md:pl-18",
+          "mx-auto flex justify-center gap-20 md:pl-18",
           !isDirect && !isReels && "max-md:pt-13 max-md:pb-12.5",
+          isHome && "desktop:pl-0",
         )}
       >
         <main
@@ -68,11 +71,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 : isWide
                   ? "max-w-[1064px]"
                   : "max-w-[680px]",
+            isHome && "desktop:max-w-[630px]",
           )}
         >
           {children}
         </main>
-        {pathname === "/" && <RightPanel />}
+        {isHome && <RightPanel />}
       </div>
       {!isChat && <BottomMenu />}
       <NotificationsPanel />

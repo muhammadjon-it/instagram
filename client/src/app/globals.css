@@ -13,7 +13,7 @@
   /* Матни хато аз тугмаи сурх торик аст, то ба осонӣ хонда шавад (WCAG AA). */
   --danger-ink: #c7253a;
   /* Пайванди кабуд: дар намуди торик равшантар, то хонда шавад. */
-  --link: #4a5df9;
+  --link: #4150f7;
   --scroll: rgb(0 0 0 / 0.25);
   --scroll-hover: rgb(0 0 0 / 0.4);
 }
@@ -29,7 +29,7 @@
     --ink: #f8f9f9;
     --muted: #a2aab4;
     --danger-ink: #ff8a96;
-    --link: #93a0ff;
+    --link: #708dff;
     --scroll: rgb(255 255 255 / 0.25);
     --scroll-hover: rgb(255 255 255 / 0.4);
   }
@@ -44,7 +44,7 @@
   --ink: #f8f9f9;
   --muted: #a2aab4;
   --danger-ink: #ff8a96;
-  --link: #93a0ff;
+  --link: #708dff;
   --scroll: rgb(255 255 255 / 0.25);
   --scroll-hover: rgb(255 255 255 / 0.4);
 }

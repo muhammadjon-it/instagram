@@ -2,6 +2,8 @@ export default {
   tg: {
     yours: "Story-и шумо",
     bar: "Stories",
+    back: "Stories: ба қафо",
+    forward: "Stories: ба пеш",
     add: "Story-и нав",
     open: (name: string) => `Story-и ${name}`,
     ring: {
@@ -153,6 +155,8 @@ export default {
   ru: {
     yours: "Ваша история",
     bar: "Истории",
+    back: "Истории: назад",
+    forward: "Истории: вперёд",
     add: "Новая история",
     open: (name: string) => `История ${name}`,
     ring: {
@@ -303,6 +307,8 @@ export default {
   en: {
     yours: "Your story",
     bar: "Stories",
+    back: "Stories: back",
+    forward: "Stories: forward",
     add: "New story",
     open: (name: string) => `Story by ${name}`,
     ring: {

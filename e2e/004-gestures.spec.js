@@ -113,7 +113,7 @@ test("[004-AC23] [004-AC25] swipe changes the slide, the language changes the ti
   await expect(card.locator("time")).toHaveText("5m");
   await button(page, "More").click();
   await page.getByRole("menuitemradio", { name: "Русский" }).click();
-  await expect(card.locator("time")).toHaveText("5 мин");
+  await expect(card.locator("time")).toHaveText("5 мин.");
   await page.getByRole("menuitemradio", { name: "Тоҷикӣ" }).click();
   await expect(card.locator("time")).toHaveText("5 дақиқа");
 });

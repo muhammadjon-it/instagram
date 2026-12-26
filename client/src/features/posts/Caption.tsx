@@ -30,7 +30,7 @@ export function Caption({
     return () => observer.disconnect();
   }, [open, text]);
   return (
-    <div className="px-4 pt-3 text-sm md:px-1">
+    <div className="relative px-3 pt-[3px] text-sm/[18px]">
       <p
         ref={ref}
         className={cn(
@@ -52,13 +52,17 @@ export function Caption({
         )}
       </p>
       {short && (long || open) && (
+        // Пӯшида: дар охири сатри дуюм, болои «…»-и худи браузер. Як тугма барои ҳарду ҳолат, то фокус гум нашавад.
         <button
           type="button"
           aria-expanded={open}
-          className="py-1 text-muted"
+          className={cn(
+            "text-muted",
+            open ? "block" : "absolute right-3 bottom-0 bg-bg pl-1",
+          )}
           onClick={() => setOpen(!open)}
         >
-          {open ? t.posts.less : t.posts.more}
+          {open ? t.posts.less : `… ${t.posts.more}`}
         </button>
       )}
     </div>

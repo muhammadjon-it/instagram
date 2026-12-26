@@ -31,6 +31,8 @@ const open = async (page, path = "/?variant=following") => {
   return { card: cards(page).first(), reader };
 };
 const heart = (card) => button(card, "Like");
+// Бе лайк дар паҳлӯи дил рақам нест.
+const count = (card) => card.getByRole("button", { name: /^\d+ likes?$/ });
 const state = (card) => heart(card).getAttribute("aria-pressed");
 const likes = () => db.like.count({ where: { postId } });
 
@@ -38,7 +40,7 @@ test("[006-AC1] like and unlike stay after reload, in the feed and on the post p
   page,
 }) => {
   const { card } = await open(page);
-  await expect(card.getByText("0 likes")).toBeVisible();
+  await expect(count(card)).toHaveCount(0);
   await heart(card).click();
   await expect(button(card, "1 like")).toBeVisible();
   expect(await state(card)).toBe("true");
@@ -48,7 +50,7 @@ test("[006-AC1] like and unlike stay after reload, in the feed and on the post p
   await page.goto(`/p/${postId}`);
   expect(await state(card)).toBe("true");
   await heart(card).click();
-  await expect(card.getByText("0 likes")).toBeVisible();
+  await expect(count(card)).toHaveCount(0);
   await expect.poll(likes).toBe(0);
 });
 
@@ -102,7 +104,8 @@ test("[006-AC4] a failed like returns the old state and explains why", async ({
     }),
   );
   await heart(card).click();
-  await expect(card.getByText("0 likes")).toBeVisible();
+  await expect(count(card)).toHaveCount(0);
+  await expect(heart(card)).toHaveAttribute("aria-pressed", "false");
   // Ҳар хато паёми худро дорад.
   const toasts = page.locator("[role=status] > p", { hasText: "Couldn't" });
   await expect(toasts).toHaveCount(1);
@@ -153,7 +156,7 @@ test("[006-AC39] the author sees a hidden count, others only like", async ({
   const { card } = await open(page, `/p/${postId}`);
   await heart(card).click();
   await expect.poll(likes).toBe(1);
-  await expect(card.getByText(/\d likes?/)).toHaveCount(0);
+  await expect(count(card)).toHaveCount(0);
   await signIn(page, author.username);
   await page.goto(`/p/${postId}`);
   await button(card, "1 like").click();

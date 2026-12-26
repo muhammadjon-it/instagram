@@ -45,7 +45,7 @@ export function Feed() {
   const param = useSearchParams().get("variant");
   const variant = VARIANTS.find((name) => name === param) ?? "for-you";
   return (
-    <div className="mx-auto w-full max-w-[470px] md:pt-3">
+    <div className="md:pt-3">
       <h1 className="sr-only">{t.shell.home}</h1>
       <nav
         aria-label={t.explore.feeds}
@@ -69,9 +69,11 @@ export function Feed() {
         ))}
       </nav>
       <StoryBar />
-      <PendingStories />
-      <PendingPosts />
-      <Posts key={variant} variant={variant} />
+      <div className="mx-auto w-full max-w-[470px]">
+        <PendingStories />
+        <PendingPosts />
+        <Posts key={variant} variant={variant} />
+      </div>
     </div>
   );
 }
@@ -140,7 +142,7 @@ function Posts({ variant }: { variant: Variant }) {
           <>
             {posts.map((post, index) => (
               <Fragment key={post.id}>
-                <FeedPost post={post} />
+                <FeedPost post={post} forYou={variant === "for-you"} />
                 {variant === "for-you" &&
                   index === BEFORE_PEOPLE - 1 &&
                   posts.length > BEFORE_PEOPLE && <SuggestionCards />}
@@ -173,9 +175,12 @@ function Posts({ variant }: { variant: Variant }) {
   );
 }
 
-function FeedPost({ post }: { post: Post }) {
+// forYou: пости бегона дар For You тавсия аст ва инро зери ном мегӯяд. Дар ҷояш мемонад, ҳатто баъди обуна.
+function FeedPost({ post, forYou }: { post: Post; forYou: boolean }) {
   const me = useMe();
   const { covers } = useTasteNote(post);
+  const own = post.authorId === me.id;
+  const [stranger] = useState(!own && post.author.followStatus !== "ACCEPTED");
   return (
     <>
       <PostNote post={post} />
@@ -183,15 +188,10 @@ function FeedPost({ post }: { post: Post }) {
         <PostCard
           post={post}
           short
+          suggested={forYou && stranger && !post.repostedBy}
+          follow={stranger && <HeaderFollow post={post} />}
           header={
-            post.authorId === me.id ? (
-              <OwnPostMenu post={post} />
-            ) : (
-              <>
-                <HeaderFollow post={post} />
-                <PostMenu post={post} inFeed />
-              </>
-            )
+            own ? <OwnPostMenu post={post} /> : <PostMenu post={post} inFeed />
           }
         />
       )}

@@ -18,7 +18,12 @@ const order = [{ createdAt: "desc" }, { id: "desc" }];
 
 const include = (viewerId) => ({
   media: { orderBy: { position: "asc" } },
-  _count: { select: { likes: { where: { account: notBlocked(viewerId) } } } },
+  _count: {
+    select: {
+      likes: { where: { account: notBlocked(viewerId) } },
+      views: true,
+    },
+  },
   likes: { where: { accountId: viewerId }, select: { id: true } },
 });
 // likeCount null: муаллиф шумораро пинҳон кардааст (006-AC39).
@@ -29,6 +34,8 @@ const toItem = (kind, row, viewerId) => ({
   createdAt: row.createdAt,
   pinned: Boolean(row.pinnedAt),
   media: row.media.map(toMedia),
+  // Шумораи тамошоро танҳо соҳиб мегирад.
+  ...(row.authorId === viewerId && { viewCount: row._count.views }),
   caption: row.caption,
   likeCount:
     row.likesHidden && row.authorId !== viewerId ? null : row._count.likes,
