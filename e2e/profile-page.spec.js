@@ -46,7 +46,8 @@ test("[003-AC1] the settings menu: size, Esc, a click outside, only working rows
 }) => {
   const me = await addAccount("gear");
   await signIn(page, me.username);
-  for (const width of [1440, 390]) {
+  // Дар телефон ба ҷойи он «≡»-и сари саҳифа аст (002-shell).
+  for (const width of [1440, 768]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/${me.username}`);
     const menu = page.getByRole("menu");

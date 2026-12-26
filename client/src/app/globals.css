@@ -13,7 +13,7 @@
   /* Матни хато аз тугмаи сурх торик аст, то ба осонӣ хонда шавад (WCAG AA). */
   --danger-ink: #c7253a;
   /* Пайванди кабуд: дар намуди торик равшантар, то хонда шавад. */
-  --link: #4a5df9;
+  --link: #4150f7;
   --scroll: rgb(0 0 0 / 0.25);
   --scroll-hover: rgb(0 0 0 / 0.4);
 }
@@ -29,10 +29,25 @@
     --ink: #f8f9f9;
     --muted: #a2aab4;
     --danger-ink: #ff8a96;
-    --link: #93a0ff;
+    --link: #708dff;
     --scroll: rgb(255 255 255 / 0.25);
     --scroll-hover: rgb(255 255 255 / 0.4);
   }
+}
+/* Чате, ки корбар равшан кардааст, дар дохили намуди торик (R-116). */
+[data-theme] [data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f3f5f7;
+  --secondary: #f0f2f5;
+  --popover: #ffffff;
+  --line: #dbdfe4;
+  --ink: #0c1014;
+  --muted: #6a717a;
+  --danger-ink: #c7253a;
+  --link: #4150f7;
+  --scroll: rgb(0 0 0 / 0.25);
+  --scroll-hover: rgb(0 0 0 / 0.4);
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -44,10 +59,13 @@
   --ink: #f8f9f9;
   --muted: #a2aab4;
   --danger-ink: #ff8a96;
-  --link: #93a0ff;
+  --link: #708dff;
   --scroll: rgb(255 255 255 / 0.25);
   --scroll-hover: rgb(255 255 255 / 0.4);
 }
+
+/* Reels дар компютер: дар чапи видео барои номи муаллиф ҷой ҳаст (ReelsPlayer.tsx). */
+@custom-variant beside (@container reels (min-width: 47rem) and (min-aspect-ratio: 1/1));
 
 @theme inline {
   --color-bg: var(--bg);
@@ -71,6 +89,11 @@
   --radius-field: 16px;
   --breakpoint-desktop: 75rem;
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Ҷойи менюи поёни телефон: 56px ва 16px аз ҳар тараф. */
+:root {
+  --nav: 5.5rem;
 }
 
 body {
@@ -155,5 +178,12 @@ select {
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Сутунчаҳои мусиқӣ дар Note */
+@keyframes note-bar {
+  from {
+    transform: scaleY(0.25);
   }
 }

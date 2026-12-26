@@ -1,12 +1,20 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useMe } from "@/features/auth/session";
 import { usePost, type Post } from "@/features/posts/api";
 import { Caption } from "@/features/posts/Caption";
 import { Carousel } from "@/features/posts/Carousel";
+import { PostMeta } from "@/features/posts/PostMeta";
+import {
+  AiLabel,
+  CoAuthors,
+  CollabInvite,
+} from "@/features/posts/options/Collab";
+import { Verified } from "@/shared/ui/Verified";
 import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
+import { HeaderFollow } from "@/features/profile/FollowButton";
 import { LoadError } from "@/features/profile/LoadError";
 import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
@@ -20,11 +28,13 @@ import { Comments } from "./Comments";
 import { DoubleTapLike } from "./DoubleTapLike";
 import { PostActions } from "./PostActions";
 import { PostMenu } from "./PostMenu";
+import { PostNote, useTasteNote } from "./PostNote";
 import { RowsSkeleton } from "./RowsSkeleton";
 
-// Баландии файл: то 852px, вале паҳнояш бо панел ва ду тирча дар экран меғунҷад.
-const SIZE =
-  "min(852px, 100dvh - 48px, (100vw - var(--panel) - 160px) / var(--aspect))";
+// Равзана бо панел ва ду тирча дар экран меғунҷад. Барои панел ҳадди ками баландӣ 480px аст:
+// акси паҳн онро пур мекунад ва канорҳояш бурида мешаванд, рах намемонад (мисли Instagram).
+const ROOM = "(100vw - var(--panel) - 160px)";
+const HEIGHT = `max(min(852px, 100dvh - 48px, ${ROOM} / var(--aspect)), min(480px, 100dvh - 48px))`;
 
 // Пост болои шабака. ids: тартиби шабака барои тирчаҳои пеш ва пас.
 export function PostDialog({
@@ -126,9 +136,12 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
   const { locale } = useLocale();
   const panel = useRef<HTMLDivElement>(null);
   const { username, avatarMediaId } = post.author;
+  const [slide, setSlide] = useState(0);
+  const slideText = post.media[slide]?.text;
   const date = new Date(post.publishedAt ?? post.createdAt);
   const aspect = post.aspect ?? 1;
   const published = post.state === "PUBLISHED";
+  const note = useTasteNote(post);
   const hasVideo = post.media.some((m) => m.mimeType.startsWith("video/"));
   const time = (
     <time
@@ -139,48 +152,62 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
       {formatAgo(date, locale, undefined, timeZone)}
     </time>
   );
-  const media = <Carousel post={post} />;
+  const media = <Carousel post={post} fill onSlide={setSlide} />;
+  if (note.covers)
+    return (
+      <div className="flex min-h-60 w-[min(480px,calc(100vw-160px))] flex-col justify-center">
+        <DialogTitle className="sr-only">{t.posts.by(username)}</DialogTitle>
+        <PostMeta post={post} />
+        <PostNote post={post} />
+      </div>
+    );
   return (
     <div
-      className="flex h-[max(var(--size),min(480px,100dvh-48px))]"
-      style={{ "--aspect": aspect, "--size": SIZE } as CSSProperties}
+      className="flex h-(--height)"
+      style={{ "--aspect": aspect, "--height": HEIGHT } as CSSProperties}
     >
       <DialogTitle className="sr-only">{t.posts.by(username)}</DialogTitle>
       <div
         // Нуқтаҳо болои акс меистанд, то дар зери он ҷойи холӣ намонад.
-        className={`flex items-center [&_[data-dots]]:absolute [&_[data-dots]]:inset-x-0 [&_[data-dots]]:bottom-3 ${hasVideo ? "bg-black [&_[data-dots]]:hidden" : "bg-surface"}`}
-        style={{ width: "calc(var(--size) * var(--aspect))" }}
+        className={`[&_[data-dots]]:absolute [&_[data-dots]]:inset-x-0 [&_[data-dots]]:bottom-3 ${hasVideo ? "bg-black [&_[data-dots]]:hidden" : "bg-surface"}`}
+        style={{ width: `min(var(--height) * var(--aspect), ${ROOM})` }}
       >
-        <div className="w-full">
-          {published ? (
-            <DoubleTapLike post={post}>{media}</DoubleTapLike>
-          ) : (
-            media
-          )}
-        </div>
+        {published ? <DoubleTapLike post={post}>{media}</DoubleTapLike> : media}
       </div>
       <div ref={panel} className="flex w-(--panel) min-w-0 shrink-0 flex-col">
         <div className="flex h-15 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4">
           <AuthorAvatar author={post.author} />
-          <SafeLink
-            href={`/${username}`}
-            onNavigate={onClose}
-            className="min-w-0 flex-1 truncate text-sm font-semibold"
-          >
-            {username}
-          </SafeLink>
+          <span className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+            <SafeLink
+              href={`/${username}`}
+              onNavigate={onClose}
+              className="truncate text-sm font-semibold"
+            >
+              {username}
+            </SafeLink>
+            <Verified on={post.author.verified} />
+            <CoAuthors post={post} />
+          </span>
           {post.authorId === me.id ? (
             <OwnPostMenu post={post} onDeleted={onClose} />
           ) : (
-            <PostMenu post={post} />
+            <>
+              <HeaderFollow post={post} />
+              <PostMenu post={post} />
+            </>
           )}
+        </div>
+        <PostNote post={post} />
+        {post.aiLabel && <AiLabel className="px-4 pt-2 text-xs text-muted" />}
+        <div className="pt-2 empty:hidden">
+          <CollabInvite post={post} />
         </div>
         <Comments
           post={post}
           onNavigate={onClose}
           className="min-h-0 flex-1"
           intro={
-            post.caption && (
+            (slideText || post.caption) && (
               <div className="flex gap-3 px-4 py-2">
                 <Avatar
                   name={username}
@@ -190,8 +217,11 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
                 <div className="min-w-0 flex-1 [&>div]:px-0 [&>div]:pt-0">
                   <Caption
                     username={username}
-                    text={post.caption}
+                    text={slideText || post.caption!}
                     short={false}
+                    translate={
+                      post.translatable && !slideText ? post.id : undefined
+                    }
                   />
                   {time}
                 </div>

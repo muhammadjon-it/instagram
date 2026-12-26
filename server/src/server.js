@@ -4,15 +4,22 @@ import { createApp } from "./app.js";
 import { authenticate as sessionAuthenticate } from "./middleware/auth.js";
 import { loadConfig } from "./config.js";
 import { createLive } from "./live.js";
+import { createLiveRooms } from "./liveRoom/rooms.js";
 import { getDb } from "./db/client.js";
 import { createMailer } from "./mail/mailer.js";
+import { createSms } from "./sms/sms.js";
 import { createSafeLogger } from "./utils/logger.js";
 import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
 import { createUploadService } from "./media/uploads.js";
 import { createAccountRemoval } from "./services/accountRemoval.js";
+import { createCalls } from "./services/call.js";
+import { createChatEvents } from "./services/chatEvents.js";
 import { createConversationService } from "./services/conversation.js";
+import { createLiveRecordings } from "./services/liveRecording.js";
 import { createMessageService } from "./services/message.js";
+import { createRankedLists } from "./services/rankedLists.js";
+import { createScheduler } from "./services/scheduled.js";
 
 // Файли 500 МБ бо интернети суст аз 5 дақиқаи пешфарзи Node зиёдтар меравад.
 const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
@@ -23,12 +30,17 @@ export function createStack({
   config = loadConfig(),
   authenticate = sessionAuthenticate,
   optimize,
+  render,
   retryMs,
   sweepMs,
   write,
   now = () => new Date(),
   liveCheckMs,
+  liveGraceMs,
+  callRingMs,
+  callGraceMs,
   mailer = createMailer(config),
+  sms = createSms(config),
 } = {}) {
   const logger = createSafeLogger(write);
   const storage = createPrivateStorage({ root: config.mediaRoot });
@@ -37,12 +49,12 @@ export function createStack({
     storage,
     logger,
     ...(optimize ? { optimize } : {}),
+    ...(render ? { render } : {}),
     ...(retryMs ? { retryMs } : {}),
     ...(sweepMs ? { sweepMs } : {}),
   });
   const uploads = createUploadService({ db, storage });
   const removal = createAccountRemoval({ db, storage, now, logger });
-  const messages = createMessageService(db);
   const live = createLive({
     db,
     authenticate,
@@ -50,6 +62,39 @@ export function createStack({
     now,
     logger,
     checkMs: liveCheckMs,
+    graceMs: liveGraceMs,
+  });
+  const chatEvents = createChatEvents({ db, live, logger });
+  live.useEvents(chatEvents);
+  const calls = createCalls({
+    db,
+    live,
+    chatEvents,
+    now,
+    logger,
+    iceServers: config.iceServers,
+    channelMinFollowers: config.channelMinFollowers,
+    ringMs: callRingMs,
+    graceMs: callGraceMs,
+  });
+  live.useCalls(calls);
+  const liveRecordings = createLiveRecordings({ db, storage, now, logger });
+  const liveRooms = createLiveRooms({
+    db,
+    live,
+    config: config.broadcast,
+    recordings: liveRecordings,
+    now,
+    logger,
+  });
+  live.useRooms(liveRooms);
+  const scheduler = createScheduler({
+    db,
+    live,
+    storage,
+    chatEvents,
+    now,
+    logger,
   });
   const app = createApp({
     db,
@@ -60,7 +105,13 @@ export function createStack({
     uploads,
     now,
     mailer,
+    sms,
     live,
+    liveRooms,
+    liveRecordings,
+    liveConfig: config.broadcast,
+    chatEvents,
+    rankedLists: createRankedLists({ now }),
     origins: config.origins,
     secure: config.secure,
     totpKey: config.totpKey,
@@ -73,12 +124,20 @@ export function createStack({
     storage,
     pipeline,
     live,
+    liveRooms,
     removal,
+    scheduler,
     logger,
-    services: { conversations: createConversationService(db), messages },
+    services: {
+      conversations: createConversationService(db),
+      messages: createMessageService(db),
+    },
     async close() {
       pipeline.close();
       await removal.close();
+      await scheduler.close();
+      calls.close();
+      await liveRooms.close();
       live.close();
       await new Promise((resolve) => {
         server.close(resolve);
@@ -93,10 +152,15 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const config = loadConfig();
-  const { server, pipeline, removal } = createStack({ db: getDb(), config });
+  const { server, pipeline, removal, scheduler, liveRooms } = createStack({
+    db: getDb(),
+    config,
+  });
   server.listen(config.port, () => {
     console.log(`Instagram API listening on ${config.port}`);
     pipeline.start();
     removal.start();
+    scheduler.start();
+    liveRooms.start();
   });
 }

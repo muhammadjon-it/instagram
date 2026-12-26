@@ -1,3 +1,5 @@
+import { audioInclude, toAudio } from "./audioAccess.js";
+import { readMusic } from "./postDetails.js";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { viewablePosts } from "./access.js";
@@ -5,6 +7,7 @@ import { afterCursor, toCursor } from "./cursor.js";
 import { countCloseFriends } from "./closeFriends.js";
 import { notify, withdraw } from "./notify.js";
 import { listPeople } from "./people.js";
+import { requireList } from "./peopleLists.js";
 import {
   DAY_MS,
   notifyStory,
@@ -27,10 +30,25 @@ import {
   readAnswer,
   readElements,
 } from "./storyElements.js";
+import { markShare } from "./shareMark.js";
+
+export const EDIT_MS = 15 * 60_000;
+const canEdit = (story) =>
+  story.state === "PUBLISHED" &&
+  isActive(story) &&
+  Date.now() - story.publishedAt < EDIT_MS;
+// Таҳрири Poll ва Quiz баъди ҷавоби аввал манъ аст (R-162).
+const LOCKED = ["POLL", "QUIZ"];
+const same = (a, b) =>
+  a.x === b.x &&
+  a.y === b.y &&
+  Object.keys({ ...a.data, ...b.data }).every(
+    (key) => JSON.stringify(a.data[key]) === JSON.stringify(b.data[key]),
+  );
 
 const ARCHIVE_PAGE = 24;
 const ANSWER_PAGE = 30;
-const AUDIENCES = ["ALL", "CLOSE_FRIENDS"];
+const AUDIENCES = ["ALL", "CLOSE_FRIENDS", "LIST"];
 
 const author = postInclude.author;
 export const toPerson = (row) => ({
@@ -39,7 +57,12 @@ export const toPerson = (row) => ({
   displayName: row.profile?.displayName ?? null,
   avatarMediaId: row.profile?.avatarMediaId ?? null,
 });
-export const storyInclude = { media: true, author, elements: elementInclude };
+export const storyInclude = {
+  media: true,
+  author,
+  elements: elementInclude,
+  audio: { include: audioInclude },
+};
 const oldestFirst = [{ publishedAt: "asc" }, { id: "asc" }];
 
 // Stories барои як бинанда. Дастрасӣ пеш аз ин санҷида шудааст.
@@ -80,7 +103,9 @@ export async function toStories(db, viewerId, rows) {
       id: row.id,
       author: toPerson(row.author),
       kind: row.mediaId ? "MEDIA" : "POST",
-      audience: row.audience,
+      // Номи рӯйхати худӣ ва мавҷудияти он ба дигарон гуфта намешавад (R-179).
+      audience: row.audience === "LIST" && !isOwn ? "ALL" : row.audience,
+      aiLabel: row.aiLabel,
       state: row.state,
       createdAt: row.publishedAt ?? row.createdAt,
       expiresAt: row.expiresAt,
@@ -96,10 +121,16 @@ export async function toStories(db, viewerId, rows) {
           }))(toPostDto(post))
         : null,
       elements: elements.get(row.id),
+      audio: row.audio
+        ? { ...toAudio(row.audio), startMs: row.audioStartMs }
+        : null,
       viewer: { seen: Boolean(view), liked: Boolean(view?.likedAt) },
       ...(isOwn && {
         viewerCount:
           counts.find((item) => item.storyId === row.id)?._count._all ?? 0,
+        editableUntil: canEdit(row)
+          ? new Date(row.publishedAt.getTime() + EDIT_MS)
+          : null,
       }),
     };
   });
@@ -107,7 +138,7 @@ export async function toStories(db, viewerId, rows) {
 
 async function readSource(tx, authorId, { mediaId, postId }) {
   if (typeof postId === "string" && postId && mediaId === undefined) {
-    const post = await readPublication(tx, "post", postId, authorId);
+    const post = await readPublication(tx, postId, authorId);
     if (post.state !== "PUBLISHED") throw forbidden();
     return { postId, state: "PUBLISHED" };
   }
@@ -128,6 +159,56 @@ async function readSource(tx, authorId, { mediaId, postId }) {
   return { mediaId, state: media.state };
 }
 
+// Элементи мавҷуд бо id-и худ мемонад, пас ҷавобҳо гум намешаванд.
+async function saveElements(tx, story, input) {
+  const storyId = story.id;
+  await tx.$queryRaw`SELECT "id" FROM "StoryElement" WHERE "storyId" = ${storyId} ORDER BY "id" FOR UPDATE`;
+  const old = await tx.storyElement.findMany({
+    where: { storyId },
+    include: { _count: { select: { answers: true } } },
+  });
+  const next = await readElements(tx, story.authorId, input, old);
+  const kept = new Map(next.filter((e) => e.id).map((e) => [e.id, e]));
+  for (const element of old) {
+    const now = kept.get(element.id);
+    if (
+      LOCKED.includes(element.kind) &&
+      element._count.answers &&
+      !(now && same(now, element))
+    )
+      throw appError(409, "ELEMENT_ANSWERED");
+  }
+  const gone = old.filter((element) => !kept.has(element.id));
+  await tx.storyElement.deleteMany({
+    where: { id: { in: gone.map((element) => element.id) } },
+  });
+  for (const { id, x, y, data, accountId } of kept.values()) {
+    await tx.storyElement.update({
+      where: { id },
+      data: { x, y, data, accountId },
+    });
+    if (data.endsAt)
+      await tx.storyReminder.updateMany({
+        where: { elementId: id },
+        data: { at: new Date(data.endsAt) },
+      });
+  }
+  await tx.storyElement.createMany({
+    data: next.filter((e) => !e.id).map((e) => ({ ...e, storyId })),
+  });
+  // Номи хориҷшуда огоҳиномаи худро гум мекунад, номи нав мегирад.
+  const people = next.map((e) => e.accountId).filter(Boolean);
+  await tx.notification.updateMany({
+    where: {
+      kind: "STORY_MENTION",
+      targetKey: storyId,
+      recipientId: { notIn: people },
+    },
+    data: { active: false },
+  });
+  await notifyStory(tx, story);
+}
+
 export function createStoryService(db) {
   const one = async (client, viewerId, id) =>
     (
@@ -143,8 +224,29 @@ export function createStoryService(db) {
     );
 
   return {
-    async create(authorId, { audience = "ALL", elements, ...source }) {
+    // Нишонаи ИИ баъди нашр ҳам иваз мешавад (018-AC11).
+    async label(id, authorId, aiLabel) {
+      if (typeof aiLabel !== "boolean") throw invalid("aiLabel");
+      const { count } = await db.story.updateMany({
+        where: { id, authorId },
+        data: { aiLabel },
+      });
+      if (!count) throw forbidden();
+      return one(db, authorId, id);
+    },
+    async create(
+      authorId,
+      {
+        audience = "ALL",
+        listId = null,
+        elements,
+        audio,
+        aiLabel = false,
+        ...source
+      },
+    ) {
       if (!AUDIENCES.includes(audience)) throw invalid("audience");
+      if (typeof aiLabel !== "boolean") throw invalid("aiLabel");
       return withTransaction(db, async (tx) => {
         const data = await readElements(tx, authorId, elements);
         if (
@@ -152,13 +254,19 @@ export function createStoryService(db) {
           !(await countCloseFriends(tx, authorId))
         )
           throw appError(409, "CLOSE_FRIENDS_EMPTY");
+        const list =
+          audience === "LIST" ? await requireList(tx, authorId, listId) : null;
         const from = await readSource(tx, authorId, source);
+        const music = await readMusic(tx, authorId, audio);
         const now = new Date();
         const story = await tx.story.create({
           data: {
             ...from,
+            ...music,
             authorId,
             audience,
+            listId: list,
+            aiLabel,
             // Барои файли дар коркард 24 соат баъди нашр аз нав ҳисоб мешавад (publication.js).
             expiresAt: new Date(now.getTime() + DAY_MS),
             publishedAt: from.state === "PUBLISHED" ? now : null,
@@ -166,8 +274,53 @@ export function createStoryService(db) {
           },
         });
         if (story.state === "PUBLISHED") await notifyStory(tx, story);
+        // Илова ба Story як мубодила аст (R-043).
+        if (from.postId) await markShare(tx, authorId, from.postId);
         return one(tx, authorId, story.id);
       });
+    },
+    // 15 дақиқаи аввал: матн, стикер ва мусиқӣ. Тамошо, лайк, ҷавоб ва муҳлат мемонанд (R-162).
+    async edit(authorId, id, { elements, audio }) {
+      return withTransaction(db, async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Story" WHERE "id" = ${id} FOR UPDATE`;
+        const story = await requireOwnStory(tx, id, authorId);
+        if (!canEdit(story)) throw appError(409, "EDIT_TIME_OVER");
+        if (audio !== undefined)
+          await tx.story.update({
+            where: { id },
+            data: audio
+              ? await readMusic(tx, authorId, audio)
+              : { audioId: null, audioStartMs: 0 },
+          });
+        if (elements !== undefined) await saveElements(tx, story, elements);
+        return one(tx, authorId, id);
+      });
+    },
+    // Қайди худро аз Story-и дигарон гирифтан (R-156).
+    async untag(accountId, id) {
+      const { authorId } = await requireStory(db, id, accountId);
+      await withTransaction(db, async (tx) => {
+        await tx.storyElement.deleteMany({
+          where: { storyId: id, kind: "MENTION", accountId },
+        });
+        await withdraw(tx, {
+          kind: "STORY_MENTION",
+          actorId: authorId,
+          recipientId: accountId,
+          storyId: id,
+        });
+      });
+      return one(db, accountId, id);
+    },
+    // Ҳиссаи дидашуда, танҳо барои муаллиф (R-164).
+    async watch(viewerId, id, percent) {
+      if (!Number.isInteger(percent) || percent < 0 || percent > 100)
+        throw invalid("percent");
+      await db.storyView.updateMany({
+        where: { storyId: id, accountId: viewerId, watched: { lt: percent } },
+        data: { watched: percent },
+      });
+      return { id };
     },
     get: (viewerId, id) => one(db, viewerId, id),
     async ofAccount(viewerId, accountId) {
@@ -227,6 +380,8 @@ export function createStoryService(db) {
     async see(viewerId, id) {
       const story = await requireStory(db, id, viewerId);
       if (story.authorId === viewerId) return { id, seen: false };
+      // Рӯйхати тамошобинон ҳар касро як бор дорад, омор ҳар кушоданро (R-023).
+      await db.storyOpen.create({ data: { storyId: id, accountId: viewerId } });
       await db.storyView.createMany({
         data: [{ storyId: id, accountId: viewerId }],
         skipDuplicates: true,
@@ -277,17 +432,20 @@ export function createStoryService(db) {
         viewerId: accountId,
         query: { cursor },
       });
-      const likes = await db.storyView.findMany({
+      const views = await db.storyView.findMany({
         where: {
           storyId: id,
-          likedAt: { not: null },
           accountId: { in: items.map((item) => item.id) },
         },
-        select: { accountId: true },
+        select: { accountId: true, likedAt: true, watched: true },
       });
-      const liked = new Set(likes.map((row) => row.accountId));
+      const viewOf = new Map(views.map((row) => [row.accountId, row]));
       return {
-        viewers: items.map((item) => ({ ...item, liked: liked.has(item.id) })),
+        viewers: items.map((item) => ({
+          ...item,
+          liked: Boolean(viewOf.get(item.id)?.likedAt),
+          watched: viewOf.get(item.id)?.watched ?? 0,
+        })),
         nextCursor,
       };
     },

@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { ArrowLeft, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ExploreGrid } from "@/features/explore/ExploreGrid";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -31,6 +32,9 @@ export function SearchPage() {
     const next = new URLSearchParams();
     if (nextQ) next.set("q", nextQ);
     if (nextQ && nextType !== "top") next.set("type", nextType);
+    // Баъди бастани ҷустуҷӯ шабака дар ҳамон филтр мемонад (012-AC23).
+    const filter = new URLSearchParams(window.location.search).get("filter");
+    if (filter) next.set("filter", filter);
     // Бе дархост ба сервер: Next.js ин тағйирро ба useSearchParams мерасонад.
     window.history.replaceState(
       null,
@@ -72,7 +76,7 @@ export function SearchPage() {
   const ready = q !== "" && q === text.trim();
   return (
     <div
-      className="mx-auto w-full max-w-[590px] pt-4 pb-6 md:pt-6"
+      className="mx-auto w-full max-w-[935px] pt-4 pb-6 md:pt-6"
       onKeyDown={(event) => {
         // Esc дар равзанаи болоӣ (Clear All, пост) танҳо онро мебандад.
         if (
@@ -85,7 +89,10 @@ export function SearchPage() {
       }}
     >
       <h1 className="sr-only">{t.search.title}</h1>
-      <div role="search" className="flex items-center gap-1 px-4 md:px-0">
+      <div
+        role="search"
+        className="mx-auto flex max-w-[590px] items-center gap-1 px-4 md:px-0"
+      >
         {open && (
           <Button
             variant="ghost"
@@ -130,10 +137,9 @@ export function SearchPage() {
         </div>
       </div>
       {!open ? (
-        // Шабакаи Explore бо 012 ин ҷо меояд.
-        <p className="px-6 py-24 text-center text-muted">{t.common.notReady}</p>
+        <ExploreGrid onSearch={() => input.current?.focus()} />
       ) : text.trim() ? (
-        <>
+        <div className="mx-auto max-w-[590px]">
           <div
             role="group"
             aria-label={t.search.filters}
@@ -157,9 +163,11 @@ export function SearchPage() {
             ))}
           </div>
           <SearchResults key={`${type} ${q}`} q={ready ? q : ""} type={type} />
-        </>
+        </div>
       ) : (
-        <SearchHistory />
+        <div className="mx-auto max-w-[590px]">
+          <SearchHistory />
+        </div>
       )}
     </div>
   );

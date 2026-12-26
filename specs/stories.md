@@ -11,17 +11,17 @@
 
 ## API
 
-| Суроға                                                                   | Кор                                                                    |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `POST /api/stories`                                                      | `{ mediaId \| postId, audience, elements }`, `Idempotency-Key` ҳатмист |
-| `GET`, `DELETE /api/stories/:id`                                         | як Story; ҳазф бо файл, тамошоҳо ва ҷавобҳо                            |
-| `GET /api/stories/{bar,archive,pending}`                                 | навор, Stories-и анҷомёфтаи худам, дар коркард ё ноком                 |
-| `GET /api/stories/account/:accountId`                                    | Stories-и фаъоли ҳисоб аз кӯҳна ба нав                                 |
-| `PUT /api/stories/:id/view`, `PUT`, `DELETE /api/stories/:id/like`       | як тамошо ва як лайк барои як шахс                                     |
-| `POST`, `GET /api/stories/:id/elements/:elementId/answers`               | ҷавоб; рӯйхатро танҳо муаллиф мебинад                                  |
-| `GET /api/stories/:id/viewers`                                           | танҳо муаллиф                                                          |
-| `GET /api/close-friends?list=members\|suggested&q=`, `PUT`, `DELETE :id` | танҳо рӯйхати худам                                                    |
-| `/api/highlights`                                                        | `GET ?accountId=`, `GET :id`, `POST`, `PATCH`, `DELETE`                |
+| Суроға                                                                   | Кор                                                                     |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `POST /api/stories`                                                      | `{ mediaId \| postId, audience, elements }`, `Idempotency-Key` ҳатмист  |
+| `GET`, `DELETE /api/stories/:id`                                         | як Story; ҳазф бо файл, тамошоҳо ва ҷавобҳо                             |
+| `GET /api/stories/{bar,archive,pending}`                                 | навор, Stories-и анҷомёфтаи худам, дар коркард ё ноком                  |
+| `GET /api/stories/account/:accountId`                                    | Stories-и фаъоли ҳисоб аз кӯҳна ба нав                                  |
+| `PUT /api/stories/:id/view`, `PUT`, `DELETE /api/stories/:id/like`       | як тамошо ва як лайк барои як шахс; ҳар кушодан барои омор: `StoryOpen` |
+| `POST`, `GET /api/stories/:id/elements/:elementId/answers`               | ҷавоб; рӯйхатро танҳо муаллиф мебинад                                   |
+| `GET /api/stories/:id/viewers`                                           | танҳо муаллиф                                                           |
+| `GET /api/close-friends?list=members\|suggested&q=`, `PUT`, `DELETE :id` | танҳо рӯйхати худам                                                     |
+| `/api/highlights`                                                        | `GET ?accountId=`, `GET :id`, `POST`, `PATCH`, `DELETE`                 |
 
 Такрори коркарди ноком: `POST /api/uploads/:mediaId/retry`. Хатоҳо: `CLOSE_FRIENDS_EMPTY`, `STORY_ENDED`, `HIGHLIGHT_FULL`.
 
@@ -35,6 +35,7 @@
 ## Навор ва ҳалқа
 
 - Навор дар болои лентаи Home: «Story-и шумо», баъд обунаҳо, аввал нодида. Stories-и Mute-шуда дар он нестанд, вале ҳалқа дар профил ва сари пост мемонад.
+- Ҷойи навор: дар телефон аз канори чап (бо аватари пост дар як хат), доираи охир нимнамоён. Дар компютер то 4 банд ба чапи пост баробар, аз он зиёд то 6 доира бо тирчаҳо. Highlights дар профил низ ҳамин хеланд (`stories/Scroller.tsx`): хати scroll дида намешавад, дар компютер тирчаҳо, дар телефон ангушт.
 - `ring`: `NEW` ранга, `CLOSE` сабз, `SEEN` хокистарӣ, `SEEN_CLOSE` хокистарӣ бо нуқтаи сабз, `null` бе ҳалқа. Ба профил, муаллифи пост ва навор меояд.
 
 ## Тамошо
@@ -44,6 +45,7 @@
 - Ҳар сабаби таваққуф алоҳида аст: Pause, нигоҳ доштан, меню, навиштан, варақаи дигар. Бастани меню Pause-и дастиро намебардорад.
 - Клавиатура: тирчаҳо, фосила, `Esc`. Интихоби садо мемонад.
 - Натиҷаи Poll ва миёнаи лағжонак танҳо баъди ҷавоб меояд. Ҷавоби якум мемонад. Ба савол чанд ҷавоб мумкин аст.
+- Дар поёни Story-и дигарон: ҷавоб ба Direct, лайк ва Share (`specs/sharing.md`).
 - Баъди 24 соат тамошо, лайк ва ҷавоби нав қабул намешавад.
 
 ## Archive ва Highlights
@@ -55,4 +57,28 @@
 
 ## Ҳанӯз нест
 
-Мусиқӣ, стикер ва матн (017), ҷавоб ба Direct ва Share (009).
+Мусиқӣ, стикер ва матн (017).
+
+## Мусиқӣ, стикер ва Draft (017)
+
+- Story мусиқӣ (`audio: {id, startMs}`) ва то 10 стикер (элементи `STICKER`: ном ва андоза 0,5–3) мегирад. Расмҳо: `client/public/stickers/`.
+- Стикер ё оҳанги дастнорас нашрро сар намекунад (`409 STICKER_UNAVAILABLE`).
+- Draft-и Story ҳамон API-и Draft-и постро истифода мебарад (`kind: STORY`).
+
+## Иловаҳо (020)
+
+- Навъҳои нави элемент: `QUIZ`, `COUNTDOWN`, `ADD_YOURS`, `TEXT`, `DRAW`. `correct`-и Quiz танҳо ба муаллиф ва ба касе, ки ҷавоб додааст, меравад.
+- Занҷири Add Yours: `StoryChain`; ҳар рӯйхат аз `activeStories` мегузарад.
+- Ёдраскунии Countdown: `services/storyReminder.js`, аз таймери `scheduled.js`.
+- Таҳрир дар 15 дақиқа: `PATCH /api/stories/:id`. Poll ё Quiz-и ҷавобдор қулф аст.
+- `StoryView.watched` — фоизи тамошо, танҳо дар `/viewers`-и муаллиф.
+
+## Рӯйхатҳои худӣ ва пинҳон кардан (023)
+
+- Аудиторияи сеюм `LIST`: танҳо одамони рӯйхати интихобшуда. Ба тамошобин он ҳамчун `ALL` меравад, то номи рӯйхат маълум нашавад.
+- Касе, ки дар «Story-ро пинҳон кардан» аст, на Story ва на Highlight-ро мебинад. Қоида дар `services/storyAccess.js`.
+- API: `/api/people-lists` (рӯйхатҳо), `/api/people-lists/:id/members` (одамон), id `story-hidden` барои пинҳон кардан. Танзим: `/settings/lists`.
+
+## Қатори «Ба қарибӣ тамом мешавад» (026)
+
+`GET /api/stories/ending`: Stories-и нодидаи обунаҳо, ки камтар аз 3 соат доранд. Дар лента баъди пости дуюм меистад.

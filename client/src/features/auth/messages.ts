@@ -1,8 +1,11 @@
 export default {
   tg: {
     username: "Номи корбар",
+    loginName: "Номи корбар, рақам ё почта",
     password: "Парол",
     email: "Почтаи электронӣ",
+    contact: "Рақами телефон ё почта",
+    contactRequired: "Рақами телефон ё почтаро нависед",
     displayName: "Ном ва насаб (ихтиёрӣ)",
     birthDate: "Санаи таваллуд",
     day: "Рӯз",
@@ -38,8 +41,7 @@ export default {
     },
     recovery: {
       title: "Барқарор кардани парол",
-      hint: "Номи корбар ё почтаро нависед. Мо ба почтаи ҳисоб рамз мефиристем.",
-      login: "Номи корбар ё почта",
+      hint: "Агар рақами телефонро нависед, рамз бо SMS меояд. Агар номи корбар ё почтаро нависед, рамз ба почтаи ҳисоб меояд.",
       send: "Фиристодани рамз",
       toLogin: "Ба саҳифаи вуруд",
       newTitle: "Пароли нав",
@@ -48,6 +50,8 @@ export default {
       save: "Захира кардани парол",
       sent: (login: string) =>
         `Агар ҳисоби ${login} бошад, рамзи шашрақама ба почтаи он фиристода шуд`,
+      sentSms: (phone: string) =>
+        `Агар ҳисоби бо рақами ${phone} бошад, рамзи чоррақама бо SMS фиристода шуд`,
     },
     notice: {
       passwordReset: "Парол нав шуд. Бо пароли нав ворид шавед.",
@@ -64,6 +68,9 @@ export default {
     code: {
       title: "Рамзро ворид кунед",
       sent: (email: string) => `Рамзи шашрақама ба ${email} фиристода шуд`,
+      sentSms: (phone: string) =>
+        `Рамзи чоррақама бо SMS ба ${phone} фиристода шуд`,
+      toEmail: "SMS наомад? Почтаро нависед",
       label: "Рамз",
       submit: "Тасдиқ",
       resent: "Рамзи нав фиристода шуд",
@@ -86,6 +93,12 @@ export default {
         SAME_AS_USERNAME: "Парол набояд ба номи корбар баробар бошад",
         COMMON: "Ин парол хеле маъмул аст, дигарашро интихоб кунед",
       },
+      channel: { INVALID: "Роҳи тасдиқ нодуруст аст" },
+      phone: {
+        REQUIRED: "Рақами телефонро нависед",
+        INVALID: "Рақами Тоҷикистонро нависед: +992 ва 9 рақам",
+        TAKEN: "Бо ин рақам аккаунт ҳаст",
+      },
       username: {
         REQUIRED: "Номи корбарро нависед",
         INVALID: "Танҳо ҳарфҳои лотинӣ, рақам, нуқта ва _ мумкин аст",
@@ -106,8 +119,11 @@ export default {
   },
   ru: {
     username: "Имя пользователя",
+    loginName: "Имя пользователя, номер или почта",
     password: "Пароль",
     email: "Электронная почта",
+    contact: "Номер телефона или почта",
+    contactRequired: "Введите номер телефона или почту",
     displayName: "Имя и фамилия (необязательно)",
     birthDate: "Дата рождения",
     day: "День",
@@ -143,8 +159,7 @@ export default {
     },
     recovery: {
       title: "Восстановление пароля",
-      hint: "Введите имя пользователя или почту. Мы отправим код на почту аккаунта.",
-      login: "Имя пользователя или почта",
+      hint: "Если ввести номер телефона, код придёт по SMS. Если ввести имя пользователя или почту, код придёт на почту аккаунта.",
       send: "Отправить код",
       toLogin: "Вернуться ко входу",
       newTitle: "Новый пароль",
@@ -153,6 +168,8 @@ export default {
       save: "Сохранить пароль",
       sent: (login: string) =>
         `Если аккаунт ${login} существует, шестизначный код отправлен на его почту`,
+      sentSms: (phone: string) =>
+        `Если аккаунт с номером ${phone} существует, четырёхзначный код отправлен по SMS`,
     },
     notice: {
       passwordReset: "Пароль обновлён. Войдите с новым паролем.",
@@ -169,6 +186,9 @@ export default {
     code: {
       title: "Введите код",
       sent: (email: string) => `Шестизначный код отправлен на ${email}`,
+      sentSms: (phone: string) =>
+        `Четырёхзначный код отправлен по SMS на ${phone}`,
+      toEmail: "SMS не пришло? Указать почту",
       label: "Код",
       submit: "Подтвердить",
       resent: "Новый код отправлен",
@@ -191,6 +211,12 @@ export default {
         SAME_AS_USERNAME: "Пароль не должен совпадать с именем пользователя",
         COMMON: "Этот пароль слишком простой, выберите другой",
       },
+      channel: { INVALID: "Неверный способ подтверждения" },
+      phone: {
+        REQUIRED: "Введите номер телефона",
+        INVALID: "Введите номер Таджикистана: +992 и 9 цифр",
+        TAKEN: "С этим номером уже есть аккаунт",
+      },
       username: {
         REQUIRED: "Введите имя пользователя",
         INVALID: "Можно только латинские буквы, цифры, точку и _",
@@ -211,8 +237,11 @@ export default {
   },
   en: {
     username: "Username",
+    loginName: "Username, phone or email",
     password: "Password",
     email: "Email",
+    contact: "Mobile number or email",
+    contactRequired: "Enter your mobile number or email",
     displayName: "Full name (optional)",
     birthDate: "Date of birth",
     day: "Day",
@@ -248,8 +277,7 @@ export default {
     },
     recovery: {
       title: "Reset your password",
-      hint: "Enter your username or email. We will send a code to the account email.",
-      login: "Username or email",
+      hint: "Enter your phone number to get the code by SMS. Enter your username or email to get it at the account email.",
       send: "Send code",
       toLogin: "Back to login",
       newTitle: "New password",
@@ -258,6 +286,8 @@ export default {
       save: "Save password",
       sent: (login: string) =>
         `If the account ${login} exists, a six-digit code was sent to its email`,
+      sentSms: (phone: string) =>
+        `If an account with the number ${phone} exists, a four-digit code was sent by SMS`,
     },
     notice: {
       passwordReset: "Your password is updated. Log in with the new one.",
@@ -274,6 +304,9 @@ export default {
     code: {
       title: "Enter the code",
       sent: (email: string) => `We sent a six-digit code to ${email}`,
+      sentSms: (phone: string) =>
+        `We sent a four-digit code by SMS to ${phone}`,
+      toEmail: "No SMS? Use your email",
       label: "Code",
       submit: "Confirm",
       resent: "A new code was sent",
@@ -295,6 +328,12 @@ export default {
         TOO_LONG: "Use at most 128 characters",
         SAME_AS_USERNAME: "The password must differ from the username",
         COMMON: "This password is too common, choose another",
+      },
+      channel: { INVALID: "This way is not available" },
+      phone: {
+        REQUIRED: "Enter your phone number",
+        INVALID: "Enter a Tajikistan number: +992 and 9 digits",
+        TAKEN: "An account with this number already exists",
       },
       username: {
         REQUIRED: "Enter a username",

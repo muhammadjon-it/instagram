@@ -1,6 +1,6 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden } from "../utils/errors.js";
-import { canViewAccount } from "./access.js";
+import { canViewAccount, remixOpen } from "./access.js";
 import { readText } from "./caption.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { notify, withdraw } from "./notify.js";
@@ -11,6 +11,23 @@ import { notBlocked } from "./relations.js";
 const PAGE = 24;
 const MAX_NOTE = 60;
 
+// Агар пост бойгонӣ ё муаллиф Private шавад, бознашр барои ҳама, ҳатто барои худи корбар, пинҳон мешавад.
+const shown = (accountId, viewerId) => ({
+  accountId,
+  post: {
+    ...remixOpen(viewerId),
+    state: "PUBLISHED",
+    author: { visibility: "PUBLIC", ...notBlocked(viewerId) },
+  },
+});
+export const hasReposts = async (db, accountId, viewerId) =>
+  Boolean(
+    await db.repost.findFirst({
+      where: shown(accountId, viewerId),
+      select: { postId: true },
+    }),
+  );
+
 // Бознашр танҳо ба пости аслӣ ишора мекунад, файлҳоро нусха намекунад (R-042).
 export function createRepostService(db) {
   return {
@@ -20,9 +37,13 @@ export function createRepostService(db) {
         input.note === undefined || input.note === null
           ? null
           : readText(input.note, "note", MAX_NOTE);
-      const post = await readPublication(db, "post", postId, accountId);
+      const post = await readPublication(db, postId, accountId);
       if (!post.canRepost) throw forbidden();
       await withTransaction(db, async (tx) => {
+        // Манъи ҳамзамон ин бознашрро намегузаронад (R-196).
+        const [row] =
+          await tx.$queryRaw`SELECT "repostsOff" FROM "Post" WHERE "id" = ${postId} FOR SHARE`;
+        if (!row || row.repostsOff) throw forbidden();
         await tx.repost.upsert({
           where: { accountId_postId: { accountId, postId } },
           create: { accountId, postId, note },
@@ -34,8 +55,13 @@ export function createRepostService(db) {
           postId,
         });
       });
-      const { repostCount } = await withExtra(db, accountId, post);
-      return { postId, reposted: true, repostCount };
+      const { repostCount, viewer } = await withExtra(db, accountId, post);
+      return {
+        postId,
+        reposted: true,
+        repostCount,
+        note: viewer.repostNote,
+      };
     },
     async remove(postId, accountId) {
       await withTransaction(db, async (tx) => {
@@ -44,16 +70,11 @@ export function createRepostService(db) {
       });
       return { postId, reposted: false };
     },
-    // Агар пост бойгонӣ ё муаллиф Private шавад, бознашр барои ҳама, ҳатто барои худи корбар, пинҳон мешавад.
     async list(accountId, viewerId, cursor) {
       if (!(await canViewAccount(db, accountId, viewerId))) throw forbidden();
       const rows = await db.repost.findMany({
         where: {
-          accountId,
-          post: {
-            state: "PUBLISHED",
-            author: { visibility: "PUBLIC", ...notBlocked(viewerId) },
-          },
+          ...shown(accountId, viewerId),
           ...afterCursor(cursor, "postId"),
         },
         orderBy: [{ createdAt: "desc" }, { postId: "desc" }],

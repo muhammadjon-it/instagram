@@ -1,4 +1,5 @@
 import { notBlocked } from "./relations.js";
+import { taggable } from "./tagPolicy.js";
 
 // Ҳамон қоидаи client (features/posts/captionText.ts): чӣ дар матн пайванд аст, ҳамон ба ҳисоб меравад.
 const LINK =
@@ -43,6 +44,7 @@ export async function mentionedPeople(tx, names, authorId, actorId) {
       AND: [
         notBlocked(authorId),
         notBlocked(actorId),
+        taggable(actorId),
         visibility === "PUBLIC"
           ? {}
           : {

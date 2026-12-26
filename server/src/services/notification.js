@@ -3,6 +3,7 @@ import { viewablePosts } from "./access.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { toMedia } from "./publication.js";
 import { notBlocked } from "./relations.js";
+import { viewableLives } from "./liveAccess.js";
 import { activeStories } from "./storyAccess.js";
 
 const PAGE = 20;
@@ -19,6 +20,8 @@ const visible = (recipientId) => ({
     { story: { authorId: recipientId } },
     { story: activeStories(recipientId) },
   ],
+  // Эфири хусусӣ баъди аз Close Friends баромадан дар рӯйхат намемонад (R-138).
+  AND: { OR: [{ liveId: null }, { live: viewableLives(recipientId) }] },
 });
 
 export const countUnread = (db, accountId) =>
@@ -59,7 +62,7 @@ export function createNotificationService(db) {
               },
             },
           },
-          comment: { select: { body: true, state: true } },
+          comment: { select: { body: true, state: true, hidden: true } },
           story: {
             select: {
               id: true,
@@ -84,6 +87,27 @@ export function createNotificationService(db) {
           media: { orderBy: { position: "asc" }, take: 1 },
         },
       });
+      const timers = await db.storyElement.findMany({
+        where: {
+          kind: "COUNTDOWN",
+          id: {
+            in: page
+              .filter((row) => row.kind === "COUNTDOWN")
+              .map((row) => row.targetKey),
+          },
+        },
+        select: { id: true, data: true },
+      });
+      // targetKey-и чорабинӣ: чат:паём (R-176)
+      const events = page
+        .filter((row) => row.kind === "CHAT_EVENT")
+        .map((row) => row.targetKey.split(":"));
+      const plans = events.length
+        ? await db.message.findMany({
+            where: { id: { in: events.map(([, id]) => id) } },
+            select: { id: true, plan: true },
+          })
+        : [];
       return {
         notifications: page.map((row) => {
           const { actor, comment, story } = row;
@@ -107,11 +131,25 @@ export function createNotificationService(db) {
               username: story.author.username,
               media: story.media && toMedia(story.media),
             },
+            liveId: row.liveId,
             available: !row.postId || Boolean(post),
             text:
-              post && !post.commentsOff && comment?.state === "VISIBLE"
+              post &&
+              !post.commentsOff &&
+              comment?.state === "VISIBLE" &&
+              !comment.hidden
                 ? comment.body
+                : (timers.find(({ id }) => id === row.targetKey)?.data.name ??
+                  plans.find(({ id }) => row.targetKey.endsWith(`:${id}`))?.plan
+                    ?.title ??
+                  null),
+            conversationId: ["MESSAGE", "STORY_REPLY"].includes(row.kind)
+              ? row.targetKey
+              : row.kind === "CHAT_EVENT"
+                ? row.targetKey.split(":")[0]
                 : null,
+            collectionId:
+              row.kind === "COLLECTION_INVITE" ? row.targetKey : null,
             createdAt: row.createdAt,
             read: Boolean(row.readAt),
           };

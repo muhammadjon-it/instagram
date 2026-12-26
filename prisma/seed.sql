@@ -32,3 +32,27 @@ SELECT v.* FROM (VALUES
 JOIN "Account" a ON a."id" = v.follower
 JOIN "Account" b ON b."id" = v.following
 ON CONFLICT DO NOTHING;
+
+-- Омори обуначиён (011) ҳар обунаи қабулшударо як ҳодиса мешуморад.
+INSERT INTO "FollowEvent" ("id", "followerId", "followingId", "gained", "createdAt")
+SELECT f."id" || '_event', f."followerId", f."followingId", true, f."createdAt"
+FROM "Follow" f
+WHERE f."id" IN ('demo_follow_1', 'demo_follow_2') AND f."status" = 'ACCEPTED'
+  AND NOT EXISTS (
+    SELECT 1 FROM "FollowEvent" e
+    WHERE e."followerId" = f."followerId" AND e."followingId" = f."followingId"
+  )
+ON CONFLICT DO NOTHING;
+
+-- Оҳангҳои худи лоиҳа (017, ADR-0041). Файлҳо: client/public/library/.
+INSERT INTO "Audio" ("id", "kind", "title", "file", "durationMs") VALUES
+  ('library_sunrise', 'LIBRARY', 'Тулӯи офтоб', 'sunrise.m4a', 60000),
+  ('library_rain', 'LIBRARY', 'Борон', 'rain.m4a', 60000),
+  ('library_market', 'LIBRARY', 'Бозор', 'market.m4a', 60000),
+  ('library_night', 'LIBRARY', 'Шаби ором', 'night.m4a', 60000),
+  ('library_road', 'LIBRARY', 'Роҳи дур', 'road.m4a', 60000),
+  ('library_garden', 'LIBRARY', 'Боғ', 'garden.m4a', 60000),
+  ('library_coffee', 'LIBRARY', 'Қаҳваи субҳ', 'coffee.m4a', 24000),
+  ('library_city', 'LIBRARY', 'Чароғҳои шаҳр', 'city.m4a', 23077),
+  ('library_dance', 'LIBRARY', 'Рақси тобистон', 'dance.m4a', 23607)
+ON CONFLICT DO NOTHING;

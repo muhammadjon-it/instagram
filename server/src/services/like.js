@@ -8,7 +8,7 @@ import { withExtra } from "./postExtras.js";
 export function createLikeService(db) {
   return {
     async like(postId, accountId) {
-      const post = await readPublication(db, "post", postId, accountId);
+      const post = await readPublication(db, postId, accountId);
       await withTransaction(db, async (tx) => {
         const { count } = await tx.like.createMany({
           data: [{ postId, accountId }],
@@ -33,7 +33,7 @@ export function createLikeService(db) {
       return { postId, liked: false };
     },
     async list(postId, viewerId, cursor) {
-      const post = await readPublication(db, "post", postId, viewerId);
+      const post = await readPublication(db, postId, viewerId);
       if (post.likeCount === null) throw forbidden();
       const { items, nextCursor } = await listPeople(db, {
         model: "like",

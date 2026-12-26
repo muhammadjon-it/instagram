@@ -113,6 +113,13 @@ export const CreateIcon = () => (
   </Svg>
 );
 
+// Ду кунҷ: кушодан дар саҳифаи пурра.
+export const ExpandIcon = () => (
+  <Svg>
+    <path d="M14 4h6v6M10 20H4v-6" />
+  </Svg>
+);
+
 export const MoreIcon = () => (
   <Svg>
     <path d="M3 4h18M3 12h18M3 20h18" />

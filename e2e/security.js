@@ -49,9 +49,9 @@ export async function enableEmail(page, account) {
 }
 
 export async function logIn(page, username, password = PASSWORD) {
-  await field(page, "Username").fill(username);
+  await field(page, "Username, phone or email").fill(username);
   await field(page, "Password").fill(password);
   await button(page, "Log in").click();
 }
 export const inside = (page, { username }) =>
-  expect(page.getByText(`@${username}`).first()).toBeVisible();
+  expect(page.locator(`nav a[href="/${username}"]`).first()).toBeVisible();

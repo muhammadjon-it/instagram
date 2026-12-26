@@ -8,11 +8,12 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useHighlights } from "./api";
 import { HighlightForm } from "./HighlightDialog";
+import { Scroller } from "./Scroller";
 import { Cover } from "./StoryThumb";
 import { openViewer } from "./viewerStore";
 
 const item =
-  "flex w-20 shrink-0 flex-col items-center gap-1.5 text-xs font-semibold md:w-28";
+  "flex w-20 shrink-0 flex-col items-center gap-1.5 text-xs font-semibold md:w-24.5";
 const circle =
   "flex size-16 items-center justify-center overflow-hidden rounded-full border border-line p-0.5 md:size-21.25";
 
@@ -51,9 +52,9 @@ export function Highlights({
       aria-label={words.title}
       className="mx-auto max-w-[680px] px-2 pb-6 md:px-4"
     >
-      <ul className="flex overflow-x-auto p-1">
+      <Scroller className="scroll-px-1 p-1" previous="left-2" next="right-2">
         {data.highlights.map(({ id, name, cover }) => (
-          <li key={id}>
+          <li key={id} className="snap-start">
             <button
               type="button"
               className={item}
@@ -68,7 +69,7 @@ export function Highlights({
           </li>
         ))}
         {isOwner && (
-          <li>
+          <li className="snap-start">
             <button
               type="button"
               className={item}
@@ -82,7 +83,7 @@ export function Highlights({
             </button>
           </li>
         )}
-      </ul>
+      </Scroller>
       {creating && <HighlightForm onClose={() => setCreating(false)} />}
     </section>
   );

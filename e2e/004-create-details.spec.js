@@ -279,7 +279,7 @@ test("[004-AC10] [004-AC28] an unfinished post: strip and page for the author, n
   const { id } = await db.post.findFirst({ where: { authorId: me.id } });
   const set = (state) => db.post.update({ where: { id }, data: { state } });
   await set("PROCESSING");
-  await page.goto("/");
+  await page.goto("/?variant=following");
   const strip = page.getByText("Your post is being processed");
   await expect(strip).toBeVisible();
   await set("PUBLISHED");
@@ -291,7 +291,7 @@ test("[004-AC10] [004-AC28] an unfinished post: strip and page for the author, n
   await signIn(page, other.username);
   await page.goto(`/p/${id}`);
   await expect(page.getByText("This post isn't available")).toBeVisible();
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(page.getByText("No posts yet")).toBeVisible();
   await expect(strip).toHaveCount(0);
 });

@@ -135,12 +135,18 @@ function OpenComments({
         <LoadMore query={query} />
       </div>
       {children}
-      <CommentForm
-        postId={post.id}
-        fieldRef={field}
-        target={target}
-        onTarget={setTarget}
-      />
+      {post.canComment ? (
+        <CommentForm
+          postId={post.id}
+          fieldRef={field}
+          target={target}
+          onTarget={setTarget}
+        />
+      ) : (
+        <p className="border-t border-line p-4 text-center text-sm text-muted">
+          {t.options.limited}
+        </p>
+      )}
     </div>
   );
 }

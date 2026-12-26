@@ -8,11 +8,13 @@ const table = [
   ["post-video", "video/mp4", 500_000_000, 600_000],
   ["story", "video/mp4", 100_000_000, 60_000],
   ["reel", "video/quicktime", 300_000_000, 180_000],
+  ["reel-cover", "image/png", 20_000_000],
   ["avatar", "image/png", 5_000_000],
   ["audio", "audio/mpeg", 20_000_000, 180_000],
   ["sticker", "image/webp", 5_000_000],
   ["message-image", "image/jpeg", 20_000_000],
   ["message-video", "video/mp4", 500_000_000, 600_000],
+  ["message-voice", "audio/webm", 20_000_000, 60_000],
 ];
 
 test("[001-AC4] every kind accepts its limit and rejects one step more", () => {

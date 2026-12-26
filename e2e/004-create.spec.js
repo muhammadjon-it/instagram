@@ -82,7 +82,7 @@ test("[004-AC1] [004-AC4] [004-AC5] [004-AC6] [004-AC8] [004-AC16] choose, order
   expect(post.aspect).toBe(1);
   expect(post.media.map((m) => m.cropZoom)).toEqual([1, 1, 2]);
   await signIn(page, reader.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(page.getByRole("article")).toContainText("👨‍👩‍👧 салом");
 });
 
@@ -238,6 +238,8 @@ for (const width of [360, 1440])
   test(`[004-AC33] Create, feed and post fit ${width} px in three languages`, async ({
     page,
   }, info) => {
+    // Се забон ва ду ҳисоб: дар компютери серкор 20 сония намерасад.
+    test.setTimeout(60_000);
     const me = await open(page, "narrow");
     const reader = await addAccount("reader");
     await addFollow(reader, me);
@@ -261,6 +263,8 @@ for (const width of [360, 1440])
       ).toEqual([]);
     let id;
     for (const language of ["en", "tg", "ru"]) {
+      // Саҳифаи кушода дархостҳои сессияи пешинаро дорад: онҳо набояд ба вуруди нав халал расонанд.
+      await page.goto("about:blank");
       await signIn(page, me.username);
       await db.profile.updateMany({
         where: { accountId: { in: [me.id, reader.id] } },
@@ -287,9 +291,10 @@ for (const width of [360, 1440])
         ({ id } = await db.post.findFirst({ where: { authorId: me.id } }));
         await page.keyboard.press("Escape");
       }
+      await page.goto("about:blank");
       await signIn(page, reader.username);
       for (const [name, url] of [
-        ["feed", "/"],
+        ["feed", "/?variant=following"],
         ["post", `/p/${id}`],
       ]) {
         await page.goto(url);

@@ -4,6 +4,7 @@ import { toAccount } from "./account.js";
 import { createAccountList } from "./accountList.js";
 import { canEnter, lockAccount } from "./accountState.js";
 import { createChallengeService } from "./challenges.js";
+import { readLogin } from "./loginName.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { createSecretBox } from "./secretBox.js";
 import { createSession, endSession } from "./sessions.js";
@@ -96,22 +97,29 @@ export function createLoginService(ctx) {
             missing.map(([field]) => [field, { code: "REQUIRED" }]),
           ),
         );
-      const name = username.trim().toLowerCase();
-      const blockedFor = await throttle.count(name, address);
-      const row = await db.account.findFirst({
-        where: { username: name },
+      const { key, where } = readLogin(username);
+      const blockedFor = await throttle.count(key, address);
+      const found = await db.account.findMany({
+        where,
         include: { profile: true, twoFactor: true },
       });
-      const known = canEnter(row, now()) ? row : null;
-      const right = await verifyPassword(
-        password,
-        known?.passwordHash ?? (await nobody),
-      );
-      if (!known || !right)
+      // Номи корбар шояд аз рақамҳо иборат ва ба рақами каси дигар монанд бошад: парол соҳибро муайян мекунад.
+      const known = found.filter((one) => canEnter(one, now()));
+      let row = null;
+      for (const one of known.length ? known : [null])
+        if (
+          (await verifyPassword(
+            password,
+            one?.passwordHash ?? (await nobody),
+          )) &&
+          one
+        )
+          row ??= one;
+      if (!row)
         throw blockedFor
           ? tooMany("TOO_MANY_ATTEMPTS", blockedFor)
           : appError(401, "INVALID_CREDENTIALS");
-      await throttle.reset(name, address);
+      await throttle.reset(key, address);
       const adding = add === true;
       const { others, ended } = await accounts.join(row.id, adding);
       if (row.twoFactor) await throttle.check(factorKey(row.id), address);

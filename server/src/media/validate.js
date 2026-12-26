@@ -12,8 +12,13 @@ export const mediaRules = {
     types: [...IMAGE, ...VIDEO],
   },
   reel: { maxBytes: 300_000_000, maxDurationMs: 180_000, types: VIDEO },
+  // Акс ҳамчун клипи Reel (R-165)
+  "reel-photo": { maxBytes: 20_000_000, types: IMAGE },
   avatar: { maxBytes: 5_000_000, types: IMAGE },
+  "chat-wallpaper": { maxBytes: 20_000_000, types: IMAGE },
   audio: { maxBytes: 20_000_000, maxDurationMs: 180_000, types: AUDIO },
+  // Акси худи муаллиф ба ҷойи кадр (010-AC20)
+  "reel-cover": { maxBytes: 20_000_000, types: IMAGE },
   // Файли Direct (R-098)
   "message-image": { maxBytes: 20_000_000, types: IMAGE },
   "message-video": {
@@ -21,6 +26,14 @@ export const mediaRules = {
     maxDurationMs: 600_000,
     types: VIDEO,
   },
+  // Сабти микрофон дар браузер (R-100): Chrome ва Firefox WebM ё OGG, Safari MP4 медиҳанд.
+  "message-voice": {
+    maxBytes: 20_000_000,
+    maxDurationMs: 60_000,
+    types: ["audio/webm", "audio/ogg", "audio/mp4"],
+  },
+  // Акси якдафъаина аз камера (R-136)
+  instant: { maxBytes: 20_000_000, types: IMAGE },
   sticker: { maxBytes: 5_000_000, types: ["image/png", "image/webp"] },
 };
 
@@ -48,7 +61,9 @@ export function validateMedia(input) {
       limit: rule.maxBytes,
     });
   // Браузер на ҳар видеоро мехонад: бе давомнокӣ сервер онро баъди гирифтани файл худаш чен мекунад.
-  const unknown = input.durationMs === undefined && input.kind === "post-video";
+  const unknown =
+    input.durationMs === undefined &&
+    ["post-video", "message-video", "reel", "audio"].includes(input.kind);
   if (!input.mimeType.startsWith("image/") && !unknown) {
     if (!Number.isInteger(input.durationMs) || input.durationMs < 1)
       return fail("MEDIA_INVALID", "durationMs", { code: "INVALID" });

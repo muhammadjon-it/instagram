@@ -1,14 +1,17 @@
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
-import { readRequired } from "./caption.js";
+import { readRequired, readText } from "./caption.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
-import { notify, notifyComment, withdraw } from "./notify.js";
+import { hasHiddenWord } from "./hiddenWords.js";
+import { notify, notifyComment, notifyEdited, withdraw } from "./notify.js";
 import { lockOwn } from "./post.js";
 import { readPublication } from "./publication.js";
 import { isRestricted, notBlocked } from "./relations.js";
+import { STICKERS } from "./storyElements.js";
 
 const PAGE = 20;
 const MAX_LENGTH = 2200;
+const EDIT_MS = 15 * 60_000;
 const MAX_PINS = 3;
 
 const include = {
@@ -21,17 +24,19 @@ const include = {
   },
 };
 
-// Шарҳҳое, ки бинанда мебинад. Шарҳи дар интизорӣ танҳо барои нависанда ва муаллифи пост аст.
+// Шарҳҳое, ки бинанда мебинад. Шарҳи дар интизорӣ ё бо Hidden Words танҳо барои нависанда ва муаллифи пост аст.
 const listed = (post, viewerId) => ({
   author: notBlocked(viewerId),
   ...(post.authorId === viewerId
     ? {}
-    : { OR: [{ state: "VISIBLE" }, { authorId: viewerId }] }),
+    : {
+        OR: [{ state: "VISIBLE", hidden: false }, { authorId: viewerId }],
+      }),
 });
 
 // Пости дастнорас ё шарҳҳои хомӯш: на хондан ва на навиштан.
 async function openPost(db, postId, viewerId) {
-  const post = await readPublication(db, "post", postId, viewerId);
+  const post = await readPublication(db, postId, viewerId);
   if (post.commentsOff) throw appError(403, "COMMENTS_OFF");
   return post;
 }
@@ -74,7 +79,12 @@ async function toComments(db, post, viewerId, rows) {
       where: { commentId: { in: ids }, accountId: viewerId },
       select: { commentId: true },
     }),
-    replies({ OR: [{ state: "VISIBLE" }, { authorId: viewerId }] }),
+    replies({
+      OR: [
+        { state: "VISIBLE", ...(isAuthor ? {} : { hidden: false }) },
+        { authorId: viewerId },
+      ],
+    }),
     isAuthor ? replies({ state: "PENDING" }) : [],
   ]);
   const number = (list, key, id) =>
@@ -90,15 +100,18 @@ async function toComments(db, post, viewerId, rows) {
       avatarMediaId: row.author.profile?.avatarMediaId ?? null,
     },
     body: row.body,
+    sticker: row.sticker,
     createdAt: row.createdAt,
+    edited: Boolean(row.editedAt),
     pinned: Boolean(row.pinnedAt),
     likeCount: number(likes, "commentId", row.id),
     liked: own.some((like) => like.commentId === row.id),
     replyCount: number(shown, "parentId", row.id),
     canDelete: isAuthor || row.authorId === viewerId,
-    // Танҳо ба муаллифи пост: нависанда аз Restrict хабар намеёбад.
+    // Танҳо ба муаллифи пост: нависанда аз Restrict ва Hidden Words хабар намеёбад.
     ...(isAuthor
       ? {
+          hidden: row.hidden,
           pending: row.state === "PENDING",
           pendingReplyCount: number(waiting, "parentId", row.id),
         }
@@ -156,8 +169,15 @@ export function createCommentService(db) {
     },
     async create(authorId, input) {
       if (typeof input.postId !== "string") throw invalid("postId");
-      const body = readRequired(input.body, "body", MAX_LENGTH);
+      const { sticker = null } = input;
+      if (sticker !== null && !STICKERS.includes(sticker))
+        throw appError(409, "STICKER_UNAVAILABLE");
+      // Матн танҳо бо стикер холӣ буда метавонад (018-AC16).
+      const body = sticker
+        ? (readText(input.body ?? "", "body", MAX_LENGTH)?.trim() ?? "")
+        : readRequired(input.body, "body", MAX_LENGTH);
       const post = await openPost(db, input.postId, authorId);
+      if (!post.canComment) throw appError(403, "COMMENTS_LIMITED");
       let parentId = null;
       if (input.parentId !== undefined && input.parentId !== null) {
         const { comment } = await openComment(
@@ -176,13 +196,18 @@ export function createCommentService(db) {
             authorId,
             parentId,
             body,
+            sticker,
             state: (await isRestricted(tx, post.authorId, authorId))
               ? "PENDING"
               : "VISIBLE",
+            hidden:
+              authorId !== post.authorId &&
+              (await hasHiddenWord(tx, post.authorId, body)),
           },
         });
-        // Шарҳи дар интизорӣ то иҷозат ба ҳеҷ кас хабар намедиҳад (007-AC14).
-        if (comment.state === "VISIBLE") await notifyComment(tx, post, comment);
+        // Шарҳи дар интизорӣ то иҷозат (007-AC14) ва шарҳи пинҳон ба ҳеҷ кас хабар намедиҳанд.
+        if (comment.state === "VISIBLE" && !comment.hidden)
+          await notifyComment(tx, post, comment);
         return comment;
       });
       return one(db, post, authorId, id);
@@ -229,8 +254,37 @@ export function createCommentService(db) {
       });
       return { id, liked: false };
     },
-    // { pinned } ё { approved: true }, танҳо муаллифи пост.
+    // 15 дақиқаи аввал. Матни нав аз Restrict ва Hidden Words аз нав мегузарад, лайк ва ҷавобҳо мемонанд (R-195).
+    async edit(id, authorId, input) {
+      const { post, comment } = await openComment(db, id, authorId);
+      if (comment.authorId !== authorId) throw forbidden();
+      const body = comment.sticker
+        ? (readText(input.body ?? "", "body", MAX_LENGTH)?.trim() ?? "")
+        : readRequired(input.body, "body", MAX_LENGTH);
+      await withTransaction(db, async (tx) => {
+        if (Date.now() - comment.createdAt.getTime() > EDIT_MS)
+          throw appError(409, "COMMENT_TIME_OVER");
+        const pending = await isRestricted(tx, post.authorId, authorId);
+        const saved = await tx.comment.update({
+          where: { id },
+          data: {
+            body,
+            editedAt: new Date(),
+            hidden:
+              authorId !== post.authorId &&
+              (await hasHiddenWord(tx, post.authorId, body)),
+            ...(pending && { state: "PENDING", pinnedAt: null }),
+          },
+        });
+        // Танҳо номҳои нав хабар мегиранд, муаллифи пост аллакай хабар дорад.
+        if (saved.state === "VISIBLE" && !saved.hidden)
+          await notifyEdited(tx, post, saved, comment.body);
+      });
+      return one(db, post, authorId, id);
+    },
+    // { pinned } ё { approved: true }, танҳо муаллифи пост. { body }: таҳрири нависанда.
     async manage(id, viewerId, input) {
+      if ("body" in input) return this.edit(id, viewerId, input);
       const [[field, value] = [], ...rest] = Object.entries(input);
       const known =
         !rest.length &&
@@ -252,7 +306,8 @@ export function createCommentService(db) {
             data: { state: "VISIBLE" },
           });
           // Худи муаллиф иҷозат дод, пас ба ӯ хабар лозим нест.
-          if (count) await notifyComment(tx, post, comment, [viewerId]);
+          if (count && !comment.hidden)
+            await notifyComment(tx, post, comment, [viewerId]);
         } else if (value !== Boolean(comment.pinnedAt)) {
           if (value) await checkPin(tx, comment, viewerId);
           await tx.comment.update({

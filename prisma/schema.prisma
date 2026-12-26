@@ -12,6 +12,28 @@ enum AccountType {
   BUSINESS
 }
 
+// Рӯйхати тайёр (R-024). Номҳо: client/src/features/business/messages.ts
+enum BusinessCategory {
+  CREATOR
+  ARTIST
+  MUSICIAN
+  PHOTOGRAPHER
+  EDUCATION
+  SHOP
+  CLOTHING
+  BEAUTY
+  RESTAURANT
+  FOOD
+  HEALTH
+  SPORT
+  TRAVEL
+  TECHNOLOGY
+  SERVICES
+  NONPROFIT
+  MEDIA
+  OTHER
+}
+
 enum Visibility {
   PUBLIC
   PRIVATE
@@ -25,6 +47,53 @@ enum CommentState {
 enum ReportKind {
   POST
   COMMENT
+  MESSAGE
+}
+
+// Корт дар паём. LIVE бо 015 илова мешавад
+enum CardKind {
+  POST
+  REEL
+  STORY
+  PROFILE
+  LIVE
+}
+
+// Reel навъи пост аст (ADR-0033)
+enum PostKind {
+  POST
+  REEL
+}
+
+// Мавзӯъҳои R-067
+enum Topic {
+  PHOTOGRAPHY
+  TECHNOLOGY
+  SPORTS
+  GAMING
+  CARS
+  FOOD
+  TRAVEL
+  FITNESS
+  FASHION
+  MUSIC
+  EDUCATION
+  ART
+  COMEDY
+  ANIMALS
+  NATURE
+}
+
+// LIBRARY: оҳангҳои худи лоиҳа, бе соҳиб (ADR-0041)
+enum AudioKind {
+  ORIGINAL
+  UPLOAD
+  LIBRARY
+}
+
+enum PreferenceKind {
+  INTERESTED
+  NOT_INTERESTED
 }
 
 enum ReportReason {
@@ -48,11 +117,32 @@ enum NotificationKind {
   FOLLOW_ACCEPTED
   STORY_LIKE
   STORY_MENTION
+  MESSAGE
+  STORY_REPLY
+  POST_TAG
+  LIVE_STARTED
+  LIVE_INVITE
+  INSTANT_SCREENSHOT
+  COLLAB_INVITE
+  COLLAB_ACCEPTED
+  COLLECTION_INVITE
+  CHAT_EVENT
+  SAVE_REMINDER
+  COUNTDOWN
 }
 
+// LIST: рӯйхати худии муаллиф (R-179)
 enum StoryAudience {
   ALL
   CLOSE_FRIENDS
+  LIST
+}
+
+// FRIENDS: ду нафаре, ки ба ҳамдигар обунаанд
+enum NoteAudience {
+  FRIENDS
+  CLOSE_FRIENDS
+  LIST
 }
 
 enum StoryElementKind {
@@ -61,6 +151,13 @@ enum StoryElementKind {
   SLIDER
   LINK
   MENTION
+  STICKER
+  // 020
+  QUIZ
+  COUNTDOWN
+  ADD_YOURS
+  TEXT
+  DRAW
 }
 
 enum SearchKind {
@@ -70,10 +167,25 @@ enum SearchKind {
 }
 
 enum PublicationState {
+  DRAFT
   PROCESSING
   PUBLISHED
   FAILED
   ARCHIVED
+  // Файлҳо тайёр, нашр дар publishAt (R-143)
+  SCHEDULED
+}
+
+// Кӣ шарҳ менависад (R-150). «Ҳеҷ кас» commentsOff аст
+enum CommentAudience {
+  EVERYONE
+  FOLLOWERS
+  FOLLOWING
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
 }
 
 // Танҳо ACTIVE ба дигарон намоён аст (ADR-0035). DELETING то deleteAt барқарор мешавад
@@ -89,6 +201,10 @@ model Account {
   id                 String                    @id @default(cuid())
   username           String                    @unique
   email              String                    @unique
+  // false: ҳисоб бо SMS сохта шуд ва почта надорад, дар email суроғаи тасодуфии @invalid (R-283)
+  emailVerified      Boolean                   @default(true)
+  // +992XXXXXXXXX, танҳо рақами бо SMS тасдиқшуда
+  phone              String?                   @unique
   passwordHash       String
   accountType        AccountType               @default(PERSONAL)
   visibility         Visibility                @default(PUBLIC)
@@ -97,8 +213,10 @@ model Account {
   posts              Post[]
   likes              Like[]
   stories            Story[]
-  reels              Reel[]
   media              Media[]
+  pollVotes          PollVote[]
+  planAnswers        PlanAnswer[]
+  quickReplies       QuickReply[]
   sentMessages       Message[]                 @relation("sentMessages")
   following          Follow[]                  @relation("following")
   followers          Follow[]                  @relation("followers")
@@ -127,31 +245,96 @@ model Account {
   searchHistory      SearchHistory[]
   storyViews         StoryView[]
   storyAnswers       StoryAnswer[]
+  storyReminders     StoryReminder[]
   storyMentions      StoryElement[]
+  messageReactions   MessageReaction[]
+  // Лаҳзаи охирини дар шабака будан (R-102)
+  lastActiveAt       DateTime?
   closeFriends       CloseFriend[]             @relation("closeFriendOwner")
   closeFriendOf      CloseFriend[]             @relation("closeFriendMember")
+  peopleLists        PeopleList[]
+  inPeopleLists      PeopleListMember[]
+  storyHiddenFrom    StoryHidden[]             @relation("storyHiddenOwner")
+  storyHiddenBy      StoryHidden[]             @relation("storyHiddenTarget")
+  adminOf            Conversation[]
+  ads                Ad[]
+  adViews            AdView[]
+  points             PointEntry[]
+  noteComments       NoteComment[]
   highlights         Highlight[]
+  // Аз кай боз Private аст: Remix-ҳои маводи он баъди 24 соат нест мешаванд (R-085)
+  privateSince       DateTime?
+  audios             Audio[]
+  savedAudios        SavedAudio[]
+  postViews          PostView[]
+  preferences        PostPreference[]
+  notSuggested       SuggestionBlock[]         @relation("suggestionOwner")
+  notSuggestedBy     SuggestionBlock[]         @relation("suggestionTarget")
+  shareMarks         ShareMark[]
+  business           Business?
+  storyOpens         StoryOpen[]
+  postShares         PostShare[]
+  followEvents       FollowEvent[]             @relation("followEventFollower")
+  followerEvents     FollowEvent[]             @relation("followEventTarget")
+  profileViews       ProfileView[]             @relation("profileViewTarget")
+  viewedProfiles     ProfileView[]             @relation("profileViewer")
+  // Reset Recommendations: амалҳои пеш аз ин лаҳза ба тавсия хол намедиҳанд (R-074)
+  tasteSince         DateTime?
+  favorites          Favorite[]                @relation("favoriteOwner")
+  favoriteOf         Favorite[]                @relation("favoriteTarget")
+  hiddenWords        HiddenWord[]
+  // Нишонаи тасдиқро танҳо даста дар база мегузорад (R-036)
+  verifiedAt         DateTime?
+  drafts             Draft[]
+  taggedIn           PostPerson[]
+  note               Note?
+  scheduledMessages  ScheduledMessage[]
+  instants           Instant[]
+  receivedInstants   InstantRecipient[]
+  lives              Live[]
+  liveViews          LiveViewer[]
+  liveGuests         LiveGuest[]
+  liveComments       LiveComment[]
+  collaborations     PostCollaborator[]
+  sharedCollections  CollectionMember[]
 
   @@index([state, deleteAt])
 }
 
+enum TagPolicy {
+  EVERYONE
+  FOLLOWING
+  NOBODY
+}
+
 model Profile {
-  id                 String   @id @default(cuid())
-  accountId          String   @unique
-  account            Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  id                 String    @id @default(cuid())
+  accountId          String    @unique
+  account            Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
   displayName        String?
   bio                String?
   avatarMediaId      String?
-  language           String   @default("tg")
-  links              String[] @default([])
+  language           String    @default("tg")
+  links              String[]  @default([])
   // LIGHT, DARK ё SYSTEM
-  theme              String   @default("LIGHT")
+  theme              String    @default("LIGHT")
   // Номи IANA, масалан Asia/Dushanbe. Холӣ: минтақаи браузер
   timeZone           String?
   // Дар экран бо 009 мебарояд
-  activeStatus       Boolean  @default(true)
+  activeStatus       Boolean   @default(true)
   // Навъҳои NotificationKind, ки корбар хомӯш кардааст (005-AC32)
-  mutedNotifications String[] @default([])
+  mutedNotifications String[]  @default([])
+  // Кӣ маро қайд ё @mention карда метавонад ва оё тасдиқи дастӣ лозим аст (R-156)
+  tagPolicy          TagPolicy @default(EVERYONE)
+  tagApproval        Boolean   @default(false)
+  // Тартиби дастии тӯр: ID-и нашрҳо. Навтарҳое, ки дар ин ҷо нестанд, аввал меоянд (R-154)
+  gridOrder          String[]  @default([])
+  // Мусиқии профил (R-155)
+  songId             String?
+  songStartMs        Int       @default(0)
+  song               Audio?    @relation("profileSong", fields: [songId], references: [id], onDelete: SetNull)
+
+  @@index([songId])
 }
 
 model Follow {
@@ -184,72 +367,146 @@ model Restriction {
 }
 
 model Media {
-  id              String           @id @default(cuid())
+  id              String                    @id @default(cuid())
   ownerId         String
   kind            String
   // objectKey пайдо мешавад, вақте файли аслӣ аз санҷиш гузашт ва нигоҳ дошта шуд
-  objectKey       String?          @unique
+  objectKey       String?                   @unique
   mimeType        String
   byteSize        BigInt
   durationMs      Int?
   // Нусхаи хурдтар барои намоиш. Агар он хурдтар нашавад, холӣ мемонад ва асл намоиш дода мешавад
-  displayKey      String?          @unique
+  displayKey      String?                   @unique
   displayMimeType String?
   displayByteSize BigInt?
+  // Cover-и Reel: акси алоҳида, ки бо ҳамон ҳуқуқи видео кушода мешавад
+  posterKey       String?                   @unique
   width           Int?
   height          Int?
   failureCode     String?
   queuedAt        DateTime?
-  createdAt       DateTime         @default(now())
-  state           PublicationState @default(PROCESSING)
-  owner           Account          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt       DateTime                  @default(now())
+  state           PublicationState          @default(PROCESSING)
+  owner           Account                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   // Файли пост: танҳо ба як пост, бо тартиб ва буридани худ (ADR-0032)
   postId          String?
   position        Int?
   cropX           Float?
   cropY           Float?
   cropZoom        Float?
-  post            Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post            Post?                     @relation(fields: [postId], references: [id], onDelete: Cascade)
   stories         Story[]
-  reels           Reel[]
   messages        Message[]
+  coverOfReels    ReelEdit[]
+  reelClip        ReelClip?
+  audio           Audio?
+  instant         Instant?
+  groupPhotos     Conversation[]
+  wallpaperOf     ConversationParticipant[]
+  // Файли Draft: ҳанӯз коркард намешавад
+  draftId         String?
+  // Муқоваи интихобшудаи видеои пост: лаҳзаи кадр ё акси худи муаллиф
+  coverAtMs       Int?
+  coverImageId    String?
+  // BOOMERANG: видеои Story пешу қафо такрор мешавад (R-161)
+  effect          String?
+  // Тавсифи акс барои экранхон (R-144)
+  alt             String?
+  // Матни слайд ба ҷойи тавсифи умумӣ (R-192)
+  slideText       String?
+  draft           Draft?                    @relation(fields: [draftId], references: [id], onDelete: SetNull)
 
   @@unique([postId, position])
+  @@index([draftId])
   @@index([ownerId])
   @@index([state, queuedAt])
 }
 
 model Post {
-  id          String           @id @default(cuid())
-  authorId    String
-  caption     String?
-  state       PublicationState @default(PROCESSING)
-  createdAt   DateTime         @default(now())
+  id            String           @id @default(cuid())
+  ads           Ad[]
+  // Муаллиф бознашрҳоро гирифт ва манъ кард (R-196)
+  repostsOff    Boolean          @default(false)
+  // Қисми намоёни муқова дар тӯр, 0–100 % (R-194)
+  gridX         Int?
+  gridY         Int?
+  authorId      String
+  caption       String?
+  state         PublicationState @default(PROCESSING)
+  createdAt     DateTime         @default(now())
   // Дар болои профил маҳкамшуда (R-122)
-  pinnedAt    DateTime?
+  pinnedAt      DateTime?
   // Таносуби паҳно ба баландӣ, барои ҳамаи слайдҳо як (0.8–1.91)
-  aspect      Float?
+  aspect        Float?
   // Лаҳзаи нашр, на сохтан: лента аз рӯйи ин тартиб мешавад
-  publishedAt DateTime?
+  publishedAt   DateTime?
   // Интихоби муаллиф: шумораи лайкҳо аз дигарон пинҳон, шарҳҳо хомӯш
-  likesHidden Boolean          @default(false)
-  commentsOff Boolean          @default(false)
+  likesHidden   Boolean          @default(false)
+  commentsOff   Boolean          @default(false)
   // Аз бойгонӣ баргашт: ҷойи пешинаро мегирад ва дар лента «нав» нест
-  restoredAt  DateTime?
-  author      Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media       Media[]
-  likes       Like[]
-  comments    Comment[]
-  saves       Save[]
-  reposts     Repost[]
-  hiddenFor   HiddenPost[]
-  tags        PostTag[]
-  stories     Story[]
+  restoredAt    DateTime?
+  // Мубодила ба Direct ва Story, на нусхаи пайванд (R-043)
+  shareCount    Int              @default(0)
+  kind          PostKind         @default(POST)
+  // Дар лента ва бахши Posts намоён аст. Барои Reel интихоби Share to Feed (010-AC23)
+  inFeed        Boolean          @default(true)
+  allowDownload Boolean          @default(false)
+  allowRemix    Boolean          @default(true)
+  // Дигарон дарозии клипҳо ва аудиоро гирифта метавонанд (R-168)
+  allowTemplate Boolean          @default(true)
+  // Trial Reel: обуначиён ва профил онро намебинанд (R-170)
+  trial         Boolean          @default(false)
+  // Remix бе асл намемонад (R-085)
+  remixOfId     String?
+  remixOf       Post?            @relation("remixes", fields: [remixOfId], references: [id], onDelete: Cascade)
+  remixes       Post[]           @relation("remixes")
+  audioId       String?
+  audio         Audio?           @relation("usedAudio", fields: [audioId], references: [id], onDelete: SetNull)
+  ownAudio      Audio?           @relation("sourcePost")
+  edit          ReelEdit?
+  clips         ReelClip[]
+  topics        PostTopic[]
+  views         PostView[]
+  preferences   PostPreference[]
+  shareMarks    ShareMark[]
+  shares        PostShare[]
+  followEvents  FollowEvent[]
+  author        Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media         Media[]
+  likes         Like[]
+  comments      Comment[]
+  saves         Save[]
+  reposts       Repost[]
+  hiddenFor     HiddenPost[]
+  tags          PostTag[]
+  stories       Story[]
 
   notifications Notification[]
+  place         String?
+  audioStartMs  Int                @default(0)
+  people        PostPerson[]
+  collaborators PostCollaborator[]
 
+  // Нашр ба вақти муайян, UTC (R-143)
+  publishAt       DateTime?
+  // «Бо ИИ сохта шудааст» (R-145)
+  aiLabel         Boolean         @default(false)
+  commentAudience CommentAudience @default(EVERYONE)
+  // Садои видеои пост хомӯш аст (R-146)
+  soundOff        Boolean         @default(false)
+  // Садои нави Reel: то анҷоми коркард нусхаи пешина намоён аст (R-146)
+  nextAudio       Json?
+  audioQueuedAt   DateTime?
+  audioFailed     Boolean         @default(false)
+
+  @@index([state, publishAt])
+  @@index([audioQueuedAt])
+  @@index([place])
   @@index([authorId, createdAt])
   @@index([authorId, publishedAt, id])
+  @@index([kind, state, publishedAt, id])
+  @@index([remixOfId])
+  @@index([audioId])
 }
 
 model Like {
@@ -270,8 +527,14 @@ model Comment {
   authorId  String
   parentId  String?
   body      String
+  // Номи стикер аз китобхона. Бо он body метавонад холӣ бошад (R-147)
+  sticker   String?
   state     CommentState  @default(VISIBLE)
+  // Калимаи Hidden Words-и соҳиби пост дорад: танҳо ӯ ва нависанда мебинанд (R-127)
+  hidden    Boolean       @default(false)
   pinnedAt  DateTime?
+  // Дар 15 дақиқаи аввал таҳрир шуд (R-195)
+  editedAt  DateTime?
   createdAt DateTime      @default(now())
   post      Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
   author    Account       @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -301,6 +564,9 @@ model Save {
   accountId String
   postId    String
   createdAt DateTime         @default(now())
+  // Қайди шахсӣ ва ёдраскунӣ, танҳо барои соҳиб (R-190)
+  note      String?
+  remindAt  DateTime?
   account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
   post      Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
   items     CollectionItem[]
@@ -308,17 +574,18 @@ model Save {
   @@id([accountId, postId])
   @@index([accountId, createdAt])
   @@index([postId])
+  @@index([remindAt])
 }
 
 model Collection {
-  id        String           @id @default(cuid())
+  id        String             @id @default(cuid())
   accountId String
   name      String
-  createdAt DateTime         @default(now())
-  account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now())
+  account   Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
   items     CollectionItem[]
+  members   CollectionMember[]
 
-  @@unique([id, accountId])
   @@index([accountId])
 }
 
@@ -326,14 +593,28 @@ model Collection {
 // accountId дар ҳарду калид: пост танҳо ба маҷмуаи ҳамон соҳиб медарояд
 model CollectionItem {
   collectionId String
+  // Кӣ илова кард: дар Collection-и муштарак он узв аст (R-148)
   accountId    String
   postId       String
   createdAt    DateTime   @default(now())
-  collection   Collection @relation(fields: [collectionId, accountId], references: [id, accountId], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   save         Save       @relation(fields: [accountId, postId], references: [accountId, postId], onDelete: Cascade)
 
   @@id([collectionId, postId])
   @@index([accountId, postId])
+}
+
+// Узви Collection-и муштарак (R-148). Соҳиб дар ин ҷо нест
+model CollectionMember {
+  collectionId String
+  accountId    String
+  status       InviteStatus @default(PENDING)
+  createdAt    DateTime     @default(now())
+  collection   Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  account      Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, accountId])
+  @@index([accountId, status])
 }
 
 model Repost {
@@ -367,6 +648,8 @@ model Report {
   kind       ReportKind
   targetId   String
   reason     ReportReason
+  // Нусхаи паём: баъди Unsend низ мемонад (009-AC33)
+  snapshot   Json?
   createdAt  DateTime     @default(now())
   reporter   Account      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
@@ -384,6 +667,7 @@ model Notification {
   postId      String?
   commentId   String?
   storyId     String?
+  liveId      String?
   active      Boolean          @default(true)
   readAt      DateTime?
   createdAt   DateTime         @default(now())
@@ -392,8 +676,10 @@ model Notification {
   post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
   comment     Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
   story       Story?           @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  live        Live?            @relation(fields: [liveId], references: [id], onDelete: Cascade)
 
   @@unique([recipientId, actorId, kind, targetKey])
+  @@index([liveId])
   @@index([recipientId, createdAt, id])
   @@index([actorId])
   @@index([postId])
@@ -441,10 +727,20 @@ model Story {
   author         Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   elements       StoryElement[]
   views          StoryView[]
+  opens          StoryOpen[]
   highlightItems HighlightItem[]
   coverOf        Highlight[]
   notifications  Notification[]
+  audioId        String?
+  audioStartMs   Int              @default(0)
+  aiLabel        Boolean          @default(false)
+  audio          Audio?           @relation("storyAudio", fields: [audioId], references: [id], onDelete: SetNull)
+  // Рӯйхати ҳазфшуда: ба касе намоён нест
+  listId         String?
+  list           PeopleList?      @relation(fields: [listId], references: [id], onDelete: SetNull)
 
+  @@index([audioId])
+  @@index([listId])
   @@index([authorId, expiresAt])
   @@index([mediaId])
   @@index([postId])
@@ -462,9 +758,35 @@ model StoryElement {
   accountId String?
   story     Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
   account   Account?         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Танҳо барои ADD_YOURS
+  chainId   String?
+  chain     StoryChain?      @relation(fields: [chainId], references: [id], onDelete: SetNull)
   answers   StoryAnswer[]
+  reminders StoryReminder[]
 
+  @@index([chainId])
   @@index([storyId])
+  @@index([accountId])
+}
+
+// Мавзӯи «Add Yours»: ҳамаи Stories-и як занҷир ба ҳамин сатр ишора мекунанд (R-159)
+model StoryChain {
+  id        String         @id @default(cuid())
+  prompt    String
+  createdAt DateTime       @default(now())
+  elements  StoryElement[]
+}
+
+// Кӣ ёдраскунии Countdown-ро фаъол кард. Баъди фиристодан сатр меравад (R-158)
+model StoryReminder {
+  elementId String
+  accountId String
+  at        DateTime
+  element   StoryElement @relation(fields: [elementId], references: [id], onDelete: Cascade)
+  account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([elementId, accountId])
+  @@index([at])
   @@index([accountId])
 }
 
@@ -491,6 +813,8 @@ model StoryView {
   accountId String
   createdAt DateTime  @default(now())
   likedAt   DateTime?
+  // Чанд фоизи Story дида шуд, калонтаринаш (R-164)
+  watched   Int       @default(0)
   story     Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
   account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
@@ -498,7 +822,56 @@ model StoryView {
   @@index([accountId])
 }
 
+// Ҳар кушодани Story, такрор низ (R-023). StoryView барои рӯйхати тамошобинон мемонад
+model StoryOpen {
+  id        String   @id @default(cuid())
+  storyId   String
+  accountId String
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
+  @@index([accountId])
+}
+
 // Танҳо соҳиб медонад, ки кӣ дар рӯйхат аст
+// Рӯйхатҳои номдори худӣ (R-179). Танҳо ба соҳибаш маълум
+model PeopleList {
+  id        String             @id @default(cuid())
+  ownerId   String
+  name      String
+  createdAt DateTime           @default(now())
+  owner     Account            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members   PeopleListMember[]
+  stories   Story[]
+  notes     Note[]
+  instants  Instant[]
+
+  @@index([ownerId])
+}
+
+model PeopleListMember {
+  listId    String
+  accountId String
+  list      PeopleList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([listId, accountId])
+  @@index([accountId])
+}
+
+// target Story-и owner-ро намебинад (R-163)
+model StoryHidden {
+  ownerId  String
+  targetId String
+  owner    Account @relation("storyHiddenOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target   Account @relation("storyHiddenTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, targetId])
+  @@index([targetId])
+}
+
 model CloseFriend {
   ownerId   String
   friendId  String
@@ -508,6 +881,45 @@ model CloseFriend {
 
   @@id([ownerId, friendId])
   @@index([friendId])
+}
+
+// Як ҳисоб як Note дорад (R-115). Кӣ онро мебинад: services/note.js
+model Note {
+  id         String        @id @default(cuid())
+  accountId  String        @unique
+  // Холӣ мешавад, агар мусиқӣ, ҷой ё стикер бошад
+  body       String
+  audience   NoteAudience  @default(FRIENDS)
+  audioId    String?
+  place      String?
+  sticker    String?
+  color      String?
+  createdAt  DateTime      @default(now())
+  expiresAt  DateTime
+  // Иҷозати шарҳ (R-178)
+  commentsOn Boolean       @default(false)
+  listId     String?
+  list       PeopleList?   @relation(fields: [listId], references: [id], onDelete: SetNull)
+  comments   NoteComment[]
+  account    Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  audio      Audio?        @relation(fields: [audioId], references: [id], onDelete: SetNull)
+
+  @@index([expiresAt])
+  @@index([audioId])
+  @@index([listId])
+}
+
+model NoteComment {
+  id        String   @id @default(cuid())
+  noteId    String
+  accountId String
+  body      String
+  createdAt DateTime @default(now())
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([noteId, createdAt])
+  @@index([accountId])
 }
 
 // coverStoryId холӣ: аввалин Story-и дастрас
@@ -535,53 +947,158 @@ model HighlightItem {
   @@index([storyId])
 }
 
-model Reel {
-  id        String           @id @default(cuid())
-  authorId  String
-  mediaId   String
-  state     PublicationState @default(PROCESSING)
-  createdAt DateTime         @default(now())
-  pinnedAt  DateTime?
-  media     Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
-  author    Account          @relation(fields: [authorId], references: [id], onDelete: Cascade)
-
-  @@index([authorId, createdAt])
-  @@index([mediaId])
-}
-
+// pairKey: калиди ҷуфт дар чати дунафара, холӣ дар гурӯҳ (ADR-0037)
 model Conversation {
-  id           String                    @id @default(cuid())
-  createdAt    DateTime                  @default(now())
-  messages     Message[]
-  participants ConversationParticipant[]
+  id            String                    @id @default(cuid())
+  pairKey       String?                   @unique
+  createdAt     DateTime                  @default(now())
+  messages      Message[]
+  participants  ConversationParticipant[]
+  scheduled     ScheduledMessage[]
+  // Реҷаи худнестшаванда (R-171): паёмҳои нав баъди дидан ва бастани чат нест мешаванд
+  vanishing     Boolean                   @default(false)
+  // Гурӯҳ (R-111): pairKey надорад. title холӣ: номҳои иштирокчиён
+  isGroup       Boolean                   @default(false)
+  title         String?
+  avatarMediaId String?
+  adminId       String?
+  admin         Account?                  @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  // Канал (R-177): танҳо adminId менависад, ҳар кас дохил мешавад
+  isChannel     Boolean                   @default(false)
+  avatar        Media?                    @relation(fields: [avatarMediaId], references: [id], onDelete: SetNull)
+
+  @@index([avatarMediaId])
+  @@index([adminId])
 }
 
+// clearedSeq: паёмҳои то ин рақам барои ин шахс ҳазф шудаанд. Папка сабт намешавад, ҳангоми хондан ҳисоб мешавад
 model ConversationParticipant {
   conversationId String
   accountId      String
   joinedAt       DateTime     @default(now())
+  acceptedAt     DateTime?
+  clearedSeq     Int          @default(0)
+  deliveredSeq   Int          @default(0)
+  seenSeq        Int          @default(0)
+  // Танҳо барои худи корбар (R-103, R-116)
+  pinnedAt       DateTime?
+  mutedUntil     DateTime?
+  archivedAt     DateTime?
+  // null: мисли барнома
+  theme          ChatTheme?
+  // Акси худ ба ҷойи фон (R-174)
+  wallpaperId    String?
+  wallpaper      Media?       @relation(fields: [wallpaperId], references: [id], onDelete: SetNull)
+  // Гурӯҳ: кӣ илова кард ва то кадом паём мебинад, агар баромада ё хориҷ шуда бошад
+  addedById      String?
+  leftSeq        Int?
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   account        Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@id([conversationId, accountId])
   @@index([accountId])
+  @@index([wallpaperId])
 }
 
+// seq: тартиби паём. version: рақами охирин тағйир, баъди қатъи шабака браузер аз он ҷо давом медиҳад
+// unsentAt: матн, файл ва корт нест шудаанд, сатр барои хабар ба браузерҳо мемонад
 model Message {
-  id              String       @id @default(cuid())
+  id              String            @id @default(cuid())
+  seq             Int               @unique @default(autoincrement())
+  version         Int               @default(autoincrement())
   conversationId  String
   senderId        String
   clientMessageId String
   body            String?
   mediaId         String?
-  createdAt       DateTime     @default(now())
-  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender          Account      @relation("sentMessages", fields: [senderId], references: [id], onDelete: Cascade)
-  media           Media?       @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  replyToId       String?
+  cardKind        CardKind?
+  cardId          String?
+  editedAt        DateTime?
+  unsentAt        DateTime?
+  // Калимаи Hidden Words-и қабулкунанда дорад: дархосташ ба папкаи пинҳон меравад (R-127)
+  flagged         Boolean           @default(false)
+  // Сатри хурди гурӯҳ ё занг: { kind, ... } (014, D4)
+  event           Json?
+  // Паёми худнестшаванда (R-171)
+  vanish          Boolean           @default(false)
+  // Барои ҳамаи иштирокчиён дар боло маҳкам (R-173)
+  pinnedAt        DateTime?
+  // Пурсиш (R-172): { question, options, multiple, closed }
+  poll            Json?
+  // Чорабинӣ (R-176): { title, place, startsAt, canceled }. remindAt холӣ: огоҳинома рафт ё лозим нест
+  plan            Json?
+  remindAt        DateTime?
+  createdAt       DateTime          @default(now())
+  pollVotes       PollVote[]
+  planAnswers     PlanAnswer[]
+  replyTo         Message?          @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies         Message[]         @relation("replies")
+  reactions       MessageReaction[]
+  conversation    Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender          Account           @relation("sentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  media           Media?            @relation(fields: [mediaId], references: [id], onDelete: SetNull)
 
   @@unique([conversationId, senderId, clientMessageId])
-  @@index([conversationId, createdAt])
+  @@index([conversationId, seq])
+  @@index([conversationId, version])
   @@index([mediaId])
+  @@index([replyToId])
+  @@index([vanish, unsentAt])
+  @@index([remindAt])
+}
+
+// option: рақами ҷавоб дар Message.poll.options
+model PollVote {
+  messageId String
+  accountId String
+  option    Int
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, accountId, option])
+  @@index([accountId])
+}
+
+enum PlanChoice {
+  GOING
+  MAYBE
+  NO
+}
+
+model PlanAnswer {
+  messageId String
+  accountId String
+  choice    PlanChoice
+  message   Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, accountId])
+  @@index([accountId])
+}
+
+// Ҷавоби тайёри Business (R-175)
+model QuickReply {
+  id        String   @id @default(cuid())
+  accountId String
+  shortcut  String
+  body      String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, shortcut])
+}
+
+model MessageReaction {
+  messageId String
+  accountId String
+  emoji     String
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, accountId])
+  @@index([accountId])
 }
 
 // Ҷавоби дархостҳои бо калиди Idempotency-Key иҷрошуда
@@ -625,6 +1142,16 @@ model EmailChallenge {
   createdAt     DateTime  @default(now())
 
   @@index([purpose, email])
+}
+
+// SMS-ҳои 24 соати охир барои ҳадҳо (R-283). Калидҳо ҳеши рақам ва суроғаи шабакаанд
+model SmsSend {
+  id         String   @id @default(cuid())
+  phoneKey   String
+  addressKey String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // Кӯшишҳои нодурусти вуруд. Калидҳо ҳеши ном ва суроғаи шабакаанд
@@ -680,4 +1207,518 @@ model ProblemReport {
   account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@index([accountId])
+}
+
+// Дастури коркарди Reel. Файли аслӣ бетағйир мемонад, пас коркардро такрор кардан мумкин аст
+model ReelEdit {
+  postId       String  @id
+  trimStartMs  Int     @default(0)
+  trimEndMs    Int?
+  // Кадри Cover аз оғози видеои буридашуда. coverMediaId: акси худи муаллиф ба ҷойи кадр
+  coverAtMs    Int     @default(0)
+  coverMediaId String?
+  audioStartMs Int     @default(0)
+  // Муаллиф аудио интихоб кардааст. Агар Post.audioId холӣ шуда бошад, он дастнорас аст (R-133)
+  withAudio    Boolean @default(false)
+  // Баландии садо, 0–100
+  videoVolume  Int     @default(100)
+  audioVolume  Int     @default(100)
+  // Субтитр: [{ startMs, endMs, text }] аз оғози видеои тайёр (R-167)
+  subtitles    Json?
+  post         Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  cover        Media?  @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+
+  @@index([coverMediaId])
+}
+
+// Клипи Reel (R-165): видео ё акс бо қисм, суръат ва гузариши худ. Аз онҳо як видеои асосӣ сохта мешавад
+model ReelClip {
+  id         String @id @default(cuid())
+  postId     String
+  position   Int
+  mediaId    String @unique
+  startMs    Int
+  endMs      Int
+  speed      Float  @default(1)
+  // CUT, BLACK ё WHITE: гузариш пеш аз ин клип
+  transition String @default("CUT")
+  post       Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media      Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
+}
+
+// ORIGINAL: садои худи Reel, title холӣ. UPLOAD: файли худи корбар
+model Audio {
+  id           String       @id @default(cuid())
+  kind         AudioKind
+  title        String?
+  ownerId      String?
+  mediaId      String?      @unique
+  sourcePostId String?      @unique
+  createdAt    DateTime     @default(now())
+  owner        Account?     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  media        Media?       @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  sourcePost   Post?        @relation("sourcePost", fields: [sourcePostId], references: [id], onDelete: Cascade)
+  posts        Post[]       @relation("usedAudio")
+  savedBy      SavedAudio[]
+  // Танҳо LIBRARY: файли client/public/library ва давомнокии он
+  file         String?
+  durationMs   Int?
+  stories      Story[]      @relation("storyAudio")
+  notes        Note[]
+  profiles     Profile[]    @relation("profileSong")
+
+  @@index([ownerId])
+}
+
+model SavedAudio {
+  accountId String
+  audioId   String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  audio     Audio    @relation(fields: [audioId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, audioId])
+  @@index([accountId, createdAt])
+  @@index([audioId])
+}
+
+// Интихоби муаллиф, то 3 (R-067). Ҳештеги ҳамном низ мавзӯъ аст: services/topics.js
+// Таблиғи намоишӣ бо холҳои виртуалӣ (R-230 – R-233)
+enum AdGoal {
+  PROFILE
+  CONTACT
+  VIEWS
+}
+
+enum AdState {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum PointKind {
+  GRANT
+  BUDGET
+  REFUND
+}
+
+model Ad {
+  id        String    @id @default(cuid())
+  accountId String
+  // null: мавод ҳазф шуд, таблиғ қатъ мешавад
+  postId    String?
+  goal      AdGoal
+  topics    Topic[]
+  budget    Int
+  spent     Int       @default(0)
+  // Моҳе, ки холаш сарф мешавад: «2026-12»
+  month     String
+  state     AdState   @default(ACTIVE)
+  createdAt DateTime  @default(now())
+  endsAt    DateTime
+  endedAt   DateTime?
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post?     @relation(fields: [postId], references: [id], onDelete: SetNull)
+  views     AdView[]
+
+  @@index([state, endsAt])
+  @@index([accountId, createdAt])
+  @@index([postId])
+}
+
+model AdView {
+  id        String   @id @default(cuid())
+  adId      String
+  viewerId  String
+  createdAt DateTime @default(now())
+  ad        Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  viewer    Account  @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@index([adId, viewerId, createdAt])
+  @@index([viewerId])
+}
+
+// Таърихи холҳо: ҳар гирифтан, буҷа ва баргашт
+model PointEntry {
+  id        String    @id @default(cuid())
+  accountId String
+  month     String
+  kind      PointKind
+  amount    Int
+  adId      String?
+  createdAt DateTime  @default(now())
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, month])
+}
+
+model PostTopic {
+  postId String
+  topic  Topic
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, topic])
+  @@index([topic])
+}
+
+// Як сатр барои ҳар оғози навозиш (R-023). Пок кардани таърих сатрро намебардорад, то омор кам нашавад
+model PostView {
+  id            String   @id @default(cuid())
+  accountId     String
+  postId        String
+  watchedMs     Int      @default(0)
+  completed     Boolean  @default(false)
+  historyHidden Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post          Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, postId, createdAt])
+  @@index([accountId, createdAt])
+  @@index([postId, createdAt])
+}
+
+model PostPreference {
+  accountId String
+  postId    String
+  kind      PreferenceKind
+  createdAt DateTime       @default(now())
+  account   Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, postId])
+  @@index([postId])
+}
+
+// Don't suggest this account (R-069): обуна қатъ намешавад
+model SuggestionBlock {
+  ownerId   String
+  targetId  String
+  createdAt DateTime @default(now())
+  owner     Account  @relation("suggestionOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target    Account  @relation("suggestionTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, targetId])
+  @@index([targetId])
+}
+
+// Корбар ин маводро ақаллан як бор мубодила кардааст: +8 танҳо як бор (R-068)
+// Favorites: танҳо байни обунаҳои қабулшуда (R-034). Бо қатъи обуна нест мешавад, services/followLog.js
+model Favorite {
+  ownerId   String
+  targetId  String
+  createdAt DateTime @default(now())
+  owner     Account  @relation("favoriteOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target    Account  @relation("favoriteTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, targetId])
+  @@index([targetId])
+}
+
+// Калима бо ҳарфи хурд нигоҳ дошта мешавад
+model HiddenWord {
+  id        String   @id @default(cuid())
+  ownerId   String
+  word      String
+  createdAt DateTime @default(now())
+  owner     Account  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, word])
+}
+
+model ShareMark {
+  accountId String
+  postId    String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, postId])
+  @@index([postId])
+}
+
+// Маълумоти касбӣ (R-024). Фаъол будани Business: Account.accountType. Баъди бозгашт сатр мемонад,
+// вале онро танҳо соҳиб мебинад (011-AC6)
+model Business {
+  accountId   String           @id
+  category    BusinessCategory
+  phone       String?
+  email       String?
+  address     String?
+  showPhone   Boolean          @default(false)
+  showEmail   Boolean          @default(false)
+  showAddress Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  account     Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+// Як сатр барои ҳар қабулкунанда ё Story: Post.shareCount вақт надорад (011)
+model PostShare {
+  id        String   @id @default(cuid())
+  accountId String
+  postId    String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([accountId])
+}
+
+// Оғоз ё қатъи обунаи қабулшуда. postId: Reel-е, ки обуна аз он омад (R-087)
+model FollowEvent {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  gained      Boolean
+  postId      String?
+  createdAt   DateTime @default(now())
+  follower    Account  @relation("followEventFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   Account  @relation("followEventTarget", fields: [followingId], references: [id], onDelete: Cascade)
+  post        Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([followingId, createdAt])
+  @@index([followerId])
+  @@index([postId])
+}
+
+// Танҳо барои профили Business сабт мешавад. Соҳиб номи бинандаро намебинад (011-AC19)
+model ProfileView {
+  id        String   @id @default(cuid())
+  profileId String
+  viewerId  String
+  createdAt DateTime @default(now())
+  profile   Account  @relation("profileViewTarget", fields: [profileId], references: [id], onDelete: Cascade)
+  viewer    Account  @relation("profileViewer", fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@index([viewerId])
+}
+
+enum DraftKind {
+  POST
+  STORY
+}
+
+// Интихобҳои Create пеш аз нашр. Танҳо соҳиб мебинад (ADR-0041)
+model Draft {
+  id        String    @id @default(cuid())
+  accountId String
+  kind      DraftKind
+  data      Json
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  media     Media[]
+
+  @@index([accountId, updatedAt])
+}
+
+// Одамони қайдшудаи пост. PostTag ҳештег аст
+// Ҳаммуаллиф (R-142). То қабул пост танҳо дар профили муаллиф аст
+model PostCollaborator {
+  postId    String
+  accountId String
+  status    InviteStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([postId, accountId])
+  @@index([accountId, status])
+}
+
+model PostPerson {
+  postId    String
+  accountId String
+  // Танҳо барои акс: файл ва ҷойи нуқта
+  mediaId   String?
+  x         Float?
+  y         Float?
+  createdAt DateTime @default(now())
+  // false: соҳиб ҳанӯз иҷозат надодааст, дар Tagged нест (R-156)
+  approved  Boolean  @default(true)
+  // Соҳиб онро ба тӯри худ илова кард
+  onGrid    Boolean  @default(false)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([postId, accountId])
+  @@index([accountId, createdAt])
+}
+
+enum ChatTheme {
+  LIGHT
+  DARK
+}
+
+enum ScheduledState {
+  WAITING
+  FAILED
+}
+
+// Паёми ба вақт мондашуда (R-105). Ҷадвали алоҳида: то ирсол ҳеҷ рӯйхати чат онро намебинад.
+model ScheduledMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  sendAt         DateTime
+  state          ScheduledState @default(WAITING)
+  createdAt      DateTime       @default(now())
+  conversation   Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         Account        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([state, sendAt])
+  @@index([senderId, conversationId])
+  @@index([conversationId])
+}
+
+// Акс аз камера, ки ҳар қабулкунанда як бор мебинад (R-136). Соҳиб нусхаро 1 сол дорад.
+model Instant {
+  id         String             @id @default(cuid())
+  accountId  String
+  mediaId    String             @unique
+  caption    String?
+  audience   NoteAudience       @default(FRIENDS)
+  collage    Boolean            @default(false)
+  createdAt  DateTime           @default(now())
+  expiresAt  DateTime
+  account    Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  media      Media              @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  recipients InstantRecipient[]
+  listId     String?
+  list       PeopleList?        @relation(fields: [listId], references: [id], onDelete: SetNull)
+
+  @@index([accountId, createdAt])
+  @@index([createdAt])
+}
+
+model InstantRecipient {
+  instantId    String
+  accountId    String
+  // Аз кадом рӯйхат интихоб шуд: ҳуқуқ ҳангоми кушодан аз рӯйи ҳамон санҷида мешавад.
+  viaClose     Boolean   @default(false)
+  openedAt     DateTime?
+  removedAt    DateTime?
+  screenshotAt DateTime?
+  reaction     String?
+  instant      Instant   @relation(fields: [instantId], references: [id], onDelete: Cascade)
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([instantId, accountId])
+  @@index([accountId, openedAt])
+}
+
+enum LiveStatus {
+  LIVE
+  ENDED
+}
+
+enum LiveGuestStatus {
+  INVITED
+  REQUESTED
+  JOINED
+  LEFT
+  REMOVED
+  DECLINED
+}
+
+enum LiveCommentKind {
+  COMMENT
+  QUESTION
+}
+
+enum LiveRecordingState {
+  RECORDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+// Эфири зинда (015). Як ҳисоб дар як вақт танҳо як эфир: index-и қисмӣ дар migration.
+model Live {
+  id              String         @id @default(cuid())
+  ownerId         String
+  title           String?
+  audience        StoryAudience  @default(ALL)
+  status          LiveStatus     @default(LIVE)
+  startedAt       DateTime       @default(now())
+  endedAt         DateTime?
+  endReason       String?
+  hearts          Int            @default(0)
+  commentsOff     Boolean        @default(false)
+  pinnedCommentId String?
+  shownQuestionId String?
+  // Аз кай боз пахшкунанда пайваст нест: баъди 60 сония эфир тамом мешавад (R-141)
+  hostLostAt      DateTime?
+  owner           Account        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  viewers         LiveViewer[]
+  guests          LiveGuest[]
+  comments        LiveComment[]
+  recording       LiveRecording?
+  notifications   Notification[]
+
+  @@index([ownerId, startedAt])
+  @@index([status])
+}
+
+model LiveViewer {
+  liveId    String
+  accountId String
+  joinedAt  DateTime  @default(now())
+  removedAt DateTime?
+  live      Live      @relation(fields: [liveId], references: [id], onDelete: Cascade)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([liveId, accountId])
+  @@index([accountId])
+}
+
+model LiveGuest {
+  liveId    String
+  accountId String
+  status    LiveGuestStatus
+  updatedAt DateTime        @default(now())
+  live      Live            @relation(fields: [liveId], references: [id], onDelete: Cascade)
+  account   Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([liveId, accountId])
+  @@index([accountId])
+}
+
+model LiveComment {
+  id         String          @id @default(cuid())
+  liveId     String
+  authorId   String
+  kind       LiveCommentKind @default(COMMENT)
+  body       String
+  // Restrict ё Hidden Words: танҳо нависандааш мебинад (015-AC13)
+  hidden     Boolean         @default(false)
+  // Савол ба экран баромада буд
+  answeredAt DateTime?
+  createdAt  DateTime        @default(now())
+  live       Live            @relation(fields: [liveId], references: [id], onDelete: Cascade)
+  author     Account         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([liveId, kind, createdAt])
+  @@index([authorId])
+}
+
+// Файлҳо дар MEDIA_ROOT бо номи live-..., дар ҷадвали Media нестанд (R-140)
+model LiveRecording {
+  liveId     String             @id
+  state      LiveRecordingState @default(RECORDING)
+  parts      Int                @default(0)
+  // Қисми сабт гум шудааст
+  incomplete Boolean            @default(false)
+  fileKey    String?
+  durationMs Int?
+  size       BigInt?
+  expiresAt  DateTime?
+  live       Live               @relation(fields: [liveId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }

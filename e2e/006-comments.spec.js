@@ -65,7 +65,7 @@ test("[006-AC6] dialog from the feed, inline on the post page, sheet on the phon
   await add(author, "нав", { createdAt: at(1) });
   const order = [/кӯҳна/, /миёна/, /нав/];
   const newest = [order[0], order[2], order[1]];
-  await reader(page, "/");
+  await reader(page, "/?variant=following");
   await button(cards(page).first(), "View all comments (3)").click();
   const dialog = page.getByRole("dialog", { name: "Comments" });
   await expect(dialog.locator("[data-comment]")).toHaveText(newest);
@@ -103,7 +103,7 @@ test("[006-AC7] [006-AC14] first comment: text, link, time and count stay after 
   await expect(comment.locator("b")).toHaveCount(0);
   await comment.getByRole("link", { name: `@${author.username}` }).click();
   await expect(page).toHaveURL(`/${author.username}`);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(
     button(cards(page).first(), "View all comments (1)"),
   ).toBeVisible();

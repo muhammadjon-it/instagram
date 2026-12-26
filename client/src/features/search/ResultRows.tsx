@@ -1,5 +1,6 @@
 "use client";
 
+import { Verified } from "@/shared/ui/Verified";
 import { Hash } from "lucide-react";
 import { FollowButton } from "@/features/profile/FollowButton";
 import { formatCount } from "@/features/profile/format";
@@ -26,7 +27,10 @@ export function PersonRow({
       <SafeLink href={`/${username}`} onClick={onOpen} className={LINK}>
         <Avatar name={username} mediaId={person.avatarMediaId} />
         <span className="min-w-0 text-sm">
-          <span className="block truncate font-semibold">{username}</span>
+          <span className="flex items-center gap-1 font-semibold">
+            <span className="truncate">{username}</span>
+            <Verified on={person.verified} />
+          </span>
           <span className="block truncate text-muted">
             {displayName && `${displayName} · `}
             {t.search.followers(formatCount(followerCount, locale))}

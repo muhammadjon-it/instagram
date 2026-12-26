@@ -1,4 +1,10 @@
 import { lockAccount } from "./accountState.js";
+import { dropFollows } from "./followLog.js";
+import { leaveAllGroups } from "./group.js";
+import { removeOldInstants } from "./instant.js";
+import { createLiveRecordings } from "./liveRecording.js";
+import { deletePosts, keysOf, mediaKeys, postFiles } from "./postFiles.js";
+import { removeLostRemixes } from "./remixSweep.js";
 import { createThrottle } from "./throttle.js";
 
 const HOUR = 60 * 60_000;
@@ -19,38 +25,69 @@ export function createAccountRemoval({
   const files = (client, ownerId) =>
     client.media.findMany({
       where: { ownerId, messages: { none: {} } },
-      select: { id: true, objectKey: true, displayKey: true },
+      select: mediaKeys,
     });
-  const removeFiles = async (rows) => {
-    for (const key of rows.flatMap((m) => [m.objectKey, m.displayKey]))
-      if (key) await storage.remove(key);
+  const removeFiles = async (keys) => {
+    for (const key of keys) await storage.remove(key);
   };
 
   async function remove(id) {
     // Файлҳо пеш аз сатрҳо: агар сервер дар миёна хомӯш шавад, такрор онҳоро меёбад.
     // Ин бехатар аст, чунки баъди deleteAt ҳисобро барқарор кардан мумкин нест.
-    await removeFiles(await files(db, id));
+    // Remix-ҳои дигарон аз Reel-ҳои ӯ низ мераванд (R-085).
+    await removeFiles(
+      keysOf([
+        ...(await files(db, id)),
+        ...(await postFiles(db, { authorId: id })),
+      ]),
+    );
+    await createLiveRecordings({ db, storage, now, logger }).removeAll(id);
     const left = await db.$transaction(async (tx) => {
       const row = await lockAccount(tx, id);
       if (row?.state !== "DELETING" || row.deleteAt > now()) return [];
       const media = await files(tx, id);
       const accountId = id;
-      await tx.post.deleteMany({ where: { authorId: id } });
+      const keys = await deletePosts(tx, { authorId: id });
       await tx.story.deleteMany({ where: { authorId: id } });
-      await tx.reel.deleteMany({ where: { authorId: id } });
       await tx.highlight.deleteMany({ where: { accountId } });
       await tx.storyView.deleteMany({ where: { accountId } });
       await tx.storyAnswer.deleteMany({ where: { accountId } });
+      await tx.storyReminder.deleteMany({ where: { accountId } });
       await tx.storyElement.deleteMany({ where: { accountId } });
+      await tx.live.deleteMany({ where: { ownerId: id } });
+      await tx.liveComment.deleteMany({ where: { authorId: id } });
+      await tx.liveViewer.deleteMany({ where: { accountId } });
+      await tx.liveGuest.deleteMany({ where: { accountId } });
       await tx.closeFriend.deleteMany({
         where: { OR: [{ ownerId: id }, { friendId: id }] },
       });
+      await tx.favorite.deleteMany({
+        where: { OR: [{ ownerId: id }, { targetId: id }] },
+      });
+      await tx.hiddenWord.deleteMany({ where: { ownerId: id } });
+      await tx.note.deleteMany({ where: { accountId } });
+      await tx.scheduledMessage.deleteMany({ where: { senderId: id } });
+      await tx.instantRecipient.deleteMany({ where: { accountId } });
+      await leaveAllGroups(tx, id);
       await tx.like.deleteMany({ where: { accountId } });
+      // Ҷавобҳои дигарон зери шарҳи ӯ низ мераванд, мисли ҳазфи худи шарҳ (006).
+      await tx.commentLike.deleteMany({ where: { accountId } });
+      await tx.comment.deleteMany({ where: { authorId: id } });
+      await tx.repost.deleteMany({ where: { accountId } });
+      await tx.collection.deleteMany({ where: { accountId } });
+      await tx.save.deleteMany({ where: { accountId } });
+      await tx.report.deleteMany({ where: { reporterId: id } });
       await tx.media.deleteMany({
         where: { id: { in: media.map((m) => m.id) } },
       });
-      await tx.follow.deleteMany({
-        where: { OR: [{ followerId: id }, { followingId: id }] },
+      // Барои дигарон ин қатъи обуна аст, омори худи ӯ пурра меравад.
+      await dropFollows(tx, { OR: [{ followerId: id }, { followingId: id }] });
+      await tx.followEvent.deleteMany({ where: { followingId: id } });
+      await tx.profileView.deleteMany({
+        where: { OR: [{ profileId: id }, { viewerId: id }] },
+      });
+      await tx.suggestionBlock.deleteMany({
+        where: { OR: [{ ownerId: id }, { targetId: id }] },
       });
       await tx.restriction.deleteMany({
         where: { OR: [{ ownerId: id }, { targetId: id }] },
@@ -67,26 +104,41 @@ export function createAccountRemoval({
         "twoFactor",
         "backupCode",
         "problemReport",
+        "postView",
+        "storyOpen",
+        "postShare",
+        "draft",
+        "postPerson",
+        "business",
+        "postPreference",
+        "hiddenPost",
+        "shareMark",
+        "savedAudio",
         "idempotencyRecord",
         "profile",
       ])
         await tx[model].deleteMany({ where: { accountId } });
       await tx.emailChallenge.deleteMany({
-        where: { email: { in: [row.email, row.username] } },
+        where: { email: { in: [row.email, row.username, row.phone ?? ""] } },
       });
-      for (const key of [
-        row.username,
-        `2fa:${id}`,
-        `recovery:${id}`,
-        `confirm:${id}`,
-      ])
-        await throttle.clear(key, tx);
-      // Номи корбар ва почта озод мешаванд.
+      await throttle.clear(
+        [
+          row.username,
+          row.email,
+          `2fa:${id}`,
+          `recovery:${id}`,
+          `confirm:${id}`,
+          ...(row.phone ? [row.phone, `recovery:${row.phone}`] : []),
+        ],
+        tx,
+      );
+      // Номи корбар, почта ва телефон озод мешаванд.
       await tx.account.update({
         where: { id },
         data: {
           username: `deleted_${id}`.toLowerCase(),
           email: `deleted_${id}@invalid`.toLowerCase(),
+          phone: null,
           passwordHash: "",
           birthDate: null,
           accountType: "PERSONAL",
@@ -95,13 +147,17 @@ export function createAccountRemoval({
           deleteAt: null,
         },
       });
-      return media;
+      return [...keys, ...keysOf(media)];
     });
     await removeFiles(left);
   }
 
   async function sweep() {
-    await db.authTicket.deleteMany({ where: { expiresAt: { lte: now() } } });
+    await removeFiles(await removeLostRemixes(db, now()));
+    await removeFiles(await removeOldInstants(db, now()));
+    const expired = { where: { expiresAt: { lte: now() } } };
+    await db.authTicket.deleteMany(expired);
+    await db.note.deleteMany(expired);
     const rows = await db.account.findMany({
       where: { state: "DELETING", deleteAt: { lte: now() } },
       select: { id: true },

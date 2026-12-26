@@ -18,6 +18,7 @@ export function ConfirmDialog({
   pending,
   onConfirm,
   onClose,
+  extra,
 }: {
   title: string;
   text?: string;
@@ -26,6 +27,8 @@ export function ConfirmDialog({
   pending: boolean;
   onConfirm: () => void;
   onClose: () => void;
+  // Амали дуюм, масалан «Нигоҳ доштани Draft»
+  extra?: false | { label: string; pending: boolean; run: () => void };
 }) {
   const t = useT();
   return (
@@ -44,6 +47,16 @@ export function ConfirmDialog({
           >
             {action}
           </Button>
+          {extra && (
+            <Button
+              size="profile"
+              variant="secondary"
+              pending={extra.pending}
+              onClick={extra.run}
+            >
+              {extra.label}
+            </Button>
+          )}
           <DialogClose asChild>
             <Button size="profile" variant="secondary">
               {t.profile.cancel}

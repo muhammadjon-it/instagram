@@ -25,6 +25,10 @@ export default {
         title: "Махфият",
         hint: "Ҳисоби пӯшида ва ҳисобҳои басташуда",
       },
+      lists: {
+        title: "Рӯйхатҳои ман",
+        hint: "Рӯйхатҳо барои Story ва Note, пинҳон кардани Story",
+      },
       "close-friends": {
         title: "Дӯстони наздик",
         hint: "Кӣ Stories-и махсусро мебинад",
@@ -41,6 +45,22 @@ export default {
         title: "Намуд",
         hint: "Равшан, торик ё мисли дастгоҳ",
       },
+      activity: {
+        title: "Фаъолияти шумо",
+        hint: "Лайкҳо ва шарҳҳои шумо",
+      },
+      history: {
+        title: "Таърихи тамошо",
+        hint: "Reels, ки шумо дидед",
+      },
+      content: {
+        title: "Танзими мундариҷа",
+        hint: "Баргузида, тавсияҳо, калимаҳои пинҳон",
+      },
+      business: {
+        title: "Навъ ва абзорҳои аккаунт",
+        hint: "Business, категория, тамос ва омор",
+      },
       data: {
         title: "Маълумоти шумо",
         hint: "Боргирии архиви ZIP",
@@ -52,6 +72,9 @@ export default {
     },
     notificationsHint:
       "Навъи хомӯшкардашуда дигар намеояд. Огоҳиномаҳои пешина мемонанд.",
+    activeStatus: "Нишон додани фаъолият",
+    activeStatusHint:
+      "Одамоне, ки шумо обунаед ё бо онҳо чат доред, мебинанд, ки шумо кай фаъол будед. Агар хомӯш кунед, шумо низ ҳолати дигаронро намебинед.",
     notificationKinds: {
       LIKE: "Лайк",
       COMMENT: "Шарҳ ба нашр",
@@ -64,6 +87,18 @@ export default {
       FOLLOW_ACCEPTED: "Қабули дархости шумо",
       STORY_LIKE: "Лайки Story",
       STORY_MENTION: "Қайди шумо дар Story",
+      POST_TAG: "Қайди шумо дар пост",
+      COLLAB_INVITE: "Даъват ба ҳаммуаллифӣ",
+      COLLAB_ACCEPTED: "Қабули ҳаммуаллифӣ",
+      COLLECTION_INVITE: "Даъват ба маҷмуа",
+      CHAT_EVENT: "Ёдраскунии чорабинӣ",
+      SAVE_REMINDER: "Ёдраскунии захираҳо",
+      COUNTDOWN: "Хотиррасонии рӯйдод",
+      MESSAGE: "Паёмҳо",
+      STORY_REPLY: "Ҷавоб ба Story",
+      LIVE_STARTED: "Эфири зинда",
+      LIVE_INVITE: "Даъват ба эфир",
+      INSTANT_SCREENSHOT: "Скриншоти Instant",
     },
     currentPassword: "Пароли ҷорӣ",
     logoutAll: "Баромадан аз ҳамаи дастгоҳҳо",
@@ -134,6 +169,13 @@ export default {
       download: "Боргирии ZIP",
       part: (part: number, total: number) => `Қисми ${part} аз ${total}`,
     },
+    emailConfirm: {
+      title: "Почта илова нашудааст",
+      hint: "Шумо бо SMS сабти ном кардед. Почта барои 2FA бо Email лозим аст ва ҳангоми гум кардани рақам паролро барқарор мекунад.",
+      open: "Илова кардани почта",
+      send: "Фиристодани рамз",
+      done: "Почта илова шуд",
+    },
     account: {
       deactivate: "Хомӯш кардани ҳисоб",
       deactivateHint:
@@ -145,6 +187,12 @@ export default {
       deleteTitle: "Ҳисобро нест мекунед?",
       deleteText: (date: string) =>
         `Ҳисоб ${date} барнагардонданӣ нест мешавад: профил, нашрҳо, обунаҳо ва файлҳо. Паёмҳои шумо дар чати дигарон мемонанд.`,
+    },
+    activity: {
+      likes: "Лайкҳо",
+      comments: "Шарҳҳо",
+      noLikes: "Шумо ҳанӯз чизеро лайк накардаед",
+      noComments: "Шумо ҳанӯз шарҳ нанавиштаед",
     },
     more: {
       toDark: "Намуди торик",
@@ -189,6 +237,10 @@ export default {
         title: "Конфиденциальность",
         hint: "Закрытый аккаунт и заблокированные",
       },
+      lists: {
+        title: "Мои списки",
+        hint: "Списки для Stories и заметок, скрытие Stories",
+      },
       "close-friends": {
         title: "Близкие друзья",
         hint: "Кто видит особые истории",
@@ -205,6 +257,22 @@ export default {
         title: "Оформление",
         hint: "Светлое, тёмное или как в системе",
       },
+      activity: {
+        title: "Ваши действия",
+        hint: "Ваши отметки «Нравится» и комментарии",
+      },
+      history: {
+        title: "История просмотров",
+        hint: "Видео Reels, которые вы смотрели",
+      },
+      content: {
+        title: "Настройки контента",
+        hint: "Избранное, рекомендации, скрытые слова",
+      },
+      business: {
+        title: "Тип аккаунта и инструменты",
+        hint: "Business, категория, контакты и статистика",
+      },
       data: {
         title: "Ваши данные",
         hint: "Скачать архив ZIP",
@@ -216,6 +284,9 @@ export default {
     },
     notificationsHint:
       "Выключенный вид больше не приходит. Прежние уведомления остаются.",
+    activeStatus: "Показывать сетевой статус",
+    activeStatusHint:
+      "Люди, на которых вы подписаны или с которыми переписываетесь, видят, когда вы были в сети. Если выключить, вы тоже не увидите статус других.",
     notificationKinds: {
       LIKE: "Нравится",
       COMMENT: "Комментарии к публикации",
@@ -228,6 +299,18 @@ export default {
       FOLLOW_ACCEPTED: "Принятые запросы",
       STORY_LIKE: "Отметки «Нравится» историй",
       STORY_MENTION: "Отметки вас в историях",
+      POST_TAG: "Отметки вас на публикациях",
+      COLLAB_INVITE: "Приглашение в соавторы",
+      COLLAB_ACCEPTED: "Согласие соавтора",
+      COLLECTION_INVITE: "Приглашение в подборку",
+      CHAT_EVENT: "Напоминания о событиях в чате",
+      SAVE_REMINDER: "Напоминания о сохранённом",
+      COUNTDOWN: "Напоминания о событиях",
+      MESSAGE: "Сообщения",
+      STORY_REPLY: "Ответы на историю",
+      LIVE_STARTED: "Прямые эфиры",
+      LIVE_INVITE: "Приглашения в эфир",
+      INSTANT_SCREENSHOT: "Скриншот Instant",
     },
     currentPassword: "Текущий пароль",
     logoutAll: "Выйти на всех устройствах",
@@ -298,6 +381,13 @@ export default {
       download: "Скачать ZIP",
       part: (part: number, total: number) => `Часть ${part} из ${total}`,
     },
+    emailConfirm: {
+      title: "Почта не добавлена",
+      hint: "Вы зарегистрировались по SMS. Почта нужна для 2FA по Email и поможет восстановить пароль, если вы потеряете номер.",
+      open: "Добавить почту",
+      send: "Отправить код",
+      done: "Почта добавлена",
+    },
     account: {
       deactivate: "Отключить аккаунт",
       deactivateHint:
@@ -309,6 +399,12 @@ export default {
       deleteTitle: "Удалить аккаунт?",
       deleteText: (date: string) =>
         `Аккаунт безвозвратно удалится ${date}: профиль, публикации, подписки и файлы. Ваши сообщения останутся в чатах у других.`,
+    },
+    activity: {
+      likes: "Нравится",
+      comments: "Комментарии",
+      noLikes: "Вы пока ничего не отметили",
+      noComments: "Вы пока не оставляли комментариев",
     },
     more: {
       toDark: "Тёмная тема",
@@ -353,6 +449,10 @@ export default {
         title: "Privacy",
         hint: "Private account and blocked accounts",
       },
+      lists: {
+        title: "My lists",
+        hint: "Lists for stories and notes, hiding stories",
+      },
       "close-friends": {
         title: "Close Friends",
         hint: "Who sees your special stories",
@@ -369,6 +469,22 @@ export default {
         title: "Appearance",
         hint: "Light, dark or same as device",
       },
+      activity: {
+        title: "Your activity",
+        hint: "Your likes and comments",
+      },
+      history: {
+        title: "Watch history",
+        hint: "Reels you have watched",
+      },
+      content: {
+        title: "Content preferences",
+        hint: "Favorites, suggestions, hidden words",
+      },
+      business: {
+        title: "Account type and tools",
+        hint: "Business, category, contact and insights",
+      },
       data: {
         title: "Your data",
         hint: "Download a ZIP archive",
@@ -380,6 +496,9 @@ export default {
     },
     notificationsHint:
       "A type you turn off no longer arrives. Earlier notifications stay.",
+    activeStatus: "Show activity status",
+    activeStatusHint:
+      "People you follow or chat with can see when you were last active. If you turn this off, you won't see the status of others either.",
     notificationKinds: {
       LIKE: "Likes",
       COMMENT: "Comments on your posts",
@@ -392,6 +511,18 @@ export default {
       FOLLOW_ACCEPTED: "Accepted requests",
       STORY_LIKE: "Story likes",
       STORY_MENTION: "Mentions of you in stories",
+      POST_TAG: "Tags of you in posts",
+      COLLAB_INVITE: "Collaboration invites",
+      COLLAB_ACCEPTED: "Accepted collaborations",
+      COLLECTION_INVITE: "Collection invites",
+      CHAT_EVENT: "Chat event reminders",
+      SAVE_REMINDER: "Saved post reminders",
+      COUNTDOWN: "Countdown reminders",
+      MESSAGE: "Messages",
+      STORY_REPLY: "Story replies",
+      LIVE_STARTED: "Live videos",
+      LIVE_INVITE: "Live invitations",
+      INSTANT_SCREENSHOT: "Instant screenshots",
     },
     currentPassword: "Current password",
     logoutAll: "Log out of all devices",
@@ -462,6 +593,13 @@ export default {
       download: "Download ZIP",
       part: (part: number, total: number) => `Part ${part} of ${total}`,
     },
+    emailConfirm: {
+      title: "No email yet",
+      hint: "You signed up by SMS. An email is needed for 2FA by email and helps you reset the password if you lose your number.",
+      open: "Add email",
+      send: "Send the code",
+      done: "Email added",
+    },
     account: {
       deactivate: "Deactivate account",
       deactivateHint:
@@ -473,6 +611,12 @@ export default {
       deleteTitle: "Delete your account?",
       deleteText: (date: string) =>
         `The account is deleted for good on ${date}: profile, posts, follows and files. Your messages stay in other people's chats.`,
+    },
+    activity: {
+      likes: "Likes",
+      comments: "Comments",
+      noLikes: "You haven't liked anything yet",
+      noComments: "You haven't commented yet",
     },
     more: {
       toDark: "Dark mode",

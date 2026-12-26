@@ -5,8 +5,8 @@ export const HOUR = 60 * 60_000;
 export const DAY = 24 * HOUR;
 
 // Дунёи хурд барои тестҳои Story: одамон, обуна, Story-и тайёр дар база.
-export async function startStories() {
-  const s = await startStack();
+export async function startStories(options) {
+  const s = await startStack(options);
   let number = 0;
   const w = {
     s,

@@ -72,7 +72,7 @@ export function PeopleDialog({
             onChange={(event) => setText(event.target.value)}
           />
         </div>
-        <div className="h-[50dvh] overflow-y-auto md:h-90">
+        <div className="h-[50dvh] overflow-y-auto md:h-[min(360px,90dvh-128px)]">
           {people.isPending ? (
             <PeopleSkeleton />
           ) : people.isError && !people.data ? (

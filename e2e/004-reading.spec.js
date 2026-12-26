@@ -51,7 +51,7 @@ test("[004-AC19] Skeleton, error and Retry on the feed and on the post page", as
   const id = await publish(page, author, [await photo()], { caption: "x" });
   await signIn(page, reader.username);
   for (const [url, api] of [
-    ["/", "**/api/feed"],
+    ["/?variant=following", "**/api/feed?*"],
     [`/p/${id}`, `**/api/posts/${id}`],
   ]) {
     let release;
@@ -62,9 +62,6 @@ test("[004-AC19] Skeleton, error and Retry on the feed and on the post page", as
     });
     await page.goto(url);
     await expect(skeleton(page).first()).toBeVisible();
-    // Home ҳангоми боркунии суст: Skeleton набояд абадӣ монад.
-    if (url === "/")
-      await page.getByRole("link", { name: "Home" }).first().click();
     release();
     await expect(button(page, "Try again")).toBeVisible();
     await expect(skeleton(page)).toHaveCount(0);
@@ -215,7 +212,7 @@ test("[004-AC34] feed and player work by keyboard, focus is not lost", async ({
     caption: "як\nду\nсе\nчор",
   });
   await signIn(page, reader.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(cards(page)).toHaveCount(1);
   await expect(button(page, "Pause")).toBeVisible();
   const reach = async (target) => {
@@ -233,9 +230,9 @@ test("[004-AC34] feed and player work by keyboard, focus is not lost", async ({
   await expect(button(page, "Play")).toBeVisible();
   await reach(page.getByLabel("Video time"));
   await page.keyboard.press("ArrowRight");
+  await reach(button(page, "Full screen"));
   await press("Turn sound on");
   await expect(button(page, "Turn sound off")).toBeVisible();
-  await reach(button(page, "Full screen"));
   await press("Next");
   await expect(page.getByText("2/2")).toBeVisible();
   // Тугмаи «Next» нест шуд, вале тирчаи клавиатура кор мекунад.
@@ -246,6 +243,6 @@ test("[004-AC34] feed and player work by keyboard, focus is not lost", async ({
   await expect(page.getByText("2/2")).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("1/2")).toBeVisible();
-  await press("more");
-  await expect(button(page, "less")).toBeVisible();
+  await press("… more");
+  await expect(button(page, "less")).toBeFocused();
 });

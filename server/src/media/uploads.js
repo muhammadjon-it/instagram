@@ -1,5 +1,5 @@
 import { withTransaction } from "../db/transaction.js";
-import { appError, forbidden } from "../utils/errors.js";
+import { appError, forbidden, invalid } from "../utils/errors.js";
 import { lockPosts, retryPublications } from "../services/publication.js";
 import { probeMedia } from "./probe.js";
 import { mediaRules, validateMedia } from "./validate.js";
@@ -30,13 +30,28 @@ export function createUploadService({ db, storage }) {
     if (!result.ok) throw appError(400, result.code, result.fieldErrors);
   };
   return {
-    async init(client, accountId, { kind, mimeType, byteSize, durationMs }) {
+    async init(
+      client,
+      accountId,
+      { kind, mimeType, byteSize, durationMs, effect = null },
+    ) {
       check({ kind, mimeType, byteSize, durationMs });
+      // Boomerang танҳо барои видеои Story аст (R-161).
+      if (
+        effect !== null &&
+        !(
+          effect === "BOOMERANG" &&
+          kind === "story" &&
+          mimeType.startsWith("video/")
+        )
+      )
+        throw invalid("effect");
       return toUpload(
         await client.media.create({
           data: {
             ownerId: accountId,
             kind,
+            effect,
             mimeType,
             byteSize,
             durationMs: mimeType.startsWith("image/") ? null : durationMs,
@@ -94,7 +109,12 @@ export function createUploadService({ db, storage }) {
       const media = await owned(client, id, accountId);
       if (!media.objectKey) throw appError(409, "UPLOAD_INCOMPLETE");
       await client.media.updateMany({
-        where: { id, queuedAt: null },
+        // Draft-ро танҳо нашр ба навбат мегузорад (services/reel.js).
+        where: {
+          id,
+          queuedAt: null,
+          OR: [{ postId: null }, { post: { state: { not: "DRAFT" } } }],
+        },
         data: { queuedAt: new Date() },
       });
       // Агар ҷавоби аввал гум шуда бошад, такрори complete файлро боз ба навбат мегузорад.

@@ -31,13 +31,13 @@ test("[005-AC35] [005-AC36] More on a computer and a phone, report a problem", a
   await more(page);
   for (const name of [
     "Settings",
+    "Your activity",
     "Dark mode",
     "Report a problem",
     "Switch accounts",
     "Log out",
   ])
     await expect(item(page, name)).toBeVisible();
-  await expect(item(page, "Your activity")).toHaveCount(0);
   await shot(page, info, "more-375");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -83,7 +83,7 @@ test("[005-AC37] [005-AC38] add an account with 2FA, switch back, other tabs fol
 
   const tab = await context.newPage();
   await tab.goto("/settings/privacy");
-  await expect(tab.getByRole("switch")).toBeVisible();
+  await expect(tab.getByRole("switch").first()).toBeVisible();
   await more(page);
   await item(page, "Switch accounts").click();
   await expect(
@@ -117,7 +117,7 @@ test("[005-AC37] add an account by creating a new one, the old one stays", async
   await button(form, "I already have an account").click();
   await expect(button(form, "Log in")).toBeVisible();
   await button(form, "Create new account").click();
-  await field(form, "Email").fill(email);
+  await field(form, "Mobile number or email").fill(email);
   await field(form, "Password").fill(PASSWORD);
   await form.getByLabel("Day").selectOption("31");
   await form.getByLabel("Month").selectOption("1");
@@ -164,7 +164,9 @@ test("[005-AC39] an ended session asks for the password", async ({ page }) => {
   });
   await expect(row).toContainText("Log in again");
   await row.click();
-  await expect(field(switcher(page), "Username")).toHaveValue(first.username);
+  await expect(field(switcher(page), "Username, phone or email")).toHaveValue(
+    first.username,
+  );
   await field(switcher(page), "Password").fill(PASSWORD);
   await button(switcher(page), "Log in").click();
   await inside(page, first);

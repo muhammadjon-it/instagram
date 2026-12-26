@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, endSession, type ApiError } from "@/shared/api/client";
 import { sendFile } from "@/shared/api/upload";
 import { refreshOwnPosts, type Post } from "../api";
+import { optionsBody, timeProblem } from "../options/values";
 import {
   changeItem,
   chosenAspect,
@@ -10,6 +11,8 @@ import {
   useCreate,
   type Item,
 } from "./createStore";
+import { sendCover } from "@/features/reels/create/saveReel";
+import { deleteDraft, DRAFTS } from "./drafts";
 import { applyLook } from "./looks";
 
 const PARALLEL = 2;
@@ -63,11 +66,34 @@ async function sendItem(item: Item, signal: AbortSignal) {
 }
 
 async function createPost(): Promise<string> {
-  const { items, ratio, caption } = get();
+  const { items, ratio, caption, topics, place, people, music, options } =
+    get();
+  const covers = new Map<string, { atMs: number } | { mediaId: string }>();
+  for (const item of items)
+    if (item.isVideo && item.cover)
+      covers.set(
+        item.key,
+        "file" in item.cover
+          ? { mediaId: await sendCover(item.cover.file) }
+          : item.cover,
+      );
   const body = {
     caption,
+    topics,
     aspect: chosenAspect(ratio, items),
-    media: items.map((item) => ({ id: item.uploadId, ...item.crop })),
+    media: items.map((item) => ({
+      id: item.uploadId,
+      ...item.crop,
+      alt: item.alt?.trim() || undefined,
+      cover: covers.get(item.key),
+    })),
+    place: place.trim() || undefined,
+    people: people.map(({ accountId, itemKey, x, y }) => {
+      const file = items.find((item) => item.key === itemKey);
+      return file ? { accountId, mediaId: file.uploadId, x, y } : { accountId };
+    }),
+    ...optionsBody(options),
+    audio: music ? { id: music.audio.id, startMs: music.startMs } : undefined,
   };
   const text = JSON.stringify(body);
   if (text !== lastBody) {
@@ -105,6 +131,8 @@ const answered = () =>
 async function publish(client: QueryClient) {
   const { phase } = get();
   if (phase !== "caption" && phase !== "interrupted") return;
+  // Вақти интихобшуда дар ин миён гузашт: майдон хаторо нишон медиҳад.
+  if (timeProblem(get().options.publishAt)) return set({ phase: "caption" });
   abort = new AbortController();
   const { signal } = abort;
   set({ phase: "uploading", error: null });
@@ -124,8 +152,14 @@ async function publish(client: QueryClient) {
   if (signal.aborted) return;
   set({ phase: "creating" });
   try {
+    const { draftId } = get();
     const postId = await createPost();
     forgetCaption();
+    if (draftId)
+      await deleteDraft(draftId).then(
+        () => client.invalidateQueries({ queryKey: DRAFTS }),
+        () => {},
+      );
     // Равзана дар ин миён пӯшида шуд: ҳолатро навори болои лента нишон медиҳад.
     if (get().open) set({ postId, phase: "processing" });
     else resetCreate();

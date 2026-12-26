@@ -33,7 +33,7 @@ test("[006-AC1] [006-AC7] two accounts: like, comment, answer, save, repost, arc
     await expect(page.getByText(text)).toBeVisible();
   };
 
-  await reader.goto("/");
+  await reader.goto("/?variant=following");
   await button(cards(reader), "Like").click();
   await expect(button(reader, "1 like")).toBeVisible();
   await reader.goto(`/p/${postId}`);
@@ -41,7 +41,7 @@ test("[006-AC1] [006-AC7] two accounts: like, comment, answer, save, repost, arc
   await button(reader, "Save").click();
   await expect(button(reader, "Save")).toHaveAttribute("aria-pressed", "true");
   await button(reader, "Repost").click();
-  await button(reader.getByRole("dialog"), "Repost").click();
+  await expect(button(reader, "Add your thoughts…")).toBeVisible();
   await expect(reader.getByRole("dialog")).toHaveCount(0);
 
   await author.goto(`/p/${postId}`);

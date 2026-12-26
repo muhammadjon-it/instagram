@@ -20,7 +20,7 @@ const setup = async (page) => {
   });
   return { author, postId };
 };
-const reader = async (page, author, path = "/") => {
+const reader = async (page, author, path = "/?variant=following") => {
   const account = await addAccount("reader");
   await addFollow(account, author);
   await signIn(page, account.username);
@@ -44,7 +44,11 @@ test("[006-AC30] menu of another person's post in the feed and on its page", asy
   await openMenu(page);
   const all = [
     "Report",
+    "Interested",
+    "Not interested",
+    "Don't suggest this account",
     "Unfollow",
+    "Add to favorites",
     "Mute this account's posts",
     "Hide",
     "Go to post",
@@ -174,7 +178,7 @@ test("[006-AC35] mute keeps the follow, undo returns the posts", async ({
       }),
     )
     .toBe(0);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(cards(page)).toHaveCount(1);
 });
 
@@ -224,7 +228,7 @@ test("[006-AC36] [006-AC39] own menu: items, hide and show the like count", asyn
   await signIn(page, fan.username);
   await page.goto(`/p/${postId}`);
   await expect(button(page, "Like")).toBeVisible();
-  await expect(page.getByText("1 like")).toHaveCount(0);
+  await expect(button(page, "1 like")).toHaveCount(0);
   await signIn(page, author.username);
   await page.goto(`/p/${postId}`);
   await choose(page, "Show like count");

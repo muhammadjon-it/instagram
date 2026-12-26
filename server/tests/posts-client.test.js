@@ -53,7 +53,7 @@ test("[004-AC23] time is relative in three languages", () => {
   );
   assert.deepEqual(
     [0, 5, 180, 2880].map((m) => at(m, "ru")),
-    ["только что", "5 мин", "3 ч", "2 дн"],
+    ["только что", "5 мин.", "3 ч.", "2 дн."],
   );
   assert.deepEqual(
     [0, 5, 180, 2880].map((m) => at(m, "en")),

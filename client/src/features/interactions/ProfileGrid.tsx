@@ -1,10 +1,13 @@
 "use client";
 
+import { PromoteButton } from "@/features/ads/Promote";
+import { useMe } from "@/features/auth/session";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Copy, Heart, MessageCircle, Pin, Repeat2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Copy, Heart, MessageCircle, Pin } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import type { Post } from "@/features/posts/api";
+import { postPath, type Post } from "@/features/posts/api";
+import { Thumb } from "@/features/posts/Thumb";
 import { formatCount } from "@/features/profile/format";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
@@ -16,6 +19,7 @@ import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { startProgress } from "@/shared/ui/NavProgress";
 import { PostDialog } from "./PostDialog";
 import { PostTile } from "./PostTile";
+import { RepostIcon } from "./RepostIcon";
 
 export const PROFILE_GRID = "grid grid-cols-3 gap-0.5";
 
@@ -28,26 +32,39 @@ export function PostGrid({
   onOpen?: (id: string) => void;
 }) {
   const router = useRouter();
+  const me = useMe();
+  // Танҳо дар профили худ ва танҳо Business (R-231).
+  const canPromote =
+    usePathname() === `/${me.username}` && me.accountType === "BUSINESS";
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = (id: string) => {
+  const open = ({ id, isReel }: ContentItem) => {
     onOpen?.(id);
-    if (matchMedia("(min-width: 48rem)").matches) return setOpenId(id);
-    startProgress(`/p/${id}`);
-    router.push(`/p/${id}`);
+    // Reel ҳамеша дар плеери худ кушода мешавад (010-AC9).
+    if (!isReel && matchMedia("(min-width: 48rem)").matches)
+      return setOpenId(id);
+    const path = postPath({ id, kind: isReel ? "REEL" : "POST" });
+    startProgress(path);
+    router.push(path);
   };
   return (
     <>
       <ul className={PROFILE_GRID}>
         {items.map((item, index) => (
-          <li key={item.id}>
-            <Tile item={item} index={index + 1} onOpen={() => open(item.id)} />
+          <li key={item.id} className="group/tile relative">
+            <Tile item={item} index={index + 1} onOpen={() => open(item)} />
+            {canPromote && item.kind === "posts" && (
+              <PromoteButton
+                item={item}
+                className="absolute inset-x-2 bottom-2 z-10 opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100 max-md:hidden"
+              />
+            )}
           </li>
         ))}
       </ul>
       {openId && (
         <PostDialog
           id={openId}
-          ids={items.map((item) => item.id)}
+          ids={items.filter((item) => !item.isReel).map((item) => item.id)}
           onChange={setOpenId}
           onClose={() => setOpenId(null)}
         />
@@ -94,23 +111,18 @@ export function Tile({
       className="group relative block aspect-3/4 w-full overflow-hidden bg-surface focus-visible:z-10"
     >
       <span className="sr-only">{t.profile.openPost(index)}</span>
-      {isVideo ? (
-        <video
-          src={`${cover.url}#t=0.1`}
-          muted
-          playsInline
-          preload="metadata"
-          className="size-full object-cover"
+      {cover && (
+        <Thumb
+          media={cover}
+          grid={item.grid}
+          alt={item.caption ?? ""}
+          className="size-full"
         />
-      ) : (
-        cover && (
-          <img
-            src={cover.url}
-            alt={item.caption ?? ""}
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        )
+      )}
+      {item.trial && (
+        <span className="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-semibold text-white">
+          {t.reelExtras.trial.badge}
+        </span>
       )}
       <span className="absolute top-2 right-2 flex gap-1.5 text-white">
         {item.pinned && (
@@ -198,7 +210,7 @@ export function RepostGrid({ accountId }: { accountId: string }) {
     );
   const reposts = query.data.pages.flatMap((page) => page.reposts);
   if (!reposts.length)
-    return <Empty icon={Repeat2} title={t.profile.empty.reposts} />;
+    return <Empty icon={RepostIcon} title={t.profile.empty.reposts} />;
   return (
     <>
       <ul className={PROFILE_GRID}>

@@ -1,2 +1,15 @@
 {"ts":"2026-12-24T14:49:09.864Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}
 {"ts":"2026-12-24T14:58:45.787Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}
+{"ts":"2026-12-24T19:26:57.315Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"wrong","detail":"hor's own ring undefined | | 24 | ❌ | wrong start point for Highlights | | 34 | ❌ | contradicts AC40, AC42 | | 42 | ❌ | no-permission and load states missing | | all others | ✅ | EARS, ID and"}
+{"ts":"2026-12-25T03:15:01.032Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}
+{"ts":"2026-12-25T14:40:05.290Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}
+{"ts":"2026-12-26T04:40:02.131Z","source":"hook","event":"PreToolUse","rule":"approval","decision":"deny","detail":"Edit changes/017-create-extras/spec.md"}
+{"ts":"2026-12-26T06:12:57.686Z","source":"hook","event":"PreToolUse","rule":"approval","decision":"deny","detail":"Edit changes/017-create-extras/spec.md"}
+{"ts":"2026-12-26T06:41:37.706Z","source":"hook","event":"PreToolUse","rule":"approval","decision":"deny","detail":"Edit changes/017-create-extras/spec.md"}
+{"ts":"2026-12-26T07:42:12.266Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"wrong","detail":"Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first. #"}
+{"ts":"2026-12-26T08:23:15.719Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}
+{"ts":"2026-12-26T08:43:01.071Z","source":"hook","event":"PreToolUse","rule":"approval","decision":"deny","detail":"Edit changes/013-direct-extras/spec.md"}
+{"ts":"2026-12-26T10:29:16.053Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"wrong","detail":"Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first. #"}
+{"ts":"2026-12-26T10:44:08.293Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"wrong","detail":"Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first. #"}
+{"ts":"2026-12-26T10:45:46.680Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"wrong","detail":"Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first. #"}
+{"ts":"2026-12-26T11:00:33.038Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}

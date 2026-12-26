@@ -2,11 +2,12 @@ import { invalid } from "../utils/errors.js";
 import { NOTIFICATION_KINDS } from "./notify.js";
 import { LANGUAGES } from "./authRules.js";
 
+const TAG_POLICIES = ["EVERYONE", "FOLLOWING", "NOBODY"];
 const THEMES = ["LIGHT", "DARK", "SYSTEM"];
 export const MAX_REPORT = 1000;
 
 // Танҳо номи IANA (Asia/Dushanbe), на "+05:00".
-function isTimeZone(value) {
+export function isTimeZone(value) {
   if (typeof value !== "string" || !/^[A-Za-z]/.test(value)) return false;
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
@@ -26,13 +27,27 @@ const RULES = {
     Array.isArray(value) &&
     new Set(value).size === value.length &&
     value.every((kind) => NOTIFICATION_KINDS.includes(kind)),
+  activeStatus: (value) => typeof value === "boolean",
+  tagPolicy: (value) => TAG_POLICIES.includes(value),
+  tagApproval: (value) => typeof value === "boolean",
 };
 
-const toSettings = ({ theme, language, timeZone, mutedNotifications }) => ({
+const toSettings = ({
   theme,
   language,
   timeZone,
   mutedNotifications,
+  activeStatus,
+  tagPolicy,
+  tagApproval,
+}) => ({
+  theme,
+  language,
+  timeZone,
+  mutedNotifications,
+  activeStatus,
+  tagPolicy,
+  tagApproval,
 });
 
 export function createSettingsService(db) {

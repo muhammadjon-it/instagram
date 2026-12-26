@@ -1,29 +1,33 @@
 "use client";
 
-import { Bookmark, Camera, Grid3x3, Repeat2, SquareUser } from "lucide-react";
+import { Bookmark, Camera, Grid3x3, Pin, SquareUser } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState, type ElementType, type ReactNode } from "react";
 import {
   PostGrid,
   PROFILE_GRID,
   RepostGrid,
-  Tile,
 } from "@/features/interactions/ProfileGrid";
+import { RepostIcon } from "@/features/interactions/RepostIcon";
 import { SavedGrid } from "@/features/interactions/SavedPage";
+import { REEL_GRID, ReelTile } from "@/features/reels/ReelGrid";
 import { ReelsIcon } from "@/features/shell/NavIcons";
-import { useT } from "@/shared/i18n/LocaleProvider";
+import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@/shared/ui/button";
+import { ArrangeDialog } from "./ArrangeDialog";
+import { formatCount } from "./format";
 import { LoadError } from "./LoadError";
 import { LoadMore } from "./LoadMore";
-import { PostViewer } from "./PostViewer";
+import { TaggedGrid } from "./TaggedGrid";
 import { useContent, type ContentKind, type Profile } from "./useProfile";
 
 const TABS = [
   ["posts", Grid3x3],
   ["reels", ReelsIcon],
   ["saved", Bookmark],
-  ["reposts", Repeat2],
+  ["reposts", RepostIcon],
   ["tagged", SquareUser],
 ] as const;
 
@@ -49,7 +53,7 @@ export function ProfileTabs({ profile }: { profile: Profile }) {
           </Tabs.Trigger>
         ))}
       </Tabs.List>
-      {tabs.map(([name, Icon]) => (
+      {tabs.map(([name]) => (
         <Tabs.Content key={name} value={name} className="pt-0.5">
           {name === "posts" || name === "reels" ? (
             <ContentGrid profile={profile} kind={name} />
@@ -58,8 +62,7 @@ export function ProfileTabs({ profile }: { profile: Profile }) {
           ) : name === "reposts" ? (
             <RepostGrid accountId={profile.id} />
           ) : (
-            // Қайди одамон дар пост ҳанӯз дар база нест.
-            <Empty icon={Icon} title={t.profile.empty[name]} />
+            <TaggedGrid accountId={profile.id} isOwner={profile.isOwner} />
           )}
         </Tabs.Content>
       ))}
@@ -76,7 +79,8 @@ function ContentGrid({
 }) {
   const t = useT();
   const content = useContent(profile.id, kind);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const { locale } = useLocale();
+  const [arranging, setArranging] = useState(false);
   if (content.isPending) return <GridSkeleton />;
   if (content.isError && !content.data)
     return (
@@ -87,7 +91,6 @@ function ContentGrid({
       />
     );
   const items = content.data.pages.flatMap((page) => page.items);
-  const open = items.find((item) => item.id === openId);
   if (!items.length)
     return (
       <Empty
@@ -109,29 +112,45 @@ function ContentGrid({
     );
   return (
     <>
+      {kind === "posts" && profile.isOwner && items.length > 1 && (
+        <div className="flex justify-end px-2 py-1">
+          <Button variant="ghost" onClick={() => setArranging(true)}>
+            {t.profileExtras.arrange}
+          </Button>
+        </div>
+      )}
+      {arranging && (
+        <ArrangeDialog profile={profile} onClose={() => setArranging(false)} />
+      )}
       {kind === "posts" ? (
         <PostGrid items={items} />
       ) : (
-        <ul className={PROFILE_GRID}>
-          {items.map((item, index) => (
+        <ul className={REEL_GRID}>
+          {items.map((item) => (
             <li key={item.id}>
-              <Tile
-                item={item}
-                index={index + 1}
-                onOpen={() => setOpenId(item.id)}
-              />
+              <ReelTile
+                id={item.id}
+                username={profile.username}
+                media={item.media[0]}
+                likes={
+                  typeof item.likeCount === "number"
+                    ? formatCount(item.likeCount, locale)
+                    : null
+                }
+              >
+                {item.pinned && (
+                  <Pin
+                    className="pointer-events-none absolute top-2 right-2 size-5 fill-white text-white drop-shadow-md"
+                    role="img"
+                    aria-label={t.profile.pinned}
+                  />
+                )}
+              </ReelTile>
             </li>
           ))}
         </ul>
       )}
       <LoadMore query={content} />
-      {open && (
-        <PostViewer
-          item={open}
-          profile={profile}
-          onClose={() => setOpenId(null)}
-        />
-      )}
     </>
   );
 }

@@ -58,7 +58,7 @@ test("[007-AC6] [007-AC7] groups, preview, and opening one lowers the count", as
     createdAt: daysAgo(90),
   });
   await signIn(page, author.username);
-  await page.goto("/reels");
+  await page.goto("/saved");
   await expect(page.getByText("unread: 5").first()).toBeAttached();
   const box = await openPanel(page);
   await expect(box.getByRole("heading", { level: 2 })).toHaveText([
@@ -93,13 +93,13 @@ test("[007-AC8] a lost post shows a message and becomes read", async ({
   });
   await notice(other, "MENTION", { postId: lost.id });
   await signIn(page, author.username);
-  await page.goto("/reels");
+  await page.goto("/saved");
   const box = await openPanel(page);
   await box.getByRole("button", { name: /mentioned you/ }).click();
   await expect(
     page.getByText("This post is no longer available"),
   ).toBeVisible();
-  await expect(page).toHaveURL("/reels");
+  await expect(page).toHaveURL("/saved");
   await expect(page.getByText(/unread: /)).toHaveCount(0);
 });
 
@@ -114,7 +114,7 @@ test("[007-AC9] [007-AC11] Following filter, follow back, mark all as read", asy
   await notice(friend, "LIKE", { postId });
   await notice(stranger, "FOLLOW");
   await signIn(page, author.username);
-  await page.goto("/reels");
+  await page.goto("/saved");
   const box = await openPanel(page);
   await button(box, "Following").first().click();
   await expect(box.getByRole("listitem")).toHaveCount(1);
@@ -145,7 +145,7 @@ test("[007-AC10] Requests: accept one, reject another", async ({
     expect(res.status()).toBe(200);
   }
   await signIn(page, owner.username);
-  await page.goto("/reels");
+  await page.goto("/saved");
   await expect(page.getByText("unread: 2").first()).toBeAttached();
   const box = await openPanel(page);
   await button(box, "Requests").click();
@@ -171,7 +171,7 @@ test("[007-AC12] the number and an open list change without a reload", async ({
 }) => {
   await page.clock.install();
   await signIn(page, author.username);
-  await page.goto("/reels");
+  await page.goto("/saved");
   const box = await openPanel(page);
   await expect(box.getByText("No notifications yet")).toBeVisible();
   await notice(await addAccount("late"), "LIKE", { postId });
@@ -215,7 +215,7 @@ test("[005-AC32] [007-AC15] kinds are switched off in Settings and stay so", asy
   await signIn(page, me.username);
   await page.goto("/settings/notifications");
   const toggle = (name) => page.getByRole("switch", { name, exact: true });
-  await expect(page.getByRole("switch")).toHaveCount(11);
+  await expect(page.getByRole("switch")).toHaveCount(14);
   await toggle("Likes").click();
   await toggle("Reposts").click();
   const muted = async () =>

@@ -132,9 +132,9 @@ created: 2026-12-24
 - [x] T15 — Экранҳои Data Download, Deactivate ва Delete · AC: 005-AC31, 005-AC41, 005-AC43 · files: client/src/features/settings/, e2e/005-account.spec.js
 - [x] T16 — 360 ва 1440 пиксел, се забон, Light ва Dark, контраст, клавиатура · AC: 005-AC50, 005-AC51 · files: e2e/005-layout.spec.js, client/src/features/settings/
 - [x] T17 — Ҳуҷҷатҳои зинда, evidence, PROGRESS; роҳи пурра бо ду ҳисоб · AC: 005-AC10, 005-AC17, 005-AC20 · files: specs/{settings,account-security,auth,app-shell,profile-follow-privacy}.md, docs/TECHNOLOGIES.md, client/src/features/settings/README.md, PROGRESS.md, e2e/005-path.spec.js
-- [ ] T18 — Баъди 006 дар `main`: Your Activity, шарҳ ва бознашри ҳисоби пинҳон ё ҳазфшуда · AC: 005-AC34, 005-AC47 · files: server/src/services/{settings,accountRemoval}.js, client/src/features/settings/, server/tests/integration/005-activity.test.js, e2e/005-activity.spec.js
+- [x] T18 — Баъди 006 дар `main`: Your Activity, шарҳ ва бознашри ҳисоби пинҳон ё ҳазфшуда · AC: 005-AC34, 005-AC47 · files: server/src/services/{settings,accountRemoval}.js, client/src/features/settings/, server/tests/integration/005-activity.test.js, e2e/005-activity.spec.js
 - [x] T19 — Бо 007: навъҳои огоҳинома дар Settings · AC: 005-AC32 · files: client/src/features/settings/, server/tests/integration/005-notifications.test.js, e2e/005-settings.spec.js
-- [ ] T20 — Бо 009: Active Status дар Settings · AC: 005-AC33 · files: client/src/features/settings/, server/tests/integration/005-active-status.test.js, e2e/005-settings.spec.js
+- [x] T20 — Бо 009: Active Status дар Settings · AC: 005-AC33 · files: client/src/features/settings/, server/tests/integration/005-active-status.test.js, e2e/005-settings.spec.js
 
 ## Coverage matrix
 
@@ -217,3 +217,5 @@ Must NOT: як тести API парол, рамзҳо, калид ва матн
 - 2026-12-24 — `002-login.spec.js` нав шуд: «Forgot password?» акнун саҳифаи воқеӣ мекушояд. `E2E_SLOT=1|2|…` (`e2e/slot.js`) гурӯҳҳои тестро бо портҳо ва базаи алоҳида ҳамзамон мегардонад.
 - 2026-12-24 — T18–T20 мондаанд: 006, 007 ва 009 ҳанӯз нестанд.
 - 2026-12-24 — T19 бо 007 тайёр шуд: бахши Notifications дар Settings. T18 ва T20 мондаанд.
+- 2026-12-25 — T20 бо 009-T5 тайёр шуд: Active Status дар бахши махфият, тест `[005-AC33]` дар `e2e/009-info.spec.js`.
+- 2026-12-26 — T18 тайёр: Your Activity (`services/activity.js`, `ActivitySection.tsx`), ҳазфи ниҳоӣ ва архив маълумоти 006-ро низ дар бар мегиранд. `e2e/005-layout.spec.js` барои ҳар забон тести алоҳида шуд: се забон дар як тест бо бахши нав ба 90 сония намегунҷид. Санҷишҳо ҳамонанд.

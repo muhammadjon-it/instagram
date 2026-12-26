@@ -13,11 +13,20 @@ const openFor = (viewerId) => ({
       { visibility: "PUBLIC" },
       { followers: { some: { followerId: viewerId, status: "ACCEPTED" } } },
     ],
+    // Муаллиф Story-ро аз ин шахс пинҳон кардааст (R-163).
+    storyHiddenFrom: { none: { targetId: viewerId } },
   },
   AND: {
     OR: [
       { audience: "ALL" },
-      { author: { closeFriends: { some: { friendId: viewerId } } } },
+      {
+        audience: "CLOSE_FRIENDS",
+        author: { closeFriends: { some: { friendId: viewerId } } },
+      },
+      {
+        audience: "LIST",
+        list: { members: { some: { accountId: viewerId } } },
+      },
     ],
   },
 });

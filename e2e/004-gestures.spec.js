@@ -113,7 +113,7 @@ test("[004-AC23] [004-AC25] swipe changes the slide, the language changes the ti
   await expect(card.locator("time")).toHaveText("5m");
   await button(page, "More").click();
   await page.getByRole("menuitemradio", { name: "Русский" }).click();
-  await expect(card.locator("time")).toHaveText("5 мин");
+  await expect(card.locator("time")).toHaveText("5 мин.");
   await page.getByRole("menuitemradio", { name: "Тоҷикӣ" }).click();
   await expect(card.locator("time")).toHaveText("5 дақиқа");
 });
@@ -135,7 +135,7 @@ test("[004-AC29] [004-AC30] [004-AC31] only the nearest video plays, sound and p
   await publish(page, author, [film], {});
   await publish(page, author, [film], {});
   await signIn(page, reader.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   const cards = page.getByRole("article");
   await expect(cards).toHaveCount(2);
   const playing = () =>

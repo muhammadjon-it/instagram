@@ -1,8 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { invalid, notFound } from "../utils/errors.js";
+import { listByName } from "./people.js";
 import { notBlocked } from "./relations.js";
-
-const PAGE = 30;
 
 export const countCloseFriends = (db, ownerId) =>
   db.closeFriend.count({ where: { ownerId, friend: notBlocked(ownerId) } });
@@ -18,56 +17,17 @@ const connected = (ownerId) => ({
 export function createCloseFriendsService(db) {
   return {
     // list: members — рӯйхат, suggested — касоне, ки илова кардан мумкин аст. Тартиб аз рӯйи ном.
-    async list(ownerId, { list = "members", q = "", cursor = "" }) {
+    list(ownerId, { list = "members", ...query }) {
       if (!["members", "suggested"].includes(list)) throw invalid("list");
-      if (q.length > 100) throw invalid("q");
-      if (cursor && !/^[a-z0-9._]{1,100}$/.test(cursor))
-        throw invalid("cursor");
-      const text = q.trim();
       const isMember = { ownerId };
-      const rows = await db.account.findMany({
-        where: {
-          AND: [
-            { id: { not: ownerId }, username: { gt: cursor } },
-            notBlocked(ownerId),
-            list === "members"
-              ? { closeFriendOf: { some: isMember } }
-              : {
-                  closeFriendOf: { none: isMember },
-                  ...connected(ownerId),
-                },
-            text
-              ? {
-                  OR: [
-                    { username: { contains: text, mode: "insensitive" } },
-                    {
-                      profile: {
-                        displayName: { contains: text, mode: "insensitive" },
-                      },
-                    },
-                  ],
-                }
-              : {},
-          ],
-        },
-        orderBy: { username: "asc" },
-        take: PAGE + 1,
-        select: {
-          id: true,
-          username: true,
-          profile: { select: { displayName: true, avatarMediaId: true } },
-        },
-      });
-      const page = rows.slice(0, PAGE);
-      return {
-        accounts: page.map((row) => ({
-          id: row.id,
-          username: row.username,
-          displayName: row.profile?.displayName ?? null,
-          avatarMediaId: row.profile?.avatarMediaId ?? null,
-        })),
-        nextCursor: rows.length > PAGE ? page.at(-1).username : null,
-      };
+      return listByName(
+        db,
+        ownerId,
+        list === "members"
+          ? { closeFriendOf: { some: isMember } }
+          : { closeFriendOf: { none: isMember }, ...connected(ownerId) },
+        query,
+      );
     },
     async add(ownerId, friendId) {
       if (ownerId === friendId) throw invalid("accountId");

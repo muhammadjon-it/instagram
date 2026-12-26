@@ -1,22 +1,33 @@
 "use client";
 
+import { Verified } from "@/shared/ui/Verified";
 import {
   Bell,
   Camera,
+  ChartNoAxesColumn,
+  ChevronDown,
   ChevronRight,
   Ellipsis,
   Link2,
   LoaderCircle,
   LockKeyhole,
   LogOut,
+  Plus,
   QrCode,
   Send,
   Settings,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { ContactDialog, hasContact } from "@/features/business/ContactDialog";
+import { useOpenChat } from "@/features/direct/NewMessage";
+import { ProfileChannels } from "@/features/channels/ProfileChannels";
+import { LiveBadge } from "@/features/live/LiveBadge";
+import { ProfileNote } from "@/features/notes/ProfileNote";
 import { LogoutDialog } from "@/features/settings/LogoutDialog";
 import { useLeave } from "@/features/settings/MoreItems";
 import { EDIT_PROFILE } from "@/features/settings/sections";
+import { SwitchDialog } from "@/features/settings/SwitchDialog";
+import { openComposer } from "@/features/stories/composerStore";
 import { RingAvatar, useRingLabel } from "@/features/stories/StoryRing";
 import { openViewer } from "@/features/stories/viewerStore";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -29,12 +40,21 @@ import { ConfirmDialog, SMALL_DIALOG } from "./ConfirmDialog";
 import { ProfileFollowButton } from "./FollowButton";
 import { formatCount, linkLabel } from "./format";
 import { PeopleDialog } from "./PeopleDialog";
+import { ProfileSong } from "./ProfileSong";
 import { ShareDialog } from "./ShareDialog";
 import { useRestrict, type PeopleKind, type Profile } from "./useProfile";
 
-type Open = PeopleKind | "qr" | "share" | "logout" | "block" | "links";
+type Open =
+  | PeopleKind
+  | "qr"
+  | "share"
+  | "logout"
+  | "switch"
+  | "block"
+  | "links"
+  | "contact";
 
-const WIDE = "min-w-0 flex-1 px-2 hover:bg-line";
+const WIDE = "min-w-0 flex-1 px-2 hover:bg-line max-md:h-9 max-md:rounded-lg";
 // Менюи танзимот мисли Instagram: 266px, ҳар сатр 50px.
 const OWNER_MENU = "w-[266px] shadow-[0_4px_24px_rgb(0_0_0/0.15)]";
 const ROW = "h-12.5";
@@ -42,20 +62,42 @@ const ROW = "h-12.5";
 export function ProfileHeader({ profile }: { profile: Profile }) {
   const t = useT();
   const restrict = useRestrict();
+  const message = useOpenChat();
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const { leave, pending: leaving } = useLeave(() => setOpen("logout"));
-  const { id, username, isOwner, restriction, requestCount = 0 } = profile;
+  const {
+    id,
+    username,
+    isOwner,
+    restriction,
+    business,
+    requestCount = 0,
+  } = profile;
   const { blocked } = restriction;
   return (
-    <header className="mx-auto flex max-w-[680px] flex-col gap-4 px-4 pt-4 pb-6 md:pt-9">
+    <header className="mx-auto flex max-w-[680px] flex-col gap-4 px-4 pt-7 pb-6 md:pt-9">
       <div className="flex items-center gap-5 md:gap-7">
-        <ProfilePhoto profile={profile} />
+        <div className="relative shrink-0">
+          <ProfileNote profile={profile} />
+          <ProfilePhoto profile={profile} />
+          {isOwner && (
+            <button
+              type="button"
+              aria-label={t.stories.add}
+              onClick={() => openComposer()}
+              className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-3 border-bg bg-ink text-bg md:hidden"
+            >
+              <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2">
-          <div className="flex items-center gap-1">
+          <div className="relative flex items-center gap-1">
             <h1 className="text-xl leading-tight font-bold break-all md:text-2xl">
               {username}
             </h1>
+            <Verified on={profile.verified} />
             {profile.visibility === "PRIVATE" && (
               <LockKeyhole
                 className="ml-1 size-4 shrink-0"
@@ -63,12 +105,23 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
                 aria-label={t.profile.private}
               />
             )}
+            {/* Дар телефон ном ивази ҳисобро мекушояд, танзимот дар «≡»-и боло аст. */}
+            {isOwner && (
+              <button
+                type="button"
+                aria-label={t.settings.more.switch}
+                onClick={() => setOpen("switch")}
+                className="flex h-8 items-center px-1 before:absolute before:-inset-y-1.5 before:inset-x-0 md:hidden"
+              >
+                <ChevronDown className="size-5" aria-hidden="true" />
+              </button>
+            )}
             <Menu modal={false}>
               <MenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="-my-2"
+                  className={isOwner ? "-my-2 max-md:hidden" : "-my-2"}
                   aria-label={t.profile.options}
                 >
                   {isOwner ? (
@@ -147,15 +200,24 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           {profile.displayName && (
             <p className="text-sm break-words">{profile.displayName}</p>
           )}
+          {business && (
+            <p className="text-sm text-muted">
+              {t.business.categories[business.category]}
+            </p>
+          )}
           <Stats profile={profile} onOpen={setOpen} />
           <div className="max-md:hidden">
             <About profile={profile} onLinks={() => setOpen("links")} />
           </div>
         </div>
       </div>
+      {profile.song && (
+        <ProfileSong key={profile.song.audio.id} song={profile.song} />
+      )}
       <div className="empty:hidden md:hidden">
         <About profile={profile} onLinks={() => setOpen("links")} />
       </div>
+      {!blocked && <ProfileChannels accountId={id} />}
       {restriction.restricted && !blocked && (
         <p className="rounded-xl bg-surface px-4 py-3 text-sm">
           <span className="font-semibold">{t.profile.restricted}</span>
@@ -164,13 +226,44 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           </span>
         </p>
       )}
+      {isOwner && business && (
+        <SafeLink
+          href="/business"
+          className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 py-2 text-sm transition-colors duration-150 hover:bg-line"
+        >
+          <ChartNoAxesColumn className="size-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block font-semibold">{t.business.dashboard}</span>
+            <span className="block text-ink/75">
+              {t.business.dashboardHint}
+            </span>
+          </span>
+          <ChevronRight
+            className="ml-auto size-5 shrink-0"
+            aria-hidden="true"
+          />
+        </SafeLink>
+      )}
       <div className="flex gap-2">
         {isOwner ? (
           <>
             <Button asChild size="profile" variant="secondary" className={WIDE}>
               <SafeLink href={EDIT_PROFILE}>{t.profile.edit}</SafeLink>
             </Button>
-            <Button asChild size="profile" variant="secondary" className={WIDE}>
+            <Button
+              size="profile"
+              variant="secondary"
+              className={`${WIDE} md:hidden`}
+              onClick={() => setOpen("share")}
+            >
+              {t.profile.share}
+            </Button>
+            <Button
+              asChild
+              size="profile"
+              variant="secondary"
+              className={`${WIDE} max-md:hidden`}
+            >
               <SafeLink href="/archive/stories">
                 {t.profile.viewArchive}
               </SafeLink>
@@ -187,14 +280,25 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
         ) : (
           <ProfileFollowButton profile={profile} />
         )}
-        {!isOwner && (
+        {!isOwner && !blocked && (
           <Button
             size="profile"
             variant="secondary"
             className={WIDE}
-            onClick={() => setOpen("share")}
+            pending={message.isPending}
+            onClick={() => message.mutate(id)}
           >
-            {t.profile.share}
+            {t.direct.message}
+          </Button>
+        )}
+        {!isOwner && hasContact(business) && (
+          <Button
+            size="profile"
+            variant="secondary"
+            className={WIDE}
+            onClick={() => setOpen("contact")}
+          >
+            {t.business.contact}
           </Button>
         )}
       </div>
@@ -214,12 +318,17 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
 
       {(open === "share" || open === "qr") && (
         <ShareDialog
+          id={id}
           username={username}
           qrOnly={open === "qr"}
           onClose={close}
         />
       )}
+      {open === "contact" && business && (
+        <ContactDialog business={business} onClose={close} />
+      )}
       {open === "logout" && <LogoutDialog onClose={close} />}
+      {open === "switch" && <SwitchDialog onClose={close} />}
       {(open === "followers" ||
         open === "following" ||
         open === "requests" ||
@@ -261,7 +370,7 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
 function ProfilePhoto({ profile }: { profile: Profile }) {
   const t = useT();
   const label = useRingLabel();
-  const { id, username, isOwner, ring = null } = profile;
+  const { id, username, isOwner, ring = null, liveId } = profile;
   const photo = (
     <RingAvatar
       name={username}
@@ -271,6 +380,18 @@ function ProfilePhoto({ profile }: { profile: Profile }) {
       width="p-0.5 md:p-1"
     />
   );
+  // Эфири зинда аз Story пештар меистад (015-AC6).
+  if (liveId)
+    return (
+      <SafeLink
+        href={`/live/${liveId}`}
+        aria-label={t.live.watch(username)}
+        className="relative block shrink-0 rounded-full p-1 ring-3 ring-badge"
+      >
+        {photo}
+        <LiveBadge className="absolute -bottom-2 left-1/2 -translate-x-1/2" />
+      </SafeLink>
+    );
   // Бо ҳалқа акс Story-ро мекушояд. Худи акс дар «Таҳрири профил» низ иваз мешавад.
   if (ring)
     return (
@@ -327,8 +448,10 @@ function Stats({
     "flex min-h-11 flex-col justify-center text-left md:min-h-0 md:flex-row md:gap-1";
   const content = (kind: keyof typeof counts): ReactNode => (
     <>
-      <span className="font-semibold">{formatCount(counts[kind], locale)}</span>
-      <span className="max-md:text-xs max-md:text-muted">
+      <span className="font-semibold max-md:text-base max-md:leading-5 max-md:font-bold">
+        {formatCount(counts[kind], locale)}
+      </span>
+      <span className="max-md:text-[13px] max-md:leading-4.5">
         {t.profile[kind](counts[kind])}
       </span>
     </>

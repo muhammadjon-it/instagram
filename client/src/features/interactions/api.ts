@@ -22,20 +22,23 @@ export type Account = {
   displayName: string | null;
   avatarMediaId: string | null;
 };
-// pending ва pendingReplyCount танҳо ба муаллифи пост меоянд.
+// pending, hidden (Hidden Words) ва pendingReplyCount танҳо ба муаллифи пост меоянд.
 export type Comment = {
   id: string;
   postId: string;
   parentId: string | null;
   author: Account;
   body: string;
+  sticker: string | null;
   createdAt: string;
+  edited?: boolean;
   pinned: boolean;
   likeCount: number;
   liked: boolean;
   replyCount: number;
   canDelete: boolean;
   pending?: boolean;
+  hidden?: boolean;
   pendingReplyCount?: number;
 };
 type CommentPage = {
@@ -59,8 +62,14 @@ export function useLikePost(post: Post) {
   const { id, viewer } = post;
   return () =>
     flip(`post:${id}`, viewer.liked, {
-      send: (on) =>
-        api("/likes", { method: on ? "POST" : "DELETE", body: { postId: id } }),
+      send: async (on) => {
+        await api("/likes", {
+          method: on ? "POST" : "DELETE",
+          body: { postId: id },
+        });
+        // Рӯйхати кушодаи лайкҳо метавонад пеш аз ин дархост хонда шуда бошад.
+        void client.invalidateQueries({ queryKey: ["likers", id] });
+      },
       show: (on, step) => patchLike(client, id, on, step),
       onError,
     });
@@ -88,25 +97,26 @@ const setRepost = (
   client: QueryClient,
   id: string,
   reposted: boolean,
+  repostNote: string | null,
   repostCount: (post: Post) => number,
 ) =>
   patchPost(client, id, (post) => ({
     ...post,
     repostCount: repostCount(post),
-    viewer: { ...post.viewer, reposted },
+    viewer: { ...post.viewer, reposted, repostNote },
   }));
 
-// Хатои он дар равзана, назди ёддошт, нишон дода мешавад.
+// Бе note ёддошти пештара мемонад. Хатои он дар равзана, назди ёддошт, нишон дода мешавад.
 export function useRepost(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (note: string) =>
-      api<{ repostCount: number }>("/reposts", {
+    mutationFn: (note?: string) =>
+      api<{ repostCount: number; note: string | null }>("/reposts", {
         method: "POST",
         body: { postId: id, note },
       }),
-    onSuccess: ({ repostCount }) =>
-      setRepost(client, id, true, () => repostCount),
+    onSuccess: ({ repostCount, note }) =>
+      setRepost(client, id, true, note, () => repostCount),
   });
 }
 
@@ -116,9 +126,21 @@ export function useCancelRepost(id: string) {
   return useMutation({
     mutationFn: () => api(`/reposts/${id}`, { method: "DELETE" }),
     onSuccess: () =>
-      setRepost(client, id, false, (post) => post.repostCount - 1),
+      setRepost(client, id, false, null, (post) => post.repostCount - 1),
     onError,
   });
+}
+
+// Тугмаи бознашр дар пост ва Reel: як пахш бознашр, дуюм бекор.
+export function useToggleRepost({ id, viewer }: Post) {
+  const repost = useRepost(id);
+  const cancel = useCancelRepost(id);
+  const onError = useFail();
+  return {
+    pending: repost.isPending || cancel.isPending,
+    toggle: () =>
+      viewer.reposted ? cancel.mutate() : repost.mutate(undefined, { onError }),
+  };
 }
 
 // Рӯйхатҳо дар хотира намемонанд: баъди гум шудани ҳуқуқ набояд боз намоён шаванд.
@@ -130,25 +152,28 @@ const fresh = {
 };
 const after = (cursor: string | null) => (cursor ? `cursor=${cursor}` : "");
 
-export type Collection = {
-  id: string;
-  name: string;
-  count: number;
-  hasPost?: boolean;
+export type SavedItem = {
+  postId: string;
+  savedAt: string;
+  canRemove: boolean;
+  post: Post | null;
+  // Танҳо захираи худам ёддошт дорад (R-190)
+  saved: boolean;
+  note: string | null;
+  remindAt: string | null;
 };
 type SavedPage = {
-  items: { postId: string; savedAt: string; post: Post | null }[];
+  items: SavedItem[];
   nextCursor: string | null;
 };
 const SAVES = ["saves"];
-const COLLECTIONS = ["collections"];
 
-export const useSaves = (collectionId?: string) =>
+export const useSaves = (q = "") =>
   useInfiniteQuery({
-    queryKey: [...SAVES, collectionId],
+    queryKey: [...SAVES, q],
     queryFn: ({ pageParam }) =>
       api<SavedPage>(
-        `/saves?${collectionId ? `collectionId=${collectionId}&` : ""}${after(pageParam)}`,
+        `/saves?${q ? `q=${encodeURIComponent(q)}&` : ""}${after(pageParam)}`,
       ),
     ...fresh,
   });
@@ -163,29 +188,13 @@ export const useArchive = () =>
     ...fresh,
   });
 
-export const useCollections = (postId = "") =>
-  useQuery({
-    queryKey: [...COLLECTIONS, postId],
-    queryFn: () =>
-      api<{ collections: Collection[] }>(`/collections?postId=${postId}`),
-    staleTime: 0,
-  });
-
-// Ҳар тағйири маҷмуа ва захира дар саҳифаи Saved.
-export function useCollectionAction<Input, Result = unknown>(
-  run: (input: Input) => Promise<Result>,
-  onError?: (error: ApiError) => void,
-) {
+// Посте, ки дигар дастнорас аст, танҳо аз саҳифаи Saved хориҷ мешавад.
+export function useRemoveSaved() {
   const client = useQueryClient();
-  return useMutation<Result, ApiError, Input>({
-    mutationFn: run,
-    onSuccess: () =>
-      Promise.all(
-        [SAVES, COLLECTIONS].map((queryKey) =>
-          client.invalidateQueries({ queryKey }),
-        ),
-      ),
-    onError,
+  return useMutation<unknown, ApiError, string>({
+    mutationFn: (postId) => api(`/saves/${postId}`, { method: "DELETE" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: SAVES }),
+    onError: useFail(),
   });
 }
 
@@ -201,7 +210,10 @@ export const useAbout = (accountId: string) =>
       }>(`/accounts/${accountId}/about`),
   });
 
-export const useReport = (kind: "POST" | "COMMENT", targetId: string) =>
+export const useReport = (
+  kind: "POST" | "COMMENT" | "MESSAGE",
+  targetId: string,
+) =>
   useMutation({
     mutationFn: (reason: string) =>
       api("/reports", { method: "POST", body: { kind, targetId, reason } }),
@@ -321,7 +333,11 @@ export function useSendComment(postId: string) {
   const client = useQueryClient();
   const last = useRef({ text: "", key: "" });
   return useMutation({
-    mutationFn: (input: { body: string; parentId?: string }) => {
+    mutationFn: (input: {
+      body: string;
+      sticker?: string;
+      parentId?: string;
+    }) => {
       const text = JSON.stringify(input);
       if (last.current.text !== text)
         last.current = { text, key: crypto.randomUUID() };
@@ -353,7 +369,7 @@ function useCommentAction<Input>(
 export const useDeleteComment = (comment: Comment) =>
   useCommentAction<void>(comment, () => ({ method: "DELETE" }));
 export const useManageComment = (comment: Comment) =>
-  useCommentAction<{ pinned: boolean } | { approved: true }>(
+  useCommentAction<{ pinned: boolean } | { approved: true } | { body: string }>(
     comment,
     (body) => ({ method: "PATCH", body }),
   );

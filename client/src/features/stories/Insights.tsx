@@ -23,9 +23,12 @@ import {
 } from "./api";
 import { closeViewer } from "./viewerStore";
 
-type Asked = Extract<StoryElement, { kind: "POLL" | "QUESTION" | "SLIDER" }>;
+type Asked = Extract<
+  StoryElement,
+  { kind: "POLL" | "QUESTION" | "SLIDER" | "QUIZ" }
+>;
 const isAsked = (element: StoryElement): element is Asked =>
-  element.kind !== "LINK" && element.kind !== "MENTION";
+  ["POLL", "QUESTION", "SLIDER", "QUIZ"].includes(element.kind);
 
 // Танҳо барои муаллиф: тамошобинон ва ҷавобҳо (008-AC17, 008-AC30).
 export function Insights({
@@ -38,12 +41,14 @@ export function Insights({
   const t = useT();
   const words = t.stories.insights;
   const asked = story.elements.filter(isAsked);
+  const nameOf = (kind: Asked["kind"] | "viewers") =>
+    kind === "QUIZ" ? t.storyExtras.kinds.QUIZ : words[kind];
   const [tab, setTab] = useState("viewers");
   const element = asked.find(({ id }) => id === tab);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        title={element ? words[element.kind] : words.viewers}
+        title={nameOf(element?.kind ?? "viewers")}
         className="md:w-[440px]"
       >
         {asked.length > 0 && (
@@ -66,7 +71,7 @@ export function Insights({
                       : "bg-secondary hover:bg-line",
                   )}
                 >
-                  {words[kind]}
+                  {nameOf(kind)}
                 </button>
               ),
             )}
@@ -93,6 +98,9 @@ function Viewers({ id }: { id: string }) {
       query={query}
       rows={viewers?.map((viewer) => (
         <Row key={viewer.id} account={viewer}>
+          <span className="shrink-0 text-xs text-muted">
+            {t.storyExtras.watched(viewer.watched)}
+          </span>
           {viewer.liked && (
             <Heart
               role="img"
@@ -112,11 +120,13 @@ function Answers({ story, element }: { story: Story; element: Asked }) {
   const query = useAnswers(story.id, element.id);
   const answers = query.data?.pages.flatMap((page) => page.answers);
   const show = ({ choice, value, text }: Answer) =>
-    element.kind === "POLL"
-      ? element.options[choice!]
-      : element.kind === "SLIDER"
-        ? `${element.emoji} ${value}%`
-        : text;
+    element.kind === "QUIZ"
+      ? `${choice === element.correct ? "✓" : "✗"} ${element.options[choice!]}`
+      : element.kind === "POLL"
+        ? element.options[choice!]
+        : element.kind === "SLIDER"
+          ? `${element.emoji} ${value}%`
+          : text;
   return (
     <>
       {element.question && (
@@ -124,7 +134,7 @@ function Answers({ story, element }: { story: Story; element: Asked }) {
           {element.question}
         </p>
       )}
-      {element.kind === "POLL" && (
+      {(element.kind === "POLL" || element.kind === "QUIZ") && (
         <ul className="px-4 pb-2 text-sm">
           {element.options.map((option, index) => (
             <li key={index} className="flex justify-between gap-3">

@@ -23,7 +23,7 @@ export function LikersDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent title={t.interactions.likers} className={SMALL_DIALOG}>
-        <div className="h-[50dvh] overflow-y-auto py-2 md:h-90">
+        <div className="h-[50dvh] overflow-y-auto py-2 md:h-[min(360px,90dvh-60px)]">
           {accounts ? (
             <ul>
               {accounts.map((account) => (

@@ -39,9 +39,7 @@ const datesFit = async (page, name) => {
   expect(cut, `dates ${name}`).toEqual([]);
 };
 const setLocale = (context, value) =>
-  context.addCookies([
-    { name: "ig_lang", value, url: WEB },
-  ]);
+  context.addCookies([{ name: "ig_lang", value, url: WEB }]);
 
 for (const width of [360, 1440])
   test(`[002-AC28] [002-AC42] all pages fit ${width} px in three languages`, async ({
@@ -77,7 +75,7 @@ for (const width of [360, 1440])
     const username = unique();
     const email = `${username}@example.test`;
     await page.reload();
-    await page.locator("input[name=email]").fill(email);
+    await page.locator("input[name=contact]").fill(email);
     await page.locator("input[name=password]").fill("gulu-bulbul");
     await page.getByLabel("Day").selectOption("1");
     await page.getByLabel("Month").selectOption("1");
@@ -105,7 +103,7 @@ for (const width of [360, 1440])
       await page.goto("/");
       await expect(page.getByRole("main")).toBeVisible();
       if (width > 768) {
-        const nav = page.getByRole("navigation");
+        const nav = page.getByRole("navigation").first();
         await nav.hover();
         await expect
           .poll(async () => (await nav.boundingBox()).width)
@@ -142,7 +140,10 @@ test("[002-AC42] colours and sizes match DESIGN-TZ", async ({ page }) => {
   );
   await signIn(page, "madina");
   await page.goto("/");
-  const home = page.getByRole("navigation").getByRole("link", { name: "Home" });
+  const home = page
+    .getByRole("navigation")
+    .first()
+    .getByRole("link", { name: "Home" });
   expect((await style(home)).split(" ").slice(0, 2)).toEqual(["56px", "12px"]);
   const box = await page.getByRole("complementary").boundingBox();
   expect(box.width).toBe(319);
@@ -153,7 +154,7 @@ test("[002-AC29] whole menu works from the keyboard with names and focus", async
 }) => {
   await signIn(page, "madina");
   await page.goto("/");
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page.getByRole("navigation").first()).toBeVisible();
   const seen = [];
   for (let i = 0; i < 9; i += 1) {
     await page.keyboard.press("Tab");

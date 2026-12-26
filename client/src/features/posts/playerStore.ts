@@ -4,8 +4,10 @@ import { create } from "zustand";
 export const usePlayer = create<{
   current: string | null;
   muted: boolean;
+  rate: number; // суръати тамошои Reels: 1 ё 2 (R-166)
+  captions: boolean; // субтитр (R-167)
   paused: Record<string, boolean>;
-}>(() => ({ current: null, muted: true, paused: {} }));
+}>(() => ({ current: null, muted: true, rate: 1, captions: true, paused: {} }));
 
 const visible = new Map<string, HTMLElement>();
 let frame = 0;

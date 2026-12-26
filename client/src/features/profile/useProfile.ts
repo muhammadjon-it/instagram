@@ -10,7 +10,11 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { SESSION_KEY } from "@/features/auth/session";
+import type { PublicBusiness } from "@/features/business/api";
+import type { Note } from "@/features/notes/api";
 import type { Ring } from "@/features/stories/api";
+import type { Song } from "./ProfileSong";
+import { patchFollow } from "@/features/interactions/patchPost";
 import { api, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -32,11 +36,19 @@ export type Profile = {
   bio: string | null;
   avatarMediaId: string | null;
   ring?: Ring; // ҳалқаи Story
+  liveId?: string | null; // эфири зинда
+  note?: Note | null; // null: нест ё барои ман нест (R-153)
+  song?: Song | null; // R-155
+  arranged?: boolean; // соҳиб тӯрро дастӣ чидааст
   links: string[];
+  business: PublicBusiness | null; // null: Personal
+  verified?: boolean;
+  hasTagged?: boolean;
   isOwner: boolean;
   canView: boolean;
   followStatus: FollowStatus;
   followsMe: boolean;
+  favorite: boolean; // дар рӯйхати Favorites-и бинанда
   restriction: Restriction;
   // null: ин ҳисобро худи бинанда бастааст
   counts: { posts: number; followers: number; following: number } | null;
@@ -44,6 +56,7 @@ export type Profile = {
 };
 export type Person = {
   id: string;
+  verified?: boolean;
   username: string;
   displayName: string | null;
   avatarMediaId: string | null;
@@ -54,12 +67,15 @@ export type ContentKind = "posts" | "reels";
 export type ContentItem = {
   id: string;
   kind: ContentKind;
+  isReel?: boolean;
+  trial?: boolean;
   createdAt: string;
   pinned: boolean;
   caption?: string | null;
   likeCount?: number | null;
   liked?: boolean;
-  media: { id: string; url: string; mimeType: string }[];
+  media: { id: string; url: string; mimeType: string; poster?: string }[];
+  grid?: { x: number; y: number } | null;
 };
 export type PeopleKind = "followers" | "following" | "requests" | "blocked";
 type Page<T> = { items: T[]; nextCursor: string | null };
@@ -131,7 +147,7 @@ const setPersonStatus = (
       items.map((item) => (item.id === id ? { ...item, followStatus } : item)),
     ),
   );
-// Ҳамон шахс дар огоҳиномаҳо (actor) ва натиҷаҳои ҷустуҷӯ (accounts) низ меояд.
+// Ҳамон шахс дар огоҳиномаҳо (actor), натиҷаҳои ҷустуҷӯ ва тавсияи ҳисобҳо (accounts) низ меояд.
 type Lists = {
   notifications?: { actor: { id: string; followStatus: FollowStatus } }[];
   accounts?: { id: string; followStatus: FollowStatus }[];
@@ -141,7 +157,7 @@ function setStatusElsewhere(
   id: string,
   followStatus: FollowStatus,
 ) {
-  for (const key of ["notifications", "search"])
+  for (const key of ["notifications", "search", "suggestions"])
     client.setQueriesData<InfiniteData<Lists>>(
       { queryKey: [key] },
       (data) =>
@@ -191,16 +207,25 @@ function useAction<Input, Result = unknown>(
 
 export const useFollow = () =>
   useAction(
-    ({ id, follow }: { id: string; follow: boolean }) =>
+    ({
+      id,
+      follow,
+      fromPostId,
+    }: {
+      id: string;
+      follow: boolean;
+      fromPostId?: string; // Reel-е, ки дар плеераш пахш шуд (R-087)
+    }) =>
       follow
         ? api<{ status: FollowStatus }>("/follows", {
             method: "POST",
-            body: { followingId: id },
+            body: { followingId: id, fromPostId },
           })
         : api<{ status: FollowStatus }>(`/follows/${id}`, { method: "DELETE" }),
     (client, { id }, { status }) => {
       setPersonStatus(client, id, status);
       setStatusElsewhere(client, id, status);
+      patchFollow(client, id, status);
       // Дастрасӣ ба маводи пӯшида метавонад иваз шуда бошад.
       client.removeQueries({
         queryKey: ["profile-content", id],
@@ -254,6 +279,7 @@ export type ProfileInput = {
   bio?: string | null;
   links?: string[];
   avatarMediaId?: string | null;
+  song?: { id: string; startMs: number } | null;
 };
 const refreshSession = (client: QueryClient) =>
   client.invalidateQueries({ queryKey: SESSION_KEY });
@@ -281,14 +307,20 @@ export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const AVATAR_BYTES = 5_000_000;
 
 // Файл бор мешавад, сервер онро месанҷад ва хурд мекунад, баъд он акси профил мешавад.
-async function uploadAvatar(file: File) {
+export async function uploadAvatar(file: File) {
   if (!AVATAR_TYPES.includes(file.type))
     throw fail("errors.mediaTypeUnsupported");
   if (file.size > AVATAR_BYTES) throw fail("errors.mediaSizeLimit");
+  return uploadImage(file, "avatar");
+}
+export async function uploadImage(
+  file: File,
+  kind: "avatar" | "instant" | "chat-wallpaper",
+) {
   const { id } = await api<{ id: string }>("/uploads/init", {
     method: "POST",
     headers: { "idempotency-key": crypto.randomUUID() },
-    body: { kind: "avatar", mimeType: file.type, byteSize: file.size },
+    body: { kind, mimeType: file.type, byteSize: file.size },
   });
   const sent = await fetch(`/api/uploads/${id}/content`, {
     method: "PUT",
@@ -315,46 +347,6 @@ export const useAvatar = (id: string) =>
       saveProfile(id, { avatarMediaId: file && (await uploadAvatar(file)) }),
     refreshSession,
   );
-
-const changeItem = (
-  client: QueryClient,
-  { id, kind }: ContentItem,
-  change: Partial<ContentItem>,
-) =>
-  client.setQueriesData<Pages<ContentItem>>(
-    { queryKey: ["profile-content"] },
-    (pages) =>
-      mapItems(pages, (items) =>
-        items.map((item) =>
-          item.id === id && item.kind === kind ? { ...item, ...change } : item,
-        ),
-      ),
-  );
-
-// Лайк фавран намоён мешавад ва ҳангоми хато бармегардад.
-export function useLike() {
-  const t = useT();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (item: ContentItem) =>
-      api("/likes", {
-        method: item.liked ? "DELETE" : "POST",
-        body: { postId: item.id },
-      }),
-    onMutate: (item) =>
-      changeItem(client, item, {
-        liked: !item.liked,
-        likeCount: (item.likeCount ?? 0) + (item.liked ? -1 : 1),
-      }),
-    onError(error, item) {
-      changeItem(client, item, {
-        liked: item.liked,
-        likeCount: item.likeCount,
-      });
-      showToast(errorText(t, error), "error");
-    },
-  });
-}
 
 export const usePin = (profileId: string) =>
   useAction(

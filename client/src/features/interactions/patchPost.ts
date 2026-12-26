@@ -1,6 +1,6 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { Post } from "@/features/posts/api";
-import type { ContentItem } from "@/features/profile/useProfile";
+import type { ContentItem, FollowStatus } from "@/features/profile/useProfile";
 
 type Pages<Page> = InfiniteData<Page, string | null>;
 type Change = (post: Post) => Post;
@@ -10,14 +10,42 @@ const mapPages = <Page>(
   change: (page: Page) => Page,
 ) => data && { ...data, pages: data.pages.map(change) };
 
-// Як тағйир дар ҳамаи ҷойҳое, ки пост кушода аст: лента, саҳифаи пост, шабакаи профил.
-export function patchPost(client: QueryClient, id: string, change: Change) {
-  const patch = (post: Post) => (post.id === id ? change(post) : post);
-  client.setQueryData<Post>(["post", id], (post) => post && patch(post));
-  client.setQueryData<Pages<{ posts: Post[] }>>(["feed"], (data) =>
-    mapPages(data, (page) => ({ ...page, posts: page.posts.map(patch) })),
+// Се лентаи Home ва филтрҳои Explore.
+const LISTS = [["feed"], ["explore"]];
+
+// Як тағйир дар ҳамаи ҷойҳое, ки пост кушода аст: лента, Explore, саҳифаи пост, рӯйхатҳои Reels.
+function patchAll(client: QueryClient, change: Change) {
+  client.setQueriesData<Post>(
+    { queryKey: ["post"] },
+    (post) => post && change(post),
+  );
+  for (const queryKey of LISTS)
+    client.setQueriesData<Pages<{ posts: Post[] }>>({ queryKey }, (data) =>
+      mapPages(data, (page) => ({ ...page, posts: page.posts.map(change) })),
+    );
+  client.setQueriesData<Pages<{ reels: Post[] }>>(
+    { queryKey: ["reels"] },
+    (data) =>
+      mapPages(data, (page) => ({ ...page, reels: page.reels.map(change) })),
   );
 }
+// Сервер номи дӯстонро танҳо дар рӯйхати Friends медиҳад, пас майдонҳои пешина мемонанд.
+export const patchPost = (client: QueryClient, id: string, change: Change) =>
+  patchAll(client, (post) =>
+    post.id === id ? { ...post, ...change(post) } : post,
+  );
+
+// Тугмаи Follow дар ҳамаи нашрҳои ҳамон муаллиф якхела мемонад.
+export const patchFollow = (
+  client: QueryClient,
+  authorId: string,
+  followStatus: FollowStatus,
+) =>
+  patchAll(client, (post) =>
+    post.authorId === authorId
+      ? { ...post, author: { ...post.author, followStatus } }
+      : post,
+  );
 
 export function patchLike(
   client: QueryClient,
@@ -36,7 +64,7 @@ export function patchLike(
       mapPages(data, (page) => ({
         ...page,
         items: page.items.map((item) =>
-          item.id === id && item.kind === "posts"
+          item.id === id
             ? {
                 ...item,
                 liked,
@@ -51,11 +79,18 @@ export function patchLike(
   );
 }
 
-// Қатъи обуна ё Mute: постҳои муаллиф аз лентаи кушода мераванд.
+export function dropPosts(
+  client: QueryClient,
+  isGone: (post: Post) => boolean,
+) {
+  for (const queryKey of LISTS)
+    client.setQueriesData<Pages<{ posts: Post[] }>>({ queryKey }, (data) =>
+      mapPages(data, (page) => ({
+        ...page,
+        posts: page.posts.filter((post) => !isGone(post)),
+      })),
+    );
+}
+// Қатъи обуна ё Mute: постҳои муаллиф аз рӯйхатҳои кушода мераванд.
 export const dropAuthor = (client: QueryClient, authorId: string) =>
-  client.setQueryData<Pages<{ posts: Post[] }>>(["feed"], (data) =>
-    mapPages(data, (page) => ({
-      ...page,
-      posts: page.posts.filter((post) => post.authorId !== authorId),
-    })),
-  );
+  dropPosts(client, (post) => post.authorId === authorId);

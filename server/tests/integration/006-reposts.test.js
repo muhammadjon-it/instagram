@@ -65,6 +65,10 @@ test("[006-AC25] [006-AC26] one repost per person with a note up to 60 character
   assert.equal((await repost(sami, id)).body.repostCount, 2);
   const post = await ok(vali, "GET", `/api/posts/${id}`);
   assert.deepEqual([post.viewer.reposted, post.repostCount], [true, 2]);
+  assert.equal(post.viewer.repostNote, note);
+  // Бе note фикри пештара мемонад, матни холӣ онро мебардорад.
+  assert.equal((await repost(vali, id)).body.note, note);
+  assert.equal((await repost(vali, id, "")).body.note, null);
   await cancel(vali, id);
   const after = await ok(vali, "GET", `/api/posts/${id}`);
   assert.deepEqual([after.viewer.reposted, after.repostCount], [false, 1]);

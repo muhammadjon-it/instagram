@@ -1,10 +1,12 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
+import { logGained } from "./followLog.js";
 import { notifyAccepted } from "./notify.js";
+import { noEmail, realEmail } from "./emailOwner.js";
 import { blocksBetween } from "./restriction.js";
 
-// passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email ва language-ро танҳо соҳиб мебинад.
+// passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email, phone ва language-ро танҳо соҳиб мебинад.
 export function toAccount(row, viewerId) {
   return {
     id: row.id,
@@ -16,7 +18,9 @@ export function toAccount(row, viewerId) {
     avatarMediaId: row.profile?.avatarMediaId ?? null,
     ...(row.id === viewerId
       ? {
-          email: row.email,
+          email: realEmail(row),
+          emailVerified: row.emailVerified,
+          phone: row.phone,
           language: row.profile?.language,
           theme: row.profile?.theme,
           timeZone: row.profile?.timeZone ?? null,
@@ -26,16 +30,35 @@ export function toAccount(row, viewerId) {
   };
 }
 
+// R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
+export async function acceptWaiting(tx, id) {
+  const accepted = await tx.follow.updateManyAndReturn({
+    where: { followingId: id, status: "PENDING" },
+    data: { status: "ACCEPTED" },
+    select: { followerId: true },
+  });
+  if (!accepted.length) return;
+  const followers = accepted.map((row) => row.followerId);
+  await logGained(tx, followers, id);
+  await notifyAccepted(tx, followers, id);
+}
+
 export function createAccountService(db) {
   return {
-    // Route надорад: signup.js онро танҳо баъди тасдиқи почта даъват мекунад.
+    // Route надорад: signup.js онро танҳо баъди тасдиқи почта ё телефон даъват мекунад.
     async create(input) {
-      if (!input?.username || !input?.email || !input?.passwordHash)
+      if (
+        !input?.username ||
+        !(input.email || input.phone) ||
+        !input.passwordHash
+      )
         throw new Error("INVALID_ACCOUNT_INPUT");
       const row = await db.account.create({
         data: {
           username: input.username,
-          email: input.email,
+          email: input.email ?? noEmail(),
+          emailVerified: Boolean(input.email),
+          phone: input.phone ?? null,
           passwordHash: input.passwordHash,
           birthDate: input.birthDate ? new Date(input.birthDate) : null,
           profile: {
@@ -83,29 +106,23 @@ export function createAccountService(db) {
       if (!["PUBLIC", "PRIVATE"].includes(visibility))
         throw invalid("visibility");
       return withTransaction(db, async (tx) => {
+        // Вақти Private: Remix-ҳои маводи ӯ баъди 24 соат нест мешаванд (R-085).
+        const { privateSince } = await tx.account.findUniqueOrThrow({
+          where: { id },
+        });
         const row = await tx.account.update({
           where: { id },
-          data: { visibility },
+          data: {
+            visibility,
+            privateSince:
+              visibility === "PRIVATE" ? (privateSince ?? new Date()) : null,
+          },
           include: { profile: true },
         });
         // Ҳисоби Business танҳо Public аст (ТЗ боби 4).
         if (visibility === "PRIVATE" && row.accountType === "BUSINESS")
           throw invalid("visibility", "BUSINESS_PUBLIC_ONLY");
-        // R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
-        if (visibility === "PUBLIC") {
-          const where = { followingId: id, status: "PENDING" };
-          const waiting = await tx.follow.findMany({
-            where,
-            select: { followerId: true },
-          });
-          await tx.follow.updateMany({ where, data: { status: "ACCEPTED" } });
-          if (waiting.length)
-            await notifyAccepted(
-              tx,
-              waiting.map((row) => row.followerId),
-              id,
-            );
-        }
+        if (visibility === "PUBLIC") await acceptWaiting(tx, id);
         return toAccount(row, viewerId);
       });
     },

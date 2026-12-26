@@ -51,4 +51,28 @@
 
 ## Барои қисмҳои дигар
 
-- 006: тугмаҳо ва шарҳҳо дар `specs/interactions.md`. 008 ва 010: `VideoPlayer` ва `shared/api/upload.ts`.
+- 006: тугмаҳо ва шарҳҳо дар `specs/interactions.md`. 009: Share ва шумораи он дар `specs/sharing.md`. 008 ва 010: `VideoPlayer` ва `shared/api/upload.ts`.
+
+## Иловаҳои Create (017)
+
+- Муқоваи видео: кадр (`coverAtMs`) ё акси корбар (`coverImageId`); бе интихоб кадри аввал.
+- Draft: `GET|POST /api/drafts`, `PUT|DELETE /api/drafts/:id`. То 20 (`409 DRAFT_LIMIT`). Draft ва файлҳояшро танҳо соҳиб мебинад.
+- Ҷой (`place`, то 100 аломат): `GET /api/places?q=` пешниҳод медиҳад, саҳифа `/places/[name]` танҳо постҳои дастрасро нишон медиҳад. GPS истифода намешавад.
+- Қайди одамон (то 20, ҳисоби фаъол ва бе Block): огоҳиномаи `POST_TAG`, таби Tagged (`GET /api/profiles/:id/tagged`), `DELETE /api/posts/:id/people/me` қайди худро мегирад. Қайд ҳуқуқи дидан намедиҳад.
+- Мусиқӣ: китобхонаи худамон (`client/public/library/`) ё аудиои боркардаи худ; `audio: {id, startMs}`.
+- Тарҷума: `POST /api/posts/:id/translation {language}`, танҳо бо тугма, бо MyMemory. Матни ҳисоби Private ба берун намеравад. `TRANSLATE_URL=off` хизматро хомӯш мекунад.
+- Нишонаи тасдиқ: `Account.verifiedAt`, танҳо даста дар база мегузорад; API барои гирифтани он нест.
+
+## Иловаҳои пост (018)
+
+- Ҳаммуаллиф: то 5, танҳо касе, ки постро дида метавонад. Баъди қабул пост дар ҳар ду профил аст (`inProfile`, `services/collab.js`), дастрасӣ аз рӯйи муаллиф. `PUT|DELETE /api/posts/:id/collaboration`.
+- Нашр ба вақти муайян: `publishAt` бо UTC, ҳолати `SCHEDULED`, аз 1 дақиқа то 30 рӯз, 25 дар як рӯзи UTC. Рӯйхат: `/archive/scheduled`. Нашр танҳо аз `services/publishPlan.js`.
+- `PATCH /api/posts/:id` ҳамаи интихобҳои баъди нашрро мегирад: тавсифи акс (`alts`), `aiLabel`, `commentAudience`, `audio`, `collaborators`, `publishAt`.
+- Садои Reel аз нав сохта мешавад (`swapAudio` дар `media/pipeline.js`); то анҷом ва дар хато нусхаи пешина мемонад. `audioChange` танҳо ба муаллиф меравад.
+- Бе тавсиф `alt`-и акс номи муаллиф ва санаи нашр аст.
+
+## Баъди нашр (026)
+
+- Тартиб ва ҳазфи слайд: `PUT /api/posts/:id/slides { ids }` (ADR-0042), ҳадди ақал як слайд мемонад.
+- Матни слайд (`slideTexts`, то 500 аломат) ба ҷойи тавсифи умумӣ намоён аст. Муқоваи тӯр (`grid: { x, y }`, фоиз) танҳо ҷойи намоёнро иваз мекунад.
+- `repostsOff: true` ҳамаи бознашрҳоро нест ва бознашри навро манъ мекунад.

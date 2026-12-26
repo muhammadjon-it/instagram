@@ -14,6 +14,7 @@ const SECTIONS = [
   "language",
   "appearance",
   "data",
+  "activity",
   "account",
 ];
 
@@ -80,19 +81,18 @@ const problems = (page) =>
 
 for (const width of [360, 1440])
   for (const theme of ["LIGHT", "DARK"])
-    test(`[005-AC50] all pages at ${width} px, ${theme}, three languages`, async ({
-      page,
-      context,
-    }, info) => {
-      test.setTimeout(90_000);
-      await page.setViewportSize({ width, height: 900 });
-      const me = await addAccount("layout");
-      const other = await addAccount("layout_friend");
-      const clean = async (name) =>
-        expect(await problems(page), name).toEqual([]);
-      const name = (page, locale) => `${page}-${theme}-${width}-${locale}`;
-      for (const locale of ["tg", "ru", "en"]) {
-        await context.clearCookies();
+    for (const locale of ["tg", "ru", "en"])
+      test(`[005-AC50] all pages at ${width} px, ${theme}, ${locale}`, async ({
+        page,
+        context,
+      }, info) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize({ width, height: 900 });
+        const me = await addAccount("layout");
+        const other = await addAccount("layout_friend");
+        const clean = async (name) =>
+          expect(await problems(page), name).toEqual([]);
+        const name = (page, locale) => `${page}-${theme}-${width}-${locale}`;
         await signIn(page, me.username);
         await page.request.patch("/api/settings", {
           data: { theme, language: locale },
@@ -140,9 +140,9 @@ for (const width of [360, 1440])
           data: { theme, language: locale },
         });
         for (const [index, title] of [
-          [4, "report"],
-          [5, "switch"],
-          [6, "logout"],
+          [5, "report"],
+          [6, "switch"],
+          [7, "logout"],
         ]) {
           await page.goto(`/${other.username}`);
           await (
@@ -151,9 +151,9 @@ for (const width of [360, 1440])
               : page.locator("nav [aria-haspopup=menu]:visible").last()
           ).click();
           const items = page.getByRole("menuitem");
-          await expect(items).toHaveCount(7);
+          await expect(items).toHaveCount(8);
           await clean(name("more", locale));
-          if (index === 4 && locale === "tg")
+          if (index === 5 && locale === "tg")
             await shot(page, info, `layout-${name("more", locale)}`);
           await items.nth(index).click();
           await expect(page.getByRole("dialog")).toBeVisible();
@@ -180,8 +180,7 @@ for (const width of [360, 1440])
         await clean(name("reset code", locale));
         if (locale === "tg")
           await shot(page, info, `layout-${name("reset", locale)}`);
-      }
-    });
+      });
 
 test("[005-AC51] Settings works with the keyboard only and names every control", async ({
   page,

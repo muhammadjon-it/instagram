@@ -6,6 +6,8 @@ const visibleNav = (page) =>
 const panel = (page) => page.getByRole("dialog", { name: "Notifications" });
 const open = async (page, width, path = "/") => {
   await page.setViewportSize({ width, height: 900 });
+  // Дар давра саҳифаи пешина кушода аст: дархостҳояш ба вуруди нав халал мерасонанд.
+  await page.goto("about:blank");
   await signIn(page, "madina");
   await page.goto(path);
   await expect(visibleNav(page)).toBeVisible();
@@ -53,21 +55,54 @@ test("[002-AC19] 768 and 1199 px: same menu, no right panel", async ({
   }
 });
 
-test("[002-AC20] 767 px: logo and notifications above, six items below", async ({
+test("[002-AC20] 767 px: Create, feeds and notifications above, five items below", async ({
   page,
 }) => {
   await open(page, 767);
   const bottom = await visibleNav(page).boundingBox();
-  expect(Math.round(bottom.y + bottom.height)).toBe(900);
+  // Панели гирд 16px аз поён.
+  expect(Math.round(bottom.y + bottom.height)).toBe(884);
   const top = page.getByRole("banner");
-  await expect(top.getByRole("link", { name: "Instagram" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Create" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Instagram" })).toBeVisible();
   await expect(top.getByRole("link", { name: "Notifications" })).toBeVisible();
   const items = visibleNav(page).locator("a, button");
-  const names = ["Home", "Search", "Reels", "Create", "Messages", "Profile"];
+  const names = ["Home", "Reels", "Messages", "Search", "Profile"];
   await expect(items).toHaveCount(names.length);
   for (const [i, name] of names.entries())
     await expect(items.nth(i)).toHaveAccessibleName(name);
   await expect(page.getByRole("complementary")).toBeHidden();
+});
+
+test("[002-AC20] [012-AC1] phone: Following and Favorites from the logo, own profile has its own bar", async ({
+  page,
+}) => {
+  await open(page, 393);
+  const top = page.getByRole("banner").filter({ visible: true }).first();
+  for (const [name, path] of [
+    ["Following", "/?variant=following"],
+    ["Favorites", "/?variant=favorites"],
+  ]) {
+    await top.getByRole("button", { name: "Instagram" }).click();
+    await page.getByRole("menuitem", { name }).click();
+    await expect(page).toHaveURL(path);
+    await expect(top).toContainText(name);
+    await top.getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL("/");
+  }
+  await visibleNav(page).getByRole("link", { name: "Profile" }).click();
+  await expect(page).toHaveURL("/madina");
+  await expect(top.getByRole("button", { name: "Create" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "More" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Instagram" })).toHaveCount(0);
+  await expect(top.getByRole("link", { name: "Notifications" })).toHaveCount(0);
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Switch accounts" })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Switch accounts" }),
+  ).toBeVisible();
 });
 
 test("[002-AC21] menu opens sections and marks the active one", async ({
@@ -86,7 +121,9 @@ test("[002-AC21] menu opens sections and marks the active one", async ({
     await link.click();
     await expect(page).toHaveURL(path);
     await expect(link).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("nav [aria-current]:visible")).toHaveCount(1);
+    await expect(
+      visibleNav(page).locator("[aria-current]:visible"),
+    ).toHaveCount(1);
   }
   await page.goto("/reels");
   await page.getByRole("link", { name: "Instagram" }).click();
@@ -147,13 +184,13 @@ test("[002-AC25] badge for 3, none for 0", async ({ page }) => {
 test("[002-AC22] notifications: side panel with Esc and close, phone page", async ({
   page,
 }) => {
-  await open(page, 1000, "/reels");
+  await open(page, 1000, "/explore");
   const button = visibleNav(page).getByRole("button", {
     name: "Notifications",
   });
   await button.click();
   await expect(panel(page).getByRole("group")).toContainText("Requests");
-  await expect(page).toHaveURL("/reels");
+  await expect(page).toHaveURL("/explore");
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
   await button.click();
@@ -165,6 +202,7 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
   await expect(panel(page)).toBeHidden();
 
   await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto("/explore");
   await page
     .getByRole("banner")
     .getByRole("link", { name: "Notifications" })
@@ -174,31 +212,23 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
   await expect(page).toHaveURL("/");
 });
 
-test("[002-AC23] [002-AC34] Create shows four choices, the unfinished ones lead back", async ({
+test("[002-AC23] [002-AC34] Create shows four choices, Live opens its page and leads back", async ({
   page,
 }) => {
   for (const size of [1300, 400]) {
     await open(page, size);
-    for (const kind of ["Reel", "Live"]) {
-      await visibleNav(page).getByRole("button", { name: "Create" }).click();
-      await expect(page.getByRole("menuitem")).toHaveCount(4);
-      await page.getByRole("menuitem", { name: kind, exact: true }).click();
-      await expect(page).toHaveURL(`/create/${kind.toLowerCase()}`);
-      await expect(page.getByText("Not ready yet")).toBeVisible();
-      await page.getByRole("link", { name: "Back" }).click();
-      await expect(page).toHaveURL("/");
-    }
-  }
-});
-
-test("[002-AC34] unfinished sections say so and lead back", async ({
-  page,
-}) => {
-  await open(page, 1300);
-  for (const path of ["/reels", "/direct"]) {
-    await page.goto(path);
-    await expect(page.getByText("Not ready yet")).toBeVisible();
-    await page.getByRole("link", { name: "Back" }).click();
+    await page
+      .getByRole("button", { name: "Create", exact: true })
+      .filter({ visible: true })
+      .click();
+    await expect(page.getByRole("menuitem")).toHaveCount(4);
+    await page.getByRole("menuitem", { name: "Live", exact: true }).click();
+    await expect(page).toHaveURL("/create/live");
+    await expect(
+      page.getByRole("heading", { name: "Live video" }),
+    ).toBeVisible();
+    // madina обуначиёни кофӣ надорад: саҳифа сабабро мегӯяд ва ба Home мебарад.
+    await page.getByRole("link", { name: "Go to Home" }).click();
     await expect(page).toHaveURL("/");
   }
 });
@@ -287,8 +317,8 @@ test("[002-AC42] active icon is filled, secondary button has its colour", async 
       .evaluate((el) => getComputedStyle(el).fill);
   expect(await fill("Home")).toBe("rgb(12, 16, 20)");
   expect(await fill("Messages")).toBe("none");
-  await page.goto("/reels");
-  await expect(page.getByRole("link", { name: "Back" })).toHaveCSS(
+  await page.goto("/create/live");
+  await expect(page.getByRole("link", { name: "Go to Home" })).toHaveCSS(
     "background-color",
     "rgb(240, 242, 245)",
   );

@@ -2,6 +2,7 @@ import { createAccountService } from "../services/account.js";
 import { createAccountList } from "../services/accountList.js";
 import { createLoginService } from "../services/login.js";
 import { countUnread } from "../services/notification.js";
+import { countUnreadChats } from "../services/chatRows.js";
 import { createSignupService } from "../services/signup.js";
 import {
   accountsCookie,
@@ -136,7 +137,11 @@ export async function me(ctx) {
     ctx.actorId,
     ctx.actorId,
   );
-  const unread = { notifications: await countUnread(ctx.db, ctx.actorId) };
+  const [notifications, messages] = await Promise.all([
+    countUnread(ctx.db, ctx.actorId),
+    countUnreadChats(ctx.db, ctx.actorId),
+  ]);
+  const unread = { notifications, messages };
   return withCookies(
     ok({ account, unread }),
     sessionCookie(sessionToken(ctx.headers), ctx),

@@ -2,21 +2,53 @@ import { isVisible } from "./accountState.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { notBlocked } from "./relations.js";
 
-// Ҳамон қоидаи canViewAccount ва readPublication ҳамчун филтр, барои тамоми саҳифаи постҳо.
-export const viewablePosts = (viewerId) => ({
+// Ҳисобе, ки маводаш барои бинанда кушода аст.
+export const openAccount = (viewerId) => ({
+  ...notBlocked(viewerId),
   OR: [
-    { authorId: viewerId },
+    { visibility: "PUBLIC" },
+    { followers: { some: { followerId: viewerId, status: "ACCEPTED" } } },
+  ],
+});
+
+// Remix видеои аслиро дар дохили худ дорад, пас то бойгонӣ, Private ё Block-и асл барои ҳама пинҳон аст,
+// ҳатто барои муаллифи худи Remix (R-085, ADR-0038).
+export const remixOpen = (viewerId) => ({
+  OR: [
+    { remixOfId: null },
     {
-      state: "PUBLISHED",
-      author: {
-        ...notBlocked(viewerId),
-        OR: [
-          { visibility: "PUBLIC" },
-          {
-            followers: { some: { followerId: viewerId, status: "ACCEPTED" } },
-          },
-        ],
+      remixOf: {
+        state: "PUBLISHED",
+        author: { visibility: "PUBLIC", ...notBlocked(viewerId) },
       },
+    },
+  ],
+});
+
+// Ягона қоидаи «кӣ пост ё Reel-ро мебинад». Draft-ро танҳо services/reel.js мекушояд.
+export const viewablePosts = (viewerId) => ({
+  AND: [
+    { state: { not: "DRAFT" } },
+    remixOpen(viewerId),
+    // Trial Reel-ро обуначиён намебинанд, то муаллиф онро ба ҳама кушояд (R-170).
+    {
+      OR: [
+        { trial: false },
+        { authorId: viewerId },
+        {
+          author: {
+            followers: {
+              none: { followerId: viewerId, status: "ACCEPTED" },
+            },
+          },
+        },
+      ],
+    },
+    {
+      OR: [
+        { authorId: viewerId },
+        { state: "PUBLISHED", author: openAccount(viewerId) },
+      ],
     },
   ],
 });

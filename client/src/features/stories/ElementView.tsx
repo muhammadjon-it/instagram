@@ -7,6 +7,15 @@ import { api, type ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { ElementInput, StoryElement } from "./api";
+import {
+  AddYours,
+  Countdown,
+  CountdownCard,
+  PromptCard,
+  Quiz,
+} from "./ExtraViews";
+import { StickerImage } from "./Stickers";
+import { StoryText } from "./TextStyle";
 
 export const siteOf = (url: string) => {
   try {
@@ -25,6 +34,16 @@ const question = "mb-[3cqw] font-bold break-words";
 export function ElementPreview({ element }: { element: ElementInput }) {
   const t = useT();
   switch (element.kind) {
+    case "TEXT":
+      return <StoryText element={element} />;
+    case "COUNTDOWN":
+      return <CountdownCard name={element.name} endsAt={element.endsAt} />;
+    case "ADD_YOURS":
+      return <PromptCard prompt={element.prompt} />;
+    // Расм дар қабати худ аст (Drawing.tsx).
+    case "DRAW":
+      return null;
+    case "QUIZ":
     case "POLL":
       return (
         <div className={card}>
@@ -66,6 +85,8 @@ export function ElementPreview({ element }: { element: ElementInput }) {
           </span>
         </span>
       );
+    case "STICKER":
+      return <StickerImage sticker={element.sticker} scale={element.scale} />;
     case "MENTION":
       return (
         <span className={pill}>
@@ -115,6 +136,16 @@ export function ElementView(props: Props) {
     return answered;
   };
   switch (element.kind) {
+    case "TEXT":
+      return <StoryText element={element} />;
+    case "DRAW":
+      return null;
+    case "QUIZ":
+      return <Quiz {...props} element={element} send={send} />;
+    case "COUNTDOWN":
+      return <Countdown {...props} element={element} />;
+    case "ADD_YOURS":
+      return <AddYours {...props} element={element} />;
     case "POLL":
       return <Poll {...props} element={element} send={send} />;
     case "SLIDER":
@@ -143,6 +174,8 @@ export function ElementView(props: Props) {
           </span>
         </a>
       );
+    case "STICKER":
+      return <StickerImage sticker={element.sticker} scale={element.scale} />;
     case "MENTION":
       return (
         <SafeLink

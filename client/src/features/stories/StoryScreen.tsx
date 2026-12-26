@@ -8,6 +8,7 @@ import {
   Heart,
   Pause,
   Play,
+  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -21,10 +22,13 @@ import {
   useState,
 } from "react";
 import { useMe } from "@/features/auth/session";
+import { SharePanel } from "@/features/direct/SharePanel";
+import { StoryReply } from "@/features/direct/StoryReply";
 import { useFail } from "@/features/interactions/api";
 import { useCopyLink } from "@/features/interactions/copyLink";
 import { flip } from "@/features/interactions/switches";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
+import { MessagesIcon } from "@/features/shell/NavIcons";
 import { api, type ApiError } from "@/shared/api/client";
 import { formatAgo, formatDateTime } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -41,11 +45,16 @@ import { showToast } from "@/shared/ui/toast";
 import {
   useDeleteHighlight,
   useDeleteStory,
+  useStoryLabel,
   type Story,
   type StoryElement,
 } from "./api";
+import { openStoryEdit } from "./composerStore";
+import { Strokes } from "./Drawing";
 import { AddToHighlight, EditHighlight } from "./HighlightDialog";
+import { audioTitle } from "@/features/reels/audioTitle";
 import { ElementView } from "./ElementView";
+import { StoryMusic } from "./StoryMusic";
 import { Insights } from "./Insights";
 import {
   ElementArea,
@@ -60,7 +69,12 @@ const SHOWN = 5000; // акс ва корти пост (008-AC24)
 const HOLD = 250;
 const control = "text-white hover:bg-white/15 [&_svg]:drop-shadow";
 type Panel =
-  "insights" | "delete" | "highlight" | "edit-highlight" | "delete-highlight";
+  | "insights"
+  | "delete"
+  | "highlight"
+  | "edit-highlight"
+  | "delete-highlight"
+  | "share";
 
 type Props = {
   story: Story;
@@ -85,6 +99,7 @@ export function StoryScreen(props: Props) {
   const fail = useFail();
   const link = useCopyLink(`/stories/${story.author.username}/${story.id}`);
   const remove = useDeleteStory();
+  const label = useStoryLabel();
   const removeHighlight = useDeleteHighlight();
   const { author, media, active } = story;
   const isOwn = author.id === me.id;
@@ -134,6 +149,20 @@ export function StoryScreen(props: Props) {
   const bar = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const passed = useRef(0);
+  // Чанд фоиз дида шуд: ҳангоми гузаштан ба сервер меравад (R-164).
+  const reached = useRef(0);
+  const report = isOwn || !active ? null : story.id;
+  useEffect(
+    () => () => {
+      const percent = Math.round(reached.current * 100);
+      if (report && percent)
+        api(`/stories/${report}/watch`, {
+          method: "POST",
+          body: { percent },
+        }).catch(() => {});
+    },
+    [report],
+  );
   const end = useEffectEvent(() => onStep(1));
   useEffect(() => {
     if (!running) return;
@@ -149,6 +178,7 @@ export function StoryScreen(props: Props) {
         before = now;
         share = passed.current / SHOWN;
       }
+      reached.current = Math.max(reached.current, Math.min(1, share));
       if (bar.current)
         bar.current.style.transform = `scaleX(${Math.min(1, share)})`;
       if (!isVideo && share >= 1) return end();
@@ -188,9 +218,11 @@ export function StoryScreen(props: Props) {
     latest.current = story;
   });
   const see = useEffectEvent(() => {
-    if (isOwn || !active || story.viewer.seen) return;
+    if (isOwn || !active) return;
+    // Кушодани такрорӣ низ як Views аст (011-AC12).
     api(`/stories/${story.id}/view`, { method: "PUT" }).then(
       () =>
+        latest.current.viewer.seen ||
         onChange({
           ...latest.current,
           viewer: { ...latest.current.viewer, seen: true },
@@ -270,7 +302,10 @@ export function StoryScreen(props: Props) {
             aria-label={t.stories.viewer.image(author.username)}
             className="absolute inset-0 size-full object-contain"
             onLoadedData={() => setReady(true)}
-            onEnded={() => onStep(1)}
+            onEnded={() => {
+              reached.current = 1;
+              onStep(1);
+            }}
             onError={fileFailed}
           />
         ) : (
@@ -320,25 +355,45 @@ export function StoryScreen(props: Props) {
           }
           onBlur={() => pause("focus", false)}
         >
+          {story.audio && (
+            <StoryMusic
+              audio={story.audio}
+              title={audioTitle(t, story.audio)}
+              running={running}
+              muted={muted}
+            />
+          )}
+          {story.elements.map(
+            (element) =>
+              element.kind === "DRAW" && (
+                <Strokes key={element.id} strokes={element.strokes} />
+              ),
+          )}
           <ElementArea>
-            {story.elements.map((element) => (
-              <div
-                key={element.id}
-                data-element={element.kind}
-                className="absolute"
-                style={placeOf(element)}
-              >
-                <ElementView
-                  storyId={story.id}
-                  element={element}
-                  canAnswer={!isOwn && active}
-                  onAnswer={answered}
-                  onError={onError}
-                  onTyping={(typing) => pause("typing", typing)}
-                  onLeave={closeViewer}
-                />
-              </div>
-            ))}
+            {story.elements
+              .filter(({ kind }) => kind !== "DRAW")
+              .map((element) => (
+                <div
+                  key={element.id}
+                  data-element={element.kind}
+                  className={cn(
+                    "absolute",
+                    // Матн пахши чап ва ростро намебандад.
+                    element.kind === "TEXT" && "pointer-events-none!",
+                  )}
+                  style={placeOf(element)}
+                >
+                  <ElementView
+                    storyId={story.id}
+                    element={element}
+                    canAnswer={!isOwn && active}
+                    onAnswer={answered}
+                    onError={onError}
+                    onTyping={(typing) => pause("typing", typing)}
+                    onLeave={closeViewer}
+                  />
+                </div>
+              ))}
           </ElementArea>
         </div>
       )}
@@ -419,6 +474,16 @@ export function StoryScreen(props: Props) {
           >
             {formatAgo(date, locale, undefined, me.timeZone)}
           </time>
+          {story.aiLabel && (
+            <span
+              role="img"
+              aria-label={t.options.ai}
+              title={t.options.ai}
+              className="ml-2 flex size-5 shrink-0 items-center justify-center"
+            >
+              <Sparkles className="size-4" aria-hidden="true" />
+            </span>
+          )}
           {story.audience === "CLOSE_FRIENDS" && (
             <span
               role="img"
@@ -441,7 +506,7 @@ export function StoryScreen(props: Props) {
             >
               {manual ? <Play aria-hidden /> : <Pause aria-hidden />}
             </Button>
-            {isVideo && (
+            {(isVideo || story.audio) && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -488,11 +553,46 @@ export function StoryScreen(props: Props) {
                       </MenuItem>
                     </>
                   )}
+                  {story.editableUntil &&
+                    new Date(story.editableUntil) > new Date() && (
+                      <MenuItem
+                        onSelect={() => {
+                          onClose();
+                          openStoryEdit(story);
+                        }}
+                      >
+                        {t.storyExtras.edit}
+                      </MenuItem>
+                    )}
+                  {isOwn && (
+                    <MenuItem
+                      onSelect={() =>
+                        label.mutate({ id: story.id, aiLabel: !story.aiLabel })
+                      }
+                    >
+                      {story.aiLabel ? t.options.removeAi : t.options.addAi}
+                    </MenuItem>
+                  )}
                   {isOwn && (
                     <MenuItem onSelect={() => setPanel("highlight")}>
                       {t.stories.highlight.add}
                     </MenuItem>
                   )}
+                  {!isOwn &&
+                    story.elements.some(
+                      (one) =>
+                        one.kind === "MENTION" && one.account.id === me.id,
+                    ) && (
+                      <MenuItem
+                        onSelect={() =>
+                          api<Story>(`/stories/${story.id}/mentions/me`, {
+                            method: "DELETE",
+                          }).then(onChange, onError)
+                        }
+                      >
+                        {t.profileExtras.untag}
+                      </MenuItem>
+                    )}
                   {active && (
                     <MenuItem onSelect={link.copy}>
                       {t.stories.viewer.copyLink}
@@ -530,28 +630,56 @@ export function StoryScreen(props: Props) {
             </Button>
           ) : (
             active && (
+              <StoryReply
+                storyId={story.id}
+                username={author.username}
+                onTyping={(typing) => pause("reply", typing)}
+                onError={onError}
+              />
+            )
+          )}
+          {active && (
+            <div className="ml-auto flex shrink-0 [&_svg]:size-6">
+              {!isOwn && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={control}
+                  aria-label={t.stories.viewer.like}
+                  aria-pressed={story.viewer.liked}
+                  onClick={like}
+                >
+                  <Heart
+                    className={cn(
+                      "size-7",
+                      story.viewer.liked && "fill-[#ff3040] text-[#ff3040]",
+                    )}
+                    aria-hidden="true"
+                  />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
-                className={cn(control, "ml-auto")}
-                aria-label={t.stories.viewer.like}
-                aria-pressed={story.viewer.liked}
-                onClick={like}
+                className={cn(control, "[&_svg]:stroke-white")}
+                aria-label={t.direct.story.share}
+                onClick={() => setPanel("share")}
               >
-                <Heart
-                  className={cn(
-                    "size-7",
-                    story.viewer.liked && "fill-[#ff3040] text-[#ff3040]",
-                  )}
-                  aria-hidden="true"
-                />
+                <MessagesIcon />
               </Button>
-            )
+            </div>
           )}
         </div>
       )}
 
       {link.dialog}
+      {panel === "share" && (
+        <SharePanel
+          card={{ kind: "STORY", id: story.id }}
+          path={`/stories/${author.username}/${story.id}`}
+          onClose={close}
+        />
+      )}
       {panel === "insights" && <Insights story={story} onClose={close} />}
       {panel === "highlight" && (
         <AddToHighlight story={story} onClose={close} />
