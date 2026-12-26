@@ -54,4 +54,4 @@ export async function logIn(page, username, password = PASSWORD) {
   await button(page, "Log in").click();
 }
 export const inside = (page, { username }) =>
-  expect(page.getByText(`@${username}`).first()).toBeVisible();
+  expect(page.locator(`nav a[href="/${username}"]`).first()).toBeVisible();

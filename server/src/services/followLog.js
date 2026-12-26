@@ -14,6 +14,7 @@ export const logGained = (tx, followers, followingId, postId = null) =>
   });
 
 // Обуна ё дархостро нест мекунад. Дархости қабулнашуда ба омор намеравад.
+// Favorites танҳо байни обунаҳо ҳаст, пас бо обуна меравад (012-AC12).
 export async function dropFollows(tx, where) {
   const found = await tx.follow.findMany({ where, select: { id: true } });
   if (!found.length) return;
@@ -21,6 +22,15 @@ export async function dropFollows(tx, where) {
   const gone = await tx.$queryRaw`DELETE FROM "Follow"
     WHERE "id" IN (${Prisma.join(found.map((row) => row.id))})
     RETURNING "followerId", "followingId", "status"`;
+  if (!gone.length) return;
+  await tx.favorite.deleteMany({
+    where: {
+      OR: gone.map(({ followerId, followingId }) => ({
+        ownerId: followerId,
+        targetId: followingId,
+      })),
+    },
+  });
   await tx.followEvent.createMany({
     data: gone
       .filter((row) => row.status === "ACCEPTED")

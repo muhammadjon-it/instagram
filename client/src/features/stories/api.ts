@@ -181,14 +181,15 @@ export function patchRing(client: QueryClient, accountId: string, ring: Ring) {
     { queryKey: ["post"] },
     (post) => post && inPost(post),
   );
-  client.setQueryData<Pages<{ posts: Post[] }>>(
-    ["feed"],
-    (data) =>
-      data && {
-        ...data,
-        pages: data.pages.map((p) => ({ ...p, posts: p.posts.map(inPost) })),
-      },
-  );
+  for (const key of ["feed", "explore"])
+    client.setQueriesData<Pages<{ posts: Post[] }>>(
+      { queryKey: [key] },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((p) => ({ ...p, posts: p.posts.map(inPost) })),
+        },
+    );
 }
 export function ringAfter(stories: Story[]): Ring {
   if (!stories.length) return null;

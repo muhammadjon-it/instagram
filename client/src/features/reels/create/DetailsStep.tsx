@@ -1,15 +1,12 @@
 "use client";
 
-import { cn } from "cn";
 import { useMe } from "@/features/auth/session";
+import { TopicPicker } from "@/features/explore/TopicPicker";
 import { CaptionField } from "@/features/posts/CaptionField";
 import { Toggle } from "@/features/profile/Toggle";
 import { useT } from "@/shared/i18n/LocaleProvider";
-import { TOPICS } from "@/shared/i18n/topics";
 import { Avatar } from "@/shared/ui/Avatar";
 import { change, useReelCreate } from "./reelStore";
-
-const MAX_TOPICS = 3;
 
 export function DetailsStep() {
   const t = useT();
@@ -31,37 +28,11 @@ export function DetailsStep() {
         onChange={(caption) => change({ caption })}
         plain
       />
-      <fieldset className="border-t border-line px-4 py-3">
-        <legend className="float-left w-full pb-2 text-sm font-semibold">
-          {words.topics}
-        </legend>
-        <div className="clear-both flex flex-wrap gap-2">
-          {TOPICS.map((topic) => {
-            const on = s.topics.includes(topic);
-            return (
-              <button
-                key={topic}
-                type="button"
-                aria-pressed={on}
-                disabled={!on && s.topics.length >= MAX_TOPICS}
-                onClick={() =>
-                  change({
-                    topics: on
-                      ? s.topics.filter((one) => one !== topic)
-                      : [...s.topics, topic],
-                  })
-                }
-                className={cn(
-                  "h-8 rounded-full px-3 text-sm font-semibold disabled:opacity-40",
-                  on ? "bg-ink text-bg" : "bg-secondary enabled:hover:bg-line",
-                )}
-              >
-                {t.topics[topic]}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <TopicPicker
+        title={words.topics}
+        topics={s.topics}
+        onChange={(topics) => change({ topics })}
+      />
       <div className="flex flex-col border-t border-line px-4 pt-2 text-sm">
         <Toggle
           label={words.feed}

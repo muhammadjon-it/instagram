@@ -5,8 +5,10 @@ export async function markShare(tx, accountId, postId) {
     data: { shareCount: { increment: 1 } },
   });
   await tx.postShare.create({ data: { accountId, postId } });
-  await tx.shareMark.createMany({
-    data: [{ accountId, postId }],
-    skipDuplicates: true,
+  // Вақт нав мешавад, то мубодилаи баъди Reset боз хол диҳад (R-074).
+  await tx.shareMark.upsert({
+    where: { accountId_postId: { accountId, postId } },
+    create: { accountId, postId },
+    update: { createdAt: new Date() },
   });
 }

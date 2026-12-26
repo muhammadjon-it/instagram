@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
-import { onHomeClick } from "@/features/posts/feedStore";
+import { onExploreClick, onHomeClick } from "@/features/posts/feedStore";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { NavItemContent, navItemClass } from "./NavItem";
 
@@ -19,7 +19,13 @@ export function NavLink({ href, ...content }: NavLinkProps) {
   return (
     <SafeLink
       href={href}
-      onClick={href === "/" ? onHomeClick : undefined}
+      onClick={
+        href === "/"
+          ? onHomeClick
+          : href === "/explore"
+            ? onExploreClick
+            : undefined
+      }
       aria-current={active ? "page" : undefined}
       className={navItemClass(active, content.compact)}
     >

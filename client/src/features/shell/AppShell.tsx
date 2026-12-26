@@ -4,9 +4,9 @@ import { cn } from "cn";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
-import { SuggestedPanel } from "@/features/explore/Suggestions";
 import { useLive } from "@/features/direct/live";
 import { useUnreadUpdates } from "@/features/notifications/useNotifications";
+import { RightPanel } from "@/features/explore/RightPanel";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
 import { CreateReel } from "@/features/reels/create/CreateReel";
@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const params = useParams();
   const isWide =
     "username" in params ||
-    /^\/(settings|accounts|archive\/stories)(\/|$)/.test(pathname);
+    /^\/(settings|accounts|archive\/stories|explore)(\/|$)/.test(pathname);
   const isHome = pathname === "/";
   // Direct тамоми экранро мегирад: рӯйхат ва чат. Дар телефон чати кушода меню надорад.
   const isDirect = /^\/direct(\/|$)/.test(pathname);
@@ -217,28 +217,5 @@ function BottomMenu() {
         compact
       />
     </nav>
-  );
-}
-
-function RightPanel() {
-  const t = useT();
-  const me = useMe();
-  return (
-    <aside
-      aria-label={t.shell.profile}
-      className="hidden w-[319px] shrink-0 pt-9 desktop:block"
-    >
-      <SafeLink
-        href={`/${me.username}`}
-        className="flex items-center gap-3 rounded-xl"
-      >
-        <Avatar name={me.username} mediaId={me.avatarMediaId} />
-        <span className="min-w-0 text-sm">
-          <span className="block truncate font-semibold">{me.username}</span>
-          <span className="block truncate text-muted">{me.displayName}</span>
-        </span>
-      </SafeLink>
-      <SuggestedPanel />
-    </aside>
   );
 }

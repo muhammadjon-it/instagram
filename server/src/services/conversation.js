@@ -20,7 +20,7 @@ const MESSAGES = 30;
 const FILES = 24;
 const CHANGES = 200;
 const JUMP = 1000;
-const FOLDERS = ["chats", "requests"];
+const FOLDERS = ["chats", "requests", "hidden"];
 
 const readSeq = (value, field) => {
   if (value === undefined || value === "") return null;
@@ -139,11 +139,14 @@ export function createConversationService(db, { online = () => false } = {}) {
       });
       const shown = rows.slice(0, PAGE);
       const requests = await readChats(db, viewerId, {
-        where: Prisma.sql`x."folder" = 'REQUESTS' AND x."lastSeq" IS NOT NULL`,
+        where: Prisma.sql`x."folder" <> 'CHATS' AND x."lastSeq" IS NOT NULL`,
       });
+      const count = (kind) =>
+        requests.filter((row) => row.folder === kind).length;
       return {
         conversations: await toChats(viewerId, shown),
-        requestCount: requests.length,
+        requestCount: count("REQUESTS"),
+        hiddenCount: count("HIDDEN"),
         nextCursor: rows.length > PAGE ? String(shown.at(-1).lastSeq) : null,
       };
     },

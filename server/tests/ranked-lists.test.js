@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createReelLists } from "../src/services/reelFeed.js";
+import { createRankedLists } from "../src/services/rankedLists.js";
 
 test("[010-AC31] five open lists of a person stay, the sixth replaces the oldest", () => {
-  const lists = createReelLists();
+  const lists = createRankedLists();
   const other = lists.add("vali", ["x"]);
   const keys = [];
   for (let n = 1; n <= 5; n++) {

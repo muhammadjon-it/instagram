@@ -3,6 +3,7 @@ import { appError, forbidden, invalid } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
 import { readCards, requireCard } from "./card.js";
 import { lockChat, readChat } from "./chatRows.js";
+import { hasHiddenWord } from "./hiddenWords.js";
 import { notifyMessage, withdrawMessages } from "./notify.js";
 import { toMedia } from "./publication.js";
 import { markShare } from "./shareMark.js";
@@ -216,6 +217,7 @@ export function createMessageService(
             senderId,
             clientMessageId,
             body,
+            flagged: await hasHiddenWord(tx, chat.otherId, body),
             mediaId,
             replyToId,
             createdAt: now(),
@@ -263,9 +265,10 @@ export function createMessageService(
         if (now() - message.createdAt > EDIT_MS)
           throw appError(409, "EDIT_EXPIRED");
         if (message.body === body) return;
+        const flagged = await hasHiddenWord(tx, chat.otherId, body);
         await tx.message.update({
           where: { id },
-          data: { body, editedAt: now() },
+          data: { body, flagged, editedAt: now() },
         });
         await touch(tx, id);
       });

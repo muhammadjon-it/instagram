@@ -22,7 +22,7 @@ export type Account = {
   displayName: string | null;
   avatarMediaId: string | null;
 };
-// pending ва pendingReplyCount танҳо ба муаллифи пост меоянд.
+// pending, hidden (Hidden Words) ва pendingReplyCount танҳо ба муаллифи пост меоянд.
 export type Comment = {
   id: string;
   postId: string;
@@ -36,6 +36,7 @@ export type Comment = {
   replyCount: number;
   canDelete: boolean;
   pending?: boolean;
+  hidden?: boolean;
   pendingReplyCount?: number;
 };
 type CommentPage = {

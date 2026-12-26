@@ -1,5 +1,5 @@
-import { PageLoading } from "@/shared/ui/PageLoading";
+import { ExploreSkeleton } from "@/features/explore/ExploreGrid";
 
 export default function Loading() {
-  return <PageLoading />;
+  return <ExploreSkeleton />;
 }

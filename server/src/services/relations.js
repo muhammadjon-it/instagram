@@ -7,10 +7,10 @@ export const notBlocked = (viewerId) => ({
   restrictedBy: { none: { ownerId: viewerId, blocked: true } },
 });
 
-// Шарҳе, ки бинанда мебинад ва дар шумора ҳаст: дар интизорӣ танҳо барои нависандааш.
+// Шарҳе, ки бинанда мебинад ва дар шумора ҳаст: дар интизорӣ ё бо Hidden Words (R-127) танҳо барои нависандааш.
 const shown = (viewerId) => ({
   author: notBlocked(viewerId),
-  OR: [{ state: "VISIBLE" }, { authorId: viewerId }],
+  OR: [{ state: "VISIBLE", hidden: false }, { authorId: viewerId }],
 });
 // Ҷавоб бо шарҳи асосии худ пинҳон мешавад.
 export const countedComments = (viewerId) => ({

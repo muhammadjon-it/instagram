@@ -2,6 +2,7 @@ import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { readRequired } from "./caption.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
+import { hasHiddenWord } from "./hiddenWords.js";
 import { notify, notifyComment, withdraw } from "./notify.js";
 import { lockOwn } from "./post.js";
 import { readPublication } from "./publication.js";
@@ -21,12 +22,14 @@ const include = {
   },
 };
 
-// Шарҳҳое, ки бинанда мебинад. Шарҳи дар интизорӣ танҳо барои нависанда ва муаллифи пост аст.
+// Шарҳҳое, ки бинанда мебинад. Шарҳи дар интизорӣ ё бо Hidden Words танҳо барои нависанда ва муаллифи пост аст.
 const listed = (post, viewerId) => ({
   author: notBlocked(viewerId),
   ...(post.authorId === viewerId
     ? {}
-    : { OR: [{ state: "VISIBLE" }, { authorId: viewerId }] }),
+    : {
+        OR: [{ state: "VISIBLE", hidden: false }, { authorId: viewerId }],
+      }),
 });
 
 // Пости дастнорас ё шарҳҳои хомӯш: на хондан ва на навиштан.
@@ -74,7 +77,12 @@ async function toComments(db, post, viewerId, rows) {
       where: { commentId: { in: ids }, accountId: viewerId },
       select: { commentId: true },
     }),
-    replies({ OR: [{ state: "VISIBLE" }, { authorId: viewerId }] }),
+    replies({
+      OR: [
+        { state: "VISIBLE", ...(isAuthor ? {} : { hidden: false }) },
+        { authorId: viewerId },
+      ],
+    }),
     isAuthor ? replies({ state: "PENDING" }) : [],
   ]);
   const number = (list, key, id) =>
@@ -96,9 +104,10 @@ async function toComments(db, post, viewerId, rows) {
     liked: own.some((like) => like.commentId === row.id),
     replyCount: number(shown, "parentId", row.id),
     canDelete: isAuthor || row.authorId === viewerId,
-    // Танҳо ба муаллифи пост: нависанда аз Restrict хабар намеёбад.
+    // Танҳо ба муаллифи пост: нависанда аз Restrict ва Hidden Words хабар намеёбад.
     ...(isAuthor
       ? {
+          hidden: row.hidden,
           pending: row.state === "PENDING",
           pendingReplyCount: number(waiting, "parentId", row.id),
         }
@@ -179,10 +188,14 @@ export function createCommentService(db) {
             state: (await isRestricted(tx, post.authorId, authorId))
               ? "PENDING"
               : "VISIBLE",
+            hidden:
+              authorId !== post.authorId &&
+              (await hasHiddenWord(tx, post.authorId, body)),
           },
         });
-        // Шарҳи дар интизорӣ то иҷозат ба ҳеҷ кас хабар намедиҳад (007-AC14).
-        if (comment.state === "VISIBLE") await notifyComment(tx, post, comment);
+        // Шарҳи дар интизорӣ то иҷозат (007-AC14) ва шарҳи пинҳон ба ҳеҷ кас хабар намедиҳанд.
+        if (comment.state === "VISIBLE" && !comment.hidden)
+          await notifyComment(tx, post, comment);
         return comment;
       });
       return one(db, post, authorId, id);
@@ -252,7 +265,8 @@ export function createCommentService(db) {
             data: { state: "VISIBLE" },
           });
           // Худи муаллиф иҷозат дод, пас ба ӯ хабар лозим нест.
-          if (count) await notifyComment(tx, post, comment, [viewerId]);
+          if (count && !comment.hidden)
+            await notifyComment(tx, post, comment, [viewerId]);
         } else if (value !== Boolean(comment.pinnedAt)) {
           if (value) await checkPin(tx, comment, viewerId);
           await tx.comment.update({

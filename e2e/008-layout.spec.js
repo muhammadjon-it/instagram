@@ -86,7 +86,7 @@ for (const width of [360, 1440])
         data: { language, theme },
       });
       await signIn(page, me.username);
-      await page.goto("/");
+      await page.goto("/?variant=following");
       const bar = page.getByRole("region", { name: t.bar, exact: true });
       await expect(bar.getByRole("listitem")).toHaveCount(2);
       await fits(`bar-${at}`);
@@ -103,7 +103,7 @@ for (const width of [360, 1440])
       }
       await fits(`viewer-${at}`);
 
-      await page.goto("/");
+      await page.goto("/?variant=following");
       await button(bar, t.add).click();
       const composer = page.getByRole("dialog", { name: t.create.title });
       await composer
@@ -153,7 +153,7 @@ test("[008-AC52] with reduced motion and only the keyboard a Story is opened, wa
   await addStory(page, other, { elements: [{ ...POLL, y: 0.5 }] });
   await signIn(page, me.username);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?variant=following");
   const item = page.getByRole("button", { name: /^Story by/ }).first();
   await item.focus();
   await page.keyboard.press("Enter");

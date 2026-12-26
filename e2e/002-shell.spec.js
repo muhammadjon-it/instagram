@@ -87,7 +87,9 @@ test("[002-AC21] menu opens sections and marks the active one", async ({
     await link.click();
     await expect(page).toHaveURL(path);
     await expect(link).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("nav [aria-current]:visible")).toHaveCount(1);
+    await expect(
+      visibleNav(page).locator("[aria-current]:visible"),
+    ).toHaveCount(1);
   }
   await page.goto("/reels");
   await page.getByRole("link", { name: "Instagram" }).click();

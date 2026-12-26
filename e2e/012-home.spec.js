@@ -1,231 +1,324 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers.js";
-import { addAccount, addFollow, db, publish } from "./people.js";
-import { button, cards, photo, suggested, video } from "./posts.js";
-import { WEB } from "./slot.js";
+import {
+  addAccount,
+  addFollow,
+  button,
+  cards,
+  closeOthers,
+  copyPost,
+  db,
+  feeds,
+  item,
+  link,
+  loaded,
+  maker,
+  openOthers,
+  shot,
+  signIn,
+} from "./explore.js";
 
-test.use({ viewport: { width: 1440, height: 900 } });
-test.afterAll(() => db.$disconnect());
+test.use({ viewport: { width: 1280, height: 900 } });
+test.beforeEach(closeOthers);
+test.afterAll(openOthers);
 
-const shot = (page, name) =>
-  process.env.EVIDENCE &&
-  page.screenshot({ path: `design/evidence/${name}.png` });
-const follows = (from, to) =>
-  db.follow.count({ where: { followerId: from.id, followingId: to.id } });
-// Пости машҳур: тавсияи аввал мешавад, ҳарчанд дар база постҳои тестҳои дигар ҳастанд.
-const love = async (postId) => {
-  const fans = await Promise.all(
-    Array.from({ length: 8 }, () => addAccount("lover")),
-  );
-  await db.like.createMany({
-    data: fans.map(({ id }) => ({ postId, accountId: id })),
-  });
-  await db.comment.createMany({
-    data: fans.map(({ id }) => ({ postId, authorId: id, body: "Салом" })),
-  });
-};
-const makePost = async (browser, author, files, caption) => {
-  const page = await browser.newPage({ baseURL: WEB });
-  const id = await publish(page, author, files, { caption });
-  await page.close();
-  return id;
-};
-const fail = (route) =>
-  route.fulfill({ status: 500, json: { messageKey: "errors.internal" } });
-const panel = (page) => page.getByRole("region", { name: "Suggested for you" });
+const authors = (page) =>
+  cards(page).evaluateAll((all) => all.map((card) => card.dataset.post));
+const options = (card) => button(card, "Post options").click();
+const people = (page) =>
+  page.getByRole("main").getByRole("region", { name: "Suggested for you" });
 
-test("[012-AC2] [012-AC6] [012-AC7] the feed without follows: suggestion, quick Follow with a way back, Not interested", async ({
+test("[012-AC1] [012-AC2] [012-AC5] [012-AC7] three feeds, repost line and Follow in the header", async ({
   page,
-  browser,
 }) => {
-  test.setTimeout(90_000);
-  const author = await addAccount("fresh");
-  const id = await makePost(browser, author, [await photo()], "тавсия");
-  await love(id);
-  const me = await addAccount("nobody");
-  await signIn(page, me.username);
-  await page.goto("/");
-  const card = page.locator(`[data-post="${id}"]`);
-  await expect(card).toBeVisible();
-  await expect(cards(page)).toHaveCount(0);
-  expect(await suggested(page).count()).toBeGreaterThan(0);
-  await expect(card.getByText("Suggested for you")).toBeVisible();
-  const top = async () => (await card.boundingBox()).y;
-  const before = await top();
-
-  let answer;
-  await page.route("**/api/follows", async (route) => {
-    await new Promise((resolve) => (answer = resolve));
-    await fail(route);
+  const friend = await maker(page, 1);
+  const stranger = await maker(page, 2);
+  const reader = await addAccount("reader");
+  await addFollow(reader, friend.author);
+  await db.repost.create({
+    data: {
+      accountId: friend.author.id,
+      postId: stranger.posts[1].id,
+      note: "Инро бинед",
+    },
   });
-  await button(card, "Follow").click();
-  // Сервер ҳанӯз ҷавоб надодааст.
-  await expect(button(card, "Following")).toBeVisible();
-  await expect.poll(() => Boolean(answer)).toBe(true);
-  answer();
-  await expect(button(card, "Follow")).toBeVisible();
-  expect(await follows(me, author)).toBe(0);
-  await page.unroute("**/api/follows");
-  await button(card, "Follow").click();
-  await expect.poll(() => follows(me, author)).toBe(1);
-  await expect(button(card, "Following")).toBeVisible();
-  expect(await top()).toBe(before);
-  await button(card, "Following").click();
-  await expect.poll(() => follows(me, author)).toBe(0);
+  await signIn(page, reader.username);
+  await page.goto("/");
+  await expect(link(feeds(page), "For you")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // Аввал обуна, баъд бознашри ӯ, баъд дигар тавсияҳо.
+  await expect(cards(page)).toHaveCount(3);
+  expect(await authors(page)).toEqual([
+    friend.posts[0].id,
+    stranger.posts[1].id,
+    stranger.posts[0].id,
+  ]);
+  const reposted = cards(page).nth(1);
+  await expect(reposted).toContainText(`@${friend.author.username} reposted`);
+  await expect(reposted).toContainText("Инро бинед");
+  await expect(button(cards(page).first(), "Follow")).toHaveCount(0);
+  await loaded(page);
+  await reposted.scrollIntoViewIfNeeded();
+  await shot(page, "012-AC5-for-you-repost");
+  await button(reposted, "Follow").click();
+  await expect(button(reposted, "Following")).toBeVisible();
+  await expect(button(cards(page).nth(2), "Following")).toBeVisible();
+  await button(reposted, "Following").click();
+  await expect(button(reposted, "Follow")).toBeVisible();
 
-  await button(card, "Post options").click();
-  await page.getByRole("menuitem", { name: "Not interested" }).click();
-  await expect(card).toHaveCount(0);
-  await expect(button(page, "Undo")).toBeVisible();
+  await link(feeds(page), "Following").click();
+  await expect(page).toHaveURL("/?variant=following");
+  await expect(cards(page)).toHaveCount(1);
   await page.reload();
-  await expect(suggested(page).first()).toBeVisible();
-  await expect(card).toHaveCount(0);
+  await expect(link(feeds(page), "Following")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page).getByText("reposted")).toHaveCount(0);
+  await link(feeds(page), "Favorites").click();
+  await expect(page).toHaveURL("/?variant=favorites");
+  await expect(button(page, "Choose accounts")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/?variant=following");
+  await expect(cards(page)).toHaveCount(1);
+  await link(page.getByRole("navigation").first(), "Home").click();
+  await expect(page).toHaveURL("/");
+  await expect(cards(page)).toHaveCount(3);
 });
 
-test("[012-AC1] [012-AC4] private posts only for accepted followers, suggestions between followed posts", async ({
+test("[012-AC7] Follow on a post of an account that became private shows Requested", async ({
   page,
-  browser,
 }) => {
-  test.setTimeout(90_000);
-  const closed = await addAccount("closed", { visibility: "PRIVATE" });
-  const secret = await makePost(browser, closed, [await photo()], "махфӣ");
-  await love(secret);
-  const me = await addAccount("reader");
-  await signIn(page, me.username);
+  const { author } = await maker(page, 1);
+  const reader = await addAccount("reader");
+  await signIn(page, reader.username);
   await page.goto("/");
-  await expect(suggested(page).first()).toBeVisible();
-  // Ҳамаи саҳифаҳои API, на танҳо он чи дар экран аст.
-  const all = async () => {
-    const ids = [];
-    let cursor = "";
-    do {
-      const res = await page.request.get(`/api/feed?cursor=${cursor}`);
-      const body = await res.json();
-      ids.push(...body.posts.map((post) => post.id));
-      cursor = body.nextCursor;
-    } while (cursor);
-    expect(new Set(ids).size).toBe(ids.length);
-    return ids;
-  };
-  expect(await all()).not.toContain(secret);
-  const follow = await addFollow(me, closed, "PENDING");
-  expect(await all()).not.toContain(secret);
-  await db.follow.update({
-    where: { id: follow.id },
-    data: { status: "ACCEPTED" },
+  await expect(button(cards(page), "Follow")).toBeVisible();
+  await db.account.update({
+    where: { id: author.id },
+    data: { visibility: "PRIVATE" },
   });
-  expect((await all())[0]).toBe(secret);
+  await button(cards(page), "Follow").click();
+  await expect(button(cards(page), "Requested")).toBeVisible();
+});
+
+test("[012-AC8] [012-AC16] suggested accounts after the third post, a new user sees what to do", async ({
+  page,
+}) => {
+  const { author, posts } = await maker(page, 5);
+  const other = await addAccount("other", {
+    profile: { displayName: "Дӯсти нав" },
+  });
+  const reader = await addAccount("reader");
+  await addFollow(reader, author);
+  await addFollow(author, other);
+  await addFollow(other, reader);
+  await signIn(page, reader.username);
+  await page.goto("/");
+  await expect(cards(page)).toHaveCount(5);
+  const block = people(page);
+  await block.scrollIntoViewIfNeeded();
+  await expect(block).toContainText(other.username);
+  await expect(block).toContainText(`Followed by @${author.username}`);
+  // Блок байни пости сеюм ва чорум аст.
+  const y = async (box) => (await box.boundingBox()).y;
+  const card = (post) => page.locator(`[data-post="${post.id}"]`);
+  expect(await y(block)).toBeGreaterThan(await y(card(posts[2])));
+  expect(await y(block)).toBeLessThan(await y(card(posts[3])));
+  await loaded(page);
+  await shot(page, "012-AC8-people-block");
+  await button(block, `Don't suggest @${other.username}`).click();
+  await expect(block).toContainText("will not be suggested");
+  await button(block, "Undo").click();
+  await expect(link(block, "See all")).toBeVisible();
+  await button(
+    block.getByRole("listitem").filter({ hasText: other.username }),
+    "Follow",
+  ).click();
+  await expect
+    .poll(() => db.follow.count({ where: { followerId: reader.id } }))
+    .toBe(2);
+
+  await db.account.updateMany({ data: { visibility: "PRIVATE" } });
+  const fresh = await addAccount("fresh");
+  await addFollow(other, fresh);
+  await page.goto("about:blank");
+  await signIn(page, fresh.username);
+  await page.goto("/");
+  await expect(page.getByText("No posts yet")).toBeVisible();
+  await expect(people(page)).toContainText(other.username);
+  await loaded(page);
+  await shot(page, "012-AC8-new-user");
+  await button(page, "Create a post").click();
+  await expect(page.getByRole("dialog", { name: "New post" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await link(page.getByRole("main"), "Find people").click();
+  await expect(page).toHaveURL("/explore");
+});
+
+test("[012-AC9] every feed keeps its own place, error, new posts and end", async ({
+  page,
+}) => {
+  const friend = await maker(page, 12);
+  const reader = await addAccount("reader");
+  await addFollow(reader, friend.author);
+  await signIn(page, reader.username);
+  await page.clock.install();
+  const top = async (nth) =>
+    Math.round((await cards(page).nth(nth).boundingBox())?.y ?? Infinity);
+  const read = async (nth) => {
+    await cards(page).nth(nth).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    return top(nth);
+  };
+  const same = (nth, value) =>
+    expect.poll(async () => Math.abs((await top(nth)) - value)).toBeLessThan(5);
+
+  await page.goto("/");
+  await expect(cards(page)).toHaveCount(10);
+  const home = await read(6);
+  const fail = /\/api\/feed\?variant=following/;
+  await page.route(fail, (route) => route.fulfill({ status: 400, json: {} }));
+  // Кнопкаҳо дар боло мемонанд: клавиатура ба онҳо мерасад.
+  await link(feeds(page), "Following").dispatchEvent("click");
+  await expect(button(page, "Try again")).toBeVisible();
+  await page.unroute(fail);
+  await button(page, "Try again").click();
+  await expect(cards(page)).toHaveCount(10);
+  const second = await read(3);
+  await link(feeds(page), "For you").dispatchEvent("click");
+  await same(6, home);
+  await link(feeds(page), "Following").dispatchEvent("click");
+  await same(3, second);
+
+  await copyPost(friend.posts[0], friend.author, { caption: "тоза" });
+  await expect(async () => {
+    await page.clock.fastForward(31_000);
+    await expect(button(page, "New posts")).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 10_000 });
+  await button(page, "New posts").click();
+  await expect(cards(page).first()).toContainText("тоза");
+  await cards(page).last().scrollIntoViewIfNeeded();
+  await expect(cards(page)).toHaveCount(13);
+  await expect(page.getByText("You're all caught up")).toBeAttached();
+});
+
+test("[012-AC10] [012-AC11] [012-AC12] Favorites from the menu, from the feed and after unfollow", async ({
+  page,
+}) => {
+  const one = await maker(page, 1);
+  const two = await maker(page, 1);
+  const reader = await addAccount("reader");
+  for (const { author } of [one, two]) await addFollow(reader, author);
+  await signIn(page, reader.username);
+  await page.goto("/?variant=following");
+  await expect(cards(page)).toHaveCount(2);
+  await options(page.locator(`[data-post="${one.posts[0].id}"]`));
+  await item(page, "Add to favorites").click();
+  await expect(page.getByText("Added to favorites")).toBeVisible();
+  await link(feeds(page), "Favorites").click();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page)).toContainText(one.author.username);
+
+  await button(page, "Edit the list").click();
+  const dialog = page.getByRole("dialog", { name: "Favorites" });
+  await button(dialog, `Add ${two.author.username}`).click();
+  await expect(button(dialog, `Remove ${two.author.username}`)).toBeVisible();
+  await loaded(page);
+  await shot(page, "012-AC10-favorites-dialog");
+  await page.keyboard.press("Escape");
+  await expect(cards(page)).toHaveCount(2);
+  await loaded(page);
+  await shot(page, "012-AC11-favorites-feed");
+  expect(
+    await db.notification.count({ where: { recipientId: two.author.id } }),
+  ).toBe(0);
+
+  const second = page.locator(`[data-post="${two.posts[0].id}"]`);
+  await options(second);
+  await item(page, "Remove from favorites").click();
+  await expect(cards(page)).toHaveCount(1);
+  await options(cards(page).first());
+  await item(page, "Unfollow").click();
+  await expect(cards(page)).toHaveCount(0);
+  expect(await db.favorite.count({ where: { ownerId: reader.id } })).toBe(0);
+  await page.reload();
+  await expect(button(page, "Choose accounts")).toBeVisible();
+  await shot(page, "012-AC11-favorites-empty");
+});
+
+test("[012-AC30] [012-AC31] [012-AC32] taste menu answers in the feed with Undo", async ({
+  page,
+}) => {
+  const { author, posts } = await maker(page, 3);
+  const friend = await maker(page, 1);
+  const reader = await addAccount("reader");
+  await addFollow(reader, friend.author);
+  await signIn(page, reader.username);
+  await page.goto("/");
+  await expect(cards(page)).toHaveCount(4);
+  const post = page.locator(`[data-post="${posts[0].id}"]`);
+  const kinds = () =>
+    db.postPreference
+      .findMany({ where: { accountId: reader.id } })
+      .then((rows) => rows.map(({ kind }) => kind));
+  await options(post);
+  for (const name of [
+    "Interested",
+    "Not interested",
+    "Don't suggest this account",
+    "Hide",
+    "Report",
+  ])
+    await expect(item(page, name)).toBeVisible();
+  await shot(page, "012-AC30-menu");
+  await item(page, "Cancel").click();
+  expect(await kinds()).toEqual([]);
+
+  await options(post);
+  await item(page, "Interested").click();
+  await expect(
+    page.getByText("You will see more posts like this"),
+  ).toBeVisible();
+  await expect(post).toBeVisible();
+  await button(page, "Undo").click();
+  await expect.poll(kinds).toEqual([]);
+
+  await options(post);
+  await item(page, "Not interested").click();
+  await expect(post).toHaveCount(0);
+  await expect(
+    page.getByText("You will see fewer posts like this"),
+  ).toBeVisible();
+  await expect(button(page, "Undo")).toBeFocused();
+  await shot(page, "012-AC30-note");
+  await button(page, "Undo").click();
+  await expect(post).toBeVisible();
+
+  // Ҳамаи нашрҳои он ҳисоб аз тавсия мераванд, обуна мемонад.
+  await options(post);
+  await item(page, "Don't suggest this account").click();
+  await expect(cards(page)).toHaveCount(1);
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
-  await expect(cards(page).getByText("Suggested for you")).toHaveCount(0);
-  await expect(suggested(page).first()).toBeVisible();
-});
-
-test("[012-AC8] [012-AC9] right panel: 5 accounts, quick Follow, See all, hidden on small screens", async ({
-  page,
-}) => {
-  const me = await addAccount("panel");
-  const friend = await addAccount("friend");
-  const near = await addAccount("near");
-  await addFollow(me, friend);
-  await addFollow(friend, near);
-  await signIn(page, me.username);
-  await page.goto("/");
-  const rows = panel(page).getByRole("listitem");
-  await expect(rows).toHaveCount(5);
-  await expect(rows.first()).toContainText(near.username);
-  await expect(rows.first()).toContainText(`Followed by ${friend.username}`);
+  await expect(cards(page)).toContainText(friend.author.username);
+  await options(cards(page).first());
+  await item(page, "Don't suggest this account").click();
   await expect(
-    panel(page).getByText(friend.username, { exact: true }),
-  ).toHaveCount(0);
-  await page.route("**/api/follows", fail);
-  await button(rows.first(), /^Follow/).click();
-  await expect(page.locator("[role=status] > p").first()).toBeVisible();
-  await expect(rows.first().getByRole("button")).toHaveText(/^Follow\b/);
-  await page.unroute("**/api/follows");
-  await rows.first().getByRole("button").click();
-  await expect(rows.first().getByRole("button")).toHaveText(/^Following/);
-  await expect.poll(() => follows(me, near)).toBe(1);
-  await expect(rows).toHaveCount(5);
-  await page.setViewportSize({ width: 1100, height: 800 });
-  await expect(panel(page)).toBeHidden();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await panel(page).getByRole("link", { name: "See all" }).click();
-  await expect(page).toHaveURL("/explore/people");
-  await expect(
-    page.getByRole("main").getByRole("listitem").first(),
+    page.getByText("Posts from this account will not be suggested"),
   ).toBeVisible();
-  // Обунашуда дигар тавсия намешавад.
+  await page.goto("/?variant=following");
+  await expect(cards(page)).toHaveCount(1);
+
+  await page.goto(`/p/${posts[1].id}`);
+  await options(cards(page).first());
+  await item(page, "Hide").click();
+  await expect(cards(page)).toHaveCount(0);
   await expect(
-    page.getByRole("main").getByText(near.username, { exact: true }),
-  ).toHaveCount(0);
-});
-
-test("[012-AC10] post design: 470px, header over the video, counts beside the icons, sound in the corner", async ({
-  page,
-  browser,
-}) => {
-  test.setTimeout(120_000);
-  const author = await addAccount("design");
-  const image = await makePost(
-    browser,
-    author,
-    [await photo(), await photo()],
-    `${"дароз ".repeat(60)}#ранг`,
-  );
-  const film = await makePost(browser, author, [await video()]);
-  await love(film);
-  const me = await addAccount("looker");
-  await addFollow(me, author);
-  await signIn(page, me.username);
-  await page.goto("/");
-  const post = (id) => page.locator(`[data-post="${id}"]`);
-  const box = (locator) => locator.boundingBox();
-  const first = post(film);
-  await expect(first.locator("video")).toBeVisible();
-  const card = await box(first);
-  expect(card.width).toBe(470);
-  // Сар болои видео: канори болои видео ва корт якест.
-  const media = await box(first.locator("video"));
-  expect(Math.abs(media.y - card.y)).toBeLessThanOrEqual(1);
-  await expect(button(first, "8 likes")).toHaveText("8");
-  await expect(button(first, "View all comments (8)")).toHaveText("8");
-  const sound = await box(button(first, "Turn sound on").locator("span"));
-  expect(sound.width).toBe(28);
-  expect(
-    Math.abs(media.x + media.width - sound.x - sound.width - 13),
-  ).toBeLessThanOrEqual(2);
-  // Ду пахш ба видео: лайк.
-  await first.locator("video").dblclick({ position: { x: 200, y: 200 } });
-  await expect(button(first, "9 likes")).toBeVisible();
-
-  const second = post(image);
-  await second.scrollIntoViewIfNeeded();
-  await expect(second.getByRole("button", { name: /^\d/ })).toHaveCount(0);
-  const picture = await box(second.getByRole("img").first());
-  const head = await box(second);
-  expect(Math.abs(picture.y - head.y - 46)).toBeLessThanOrEqual(2);
-  await button(second, "… more").click();
-  await expect(button(second, "less")).toBeVisible();
-  await expect(second.getByRole("link", { name: "#ранг" })).toBeVisible();
-  await button(second, "Next").click();
-  await expect(second.locator("[data-dots] span").nth(1)).toHaveClass(
-    /bg-primary/,
-  );
-  for (const theme of ["light", "dark"])
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.evaluate((value) => {
-        document.documentElement.dataset.theme = value;
-      }, theme);
-      await first.scrollIntoViewIfNeeded();
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth <=
-            document.documentElement.clientWidth,
-        ),
-      ).toBe(true);
-      await shot(page, `home-post-${theme}-${width}`);
-    }
+    page.getByText("The post is hidden from your feed"),
+  ).toBeVisible();
+  await button(page, "Undo").click();
+  await expect(cards(page).first()).toContainText(author.username);
 });

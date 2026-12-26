@@ -65,6 +65,9 @@ export function CommentItem(props: Props) {
           {pending && (
             <p className="text-xs text-muted">{t.interactions.pending}</p>
           )}
+          {comment.hidden && (
+            <p className="text-xs text-muted">{t.interactions.hiddenWord}</p>
+          )}
           <p className="break-words whitespace-pre-line">
             <SafeLink
               href={`/${author.username}`}

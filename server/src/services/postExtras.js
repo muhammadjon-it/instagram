@@ -24,13 +24,20 @@ export async function withExtras(db, viewerId, posts) {
       select: { postId: true },
     });
   const others = { account: notBlocked(viewerId) };
-  const [reels, rings, rows, likes, comments, reposts, ...mine] =
+  const [reels, follows, rings, rows, likes, comments, reposts, ...mine] =
     await Promise.all([
       readReelExtras(
         db,
         viewerId,
         posts.filter((post) => post.kind === "REEL").map((post) => post.id),
       ),
+      db.follow.findMany({
+        where: {
+          followerId: viewerId,
+          followingId: { in: posts.map((post) => post.authorId) },
+        },
+        select: { followingId: true, status: true },
+      }),
       readRings(
         db,
         viewerId,
@@ -54,6 +61,7 @@ export async function withExtras(db, viewerId, posts) {
       own("repost"),
     ]);
   const settings = new Map(rows.map((row) => [row.id, row]));
+  const statuses = new Map(follows.map((row) => [row.followingId, row.status]));
   const [likeCount, commentCount, repostCount] = [likes, comments, reposts].map(
     counter,
   );
@@ -69,9 +77,9 @@ export async function withExtras(db, viewerId, posts) {
       author: {
         ...post.author,
         ring: rings(authorId),
-        ...(extra && { followStatus: extra.followStatus }),
+        followStatus: statuses.get(authorId) ?? null,
       },
-      ...(extra && { reel: extra.reel }),
+      ...(extra && { reel: extra }),
       likesHidden,
       commentsOff,
       canRepost: state === "PUBLISHED" && author.visibility === "PUBLIC",

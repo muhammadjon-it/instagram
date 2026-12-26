@@ -32,6 +32,25 @@ export function readTopics(value) {
   return value;
 }
 
+export async function saveTopics(tx, postId, topics) {
+  await tx.postTopic.deleteMany({ where: { postId } });
+  await tx.postTopic.createMany({
+    data: topics.map((topic) => ({ postId, topic })),
+  });
+}
+
+// Маводи як мавзӯъ: интихоби муаллиф ё ҳештеги ҳамном (R-067).
+export const hasTopic = (topic) => ({
+  OR: [
+    { topics: { some: { topic } } },
+    {
+      tags: {
+        some: { tag: { in: TAGS[topic].map((tag) => tag.normalize("NFC")) } },
+      },
+    },
+  ],
+});
+
 const pairs = Prisma.join(
   Object.entries(TAGS).flatMap(([topic, tags]) =>
     tags.map(

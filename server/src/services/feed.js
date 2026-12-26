@@ -4,15 +4,32 @@ import { visibleAccount } from "./accountState.js";
 import { afterCursor, beforeCursor, toCursor } from "./cursor.js";
 import { withExtras } from "./postExtras.js";
 import { postInclude, toPostDto } from "./publication.js";
-import { compareRanks, rankPosts } from "./recommend.js";
+import { readRanked } from "./rankedLists.js";
+import {
+  loadPosts,
+  newest,
+  rankPersonal,
+  readCandidates,
+  suggested,
+} from "./recommend.js";
 
 const PAGE = 10;
 const DATE = "publishedAt";
+const MAX_LIST = 500;
+// Тамошои соҳиб сабт намешавад, пас нашри худӣ дар аввали For You танҳо ҳамин қадар мемонад (012-AC2).
+const OWN_MS = 24 * 60 * 60_000;
 
-// Қисми обунаҳо (R-007): обунаи қабулшуда, бе муаллифоне, ки постҳояшон хомӯш карда шудаанд (R-123).
+const followedBy = (accountId) => ({
+  followers: { some: { followerId: accountId, status: "ACCEPTED" } },
+});
+const notMutedBy = (accountId) => ({
+  restrictedBy: { none: { ownerId: accountId, mutedPosts: true } },
+});
+
+// Лентаи Following (R-007): обунаи қабулшуда, бе муаллифоне, ки постҳояшон хомӯш карда шудаанд (R-123).
 // Block обунаро мебардорад, пас онро алоҳида санҷидан лозим нест.
 // Reel танҳо бо Share to Feed меояд (010-AC23).
-const visibleTo = (accountId) => ({
+const following = (accountId) => ({
   ...remixOpen(accountId),
   inFeed: true,
   state: "PUBLISHED",
@@ -21,154 +38,180 @@ const visibleTo = (accountId) => ({
   hiddenFor: { none: { accountId } },
   author: {
     ...visibleAccount,
-    followers: { some: { followerId: accountId, status: "ACCEPTED" } },
-    restrictedBy: { none: { ownerId: accountId, mutedPosts: true } },
+    ...followedBy(accountId),
+    ...notMutedBy(accountId),
+  },
+});
+const favorites = (accountId) => ({
+  AND: [
+    following(accountId),
+    { author: { favoriteOf: { some: { ownerId: accountId } } } },
+  ],
+});
+// Лентаҳое, ки танҳо вақт тартиб медиҳад.
+const BY_TIME = { following, favorites };
+const VARIANTS = ["for-you", ...Object.keys(BY_TIME)];
+
+const cursorOf = (row) => toCursor(row, row.id, DATE);
+
+async function byTime(db, accountId, where, cursor) {
+  const rows = await db.post.findMany({
+    where: { AND: [where, afterCursor(cursor, "id", DATE)] },
+    orderBy: newest,
+    take: PAGE + 1,
+    include: postInclude,
+  });
+  const page = rows.slice(0, PAGE);
+  return {
+    posts: await withExtras(db, accountId, page.map(toPostDto)),
+    nextCursor: rows.length > PAGE ? cursorOf(page.at(-1)) : null,
+    topCursor: page.length ? cursorOf(page[0]) : null,
+  };
+}
+
+// Бознашри обунаҳо (R-042). Танҳо пости Public бознашр мешавад.
+const repostsFor = (accountId, postIds) => ({
+  postId: { in: postIds },
+  post: { author: { visibility: "PUBLIC" } },
+  account: {
+    ...visibleAccount,
+    ...followedBy(accountId),
+    ...notMutedBy(accountId),
   },
 });
 
-// Баъди ҳар 2–3 пости обунаҳо як тавсия (012-AC1).
-const PATTERN = "FFRFFFR";
-const END = "end";
-// Ҷойи охирин дар ҳарду манбаъ: қадам~лаҳзаи саҳифаи аввал~обунаҳо~тавсияҳо~муаллифи охирин.
-const CURSOR =
-  /^([0-6])~(\d{1,15})~(end|(?:\d{1,15}_\w{1,100})?)~(end|(?:\d{1,4}_\d{1,16}_\w{1,100})?)~(\w{0,100})$/;
-
-function readCursor(value) {
-  if (value === undefined || value === "")
-    return { step: 0, at: Date.now(), followed: "", ranked: "", last: "" };
-  const [, step, at, followed, ranked, last] = CURSOR.exec(value) ?? [];
-  if (!step) throw invalid("cursor");
-  return { step: Number(step), at: Number(at), followed, ranked, last };
+async function withReposts(db, accountId, posts) {
+  const rows = await db.repost.findMany({
+    where: repostsFor(
+      accountId,
+      posts.map((post) => post.id),
+    ),
+    orderBy: { createdAt: "desc" },
+    select: {
+      postId: true,
+      note: true,
+      account: { select: { username: true } },
+    },
+  });
+  return posts.map((post) => {
+    const own = rows.filter((row) => row.postId === post.id);
+    return {
+      ...post,
+      repostedBy:
+        own.length && post.authorId !== accountId
+          ? {
+              username: own[0].account.username,
+              note: own[0].note,
+              count: own.length,
+            }
+          : null,
+    };
+  });
 }
-function afterRank(rows, cursor) {
-  if (!cursor) return rows;
-  const [, round, authorScore, authorId] = /^(\d+)_(\d+)_(\w+)$/.exec(cursor);
-  const place = {
-    round: Number(round),
-    authorScore: Number(authorScore),
-    authorId,
-  };
-  return rows.filter(
-    (row) =>
-      (row.round !== place.round || row.authorId !== authorId) &&
-      compareRanks(place, row) < 0,
+
+// Аввал нашрҳои нодидаи обунаҳо ва худи корбар аз нав ба кӯҳна, баъд тавсияи Public бо хол (R-033).
+async function rankHome(db, accountId, first) {
+  const fresh = await db.post.findMany({
+    where: first,
+    orderBy: newest,
+    take: MAX_LIST,
+    select: { id: true },
+  });
+  const known = new Set(fresh.map(({ id }) => id));
+  const rows = (await readCandidates(db, accountId, { inFeed: true })).filter(
+    ({ id }) => !known.has(id),
   );
+  const reposts = await db.repost.findMany({
+    where: repostsFor(
+      accountId,
+      rows.map(({ id }) => id),
+    ),
+    select: { postId: true },
+  });
+  const reposted = new Set(reposts.map(({ postId }) => postId));
+  const rest = await rankPersonal(db, accountId, rows, ({ id }) =>
+    Number(reposted.has(id)),
+  );
+  return [...fresh, ...rest].slice(0, MAX_LIST).map(({ id }) => id);
 }
 
-// Пости навбатии обунаҳо: навтарин аз муаллифи дигар, то ду пости як ҳисоб паси ҳам наоянд.
-// Агар як муаллиф зиёда аз нисфи боқимондаро дошта бошад, аввал ӯ, вагарна дар охир постҳояш паси ҳам мемонанд.
-function takeNext(rows, last) {
-  // Аввали лента ҳамеша навтарин пост аст.
-  if (!last) return rows.shift();
-  const others = rows.filter((row) => row.authorId !== last);
-  const next =
-    others.find(
-      ({ authorId }) =>
-        rows.filter((row) => row.authorId === authorId).length >
-        rows.length / 2,
-    ) ??
-    others[0] ??
-    rows[0];
-  rows.splice(rows.indexOf(next), 1);
-  return next;
-}
-
-// Home: постҳои обунаҳо аз нав ба кӯҳна ва дар байни онҳо тавсияҳо, баъди тамом шудани обунаҳо танҳо тавсияҳо.
-export async function readFeed(db, accountId, value) {
-  const cursor = readCursor(value);
-  const [followed, ranked] = await Promise.all([
-    cursor.followed === END
-      ? []
-      : db.post.findMany({
-          where: {
+async function forYou(db, accountId, cursor, { lists, now }) {
+  const own = {
+    ...remixOpen(accountId),
+    authorId: accountId,
+    inFeed: true,
+    state: "PUBLISHED",
+    publishedAt: { gt: new Date(now().getTime() - OWN_MS) },
+  };
+  const wanted = {
+    AND: [
+      following(accountId),
+      { preferences: { none: { accountId, kind: "NOT_INTERESTED" } } },
+    ],
+  };
+  // Пеш аз сохтани рӯйхат: посте, ки дар ин миён мебарояд, бояд «нав» ҳисоб шавад.
+  const top = await db.post.findFirst({
+    where: following(accountId),
+    orderBy: newest,
+    select: { id: true, publishedAt: true },
+  });
+  const { items, nextCursor } = await readRanked(lists, {
+    viewerId: accountId,
+    name: "home",
+    cursor,
+    size: PAGE,
+    build: () =>
+      rankHome(db, accountId, {
+        OR: [
+          own,
+          {
             AND: [
-              visibleTo(accountId),
-              afterCursor(cursor.followed, "id", DATE),
+              wanted,
+              { views: { none: { accountId, historyHidden: false } } },
             ],
           },
-          orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-          take: PAGE + 1,
-          select: { id: true, authorId: true, publishedAt: true },
-        }),
-    cursor.ranked === END
-      ? []
-      : rankPosts(db, accountId, new Date(cursor.at)).then((rows) =>
-          afterRank(rows, cursor.ranked),
-        ),
-  ]);
-  const kinds = [];
-  let { step } = cursor;
-  let taken = 0;
-  while (kinds.length < Math.min(PAGE, followed.length + ranked.length)) {
-    const others = kinds.length - taken;
-    const wanted = PATTERN[step] === "F";
-    const isFollowed = wanted
-      ? taken < followed.length
-      : others >= ranked.length;
-    kinds.push(isFollowed);
-    taken += Number(isFollowed);
-    step = (step + 1) % PATTERN.length;
-  }
-  const mine = followed.slice(0, taken);
-  const suggested = ranked.slice(0, kinds.length - taken);
-  const lastRank = suggested.at(-1);
-  const rest = [...mine];
-  const others = suggested.values();
-  let { last } = cursor;
-  const page = kinds.map((isFollowed) => {
-    const row = isFollowed ? takeNext(rest, last) : others.next().value;
-    last = row.authorId;
-    return row;
+        ],
+      }),
+    load: (ids) =>
+      loadPosts(
+        db,
+        accountId,
+        {
+          OR: [own, wanted, { AND: [suggested(accountId), { inFeed: true }] }],
+        },
+        ids,
+      ),
   });
-
-  const rows = await db.post.findMany({
-    where: { id: { in: page.map((row) => row.id) } },
-    include: postInclude,
-  });
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  // Пост дар байни ду дархост нест шуда метавонад.
-  const posts = await withExtras(
-    db,
-    accountId,
-    page.flatMap(({ id }) => (byId.has(id) ? toPostDto(byId.get(id)) : [])),
-  );
-  const isSuggested = new Set(suggested.map((row) => row.id));
-  const cursorOf = (row) => toCursor(row, row.id, DATE);
-  const next = [
-    step,
-    cursor.at,
-    taken === followed.length
-      ? END
-      : mine.length
-        ? cursorOf(mine.at(-1))
-        : cursor.followed,
-    suggested.length === ranked.length
-      ? END
-      : lastRank
-        ? `${lastRank.round}_${lastRank.authorScore}_${lastRank.authorId}`
-        : cursor.ranked,
-    last,
-  ].join("~");
   return {
-    posts: posts.map((post) =>
-      isSuggested.has(post.id)
-        ? { ...post, suggested: true, followStatus: null }
-        : post,
-    ),
-    nextCursor: kinds.length < followed.length + ranked.length ? next : null,
-    topCursor: mine.length ? cursorOf(mine[0]) : null,
+    posts: await withReposts(db, accountId, items),
+    nextCursor,
+    topCursor: top && cursorOf(top),
   };
 }
 
-// Оё болотар аз cursor пости нав ҳаст? Бе cursor дар лента пости обунаҳо набуд. Пости аз бойгонӣ баргашта нав нест.
-export async function hasNewPosts(db, accountId, cursor) {
+export async function readFeed(
+  db,
+  accountId,
+  { variant = "following", cursor },
+  deps,
+) {
+  if (!VARIANTS.includes(variant)) throw invalid("variant");
+  return variant === "for-you"
+    ? forYou(db, accountId, cursor, deps)
+    : byTime(db, accountId, BY_TIME[variant](accountId), cursor);
+}
+
+// Оё болотар аз cursor пости нав ҳаст? Бе cursor лента холӣ буд. Пости аз бойгонӣ баргашта нав нест.
+export async function hasNewPosts(
+  db,
+  accountId,
+  { variant = "following", after },
+) {
+  if (!VARIANTS.includes(variant)) throw invalid("variant");
+  const where = (BY_TIME[variant] ?? following)(accountId);
   const found = await db.post.findFirst({
     where: {
-      AND: [
-        visibleTo(accountId),
-        { restoredAt: null },
-        beforeCursor(cursor, "id", DATE),
-      ],
+      AND: [where, { restoredAt: null }, beforeCursor(after, "id", DATE)],
     },
     select: { id: true },
   });

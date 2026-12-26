@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import { Comments } from "@/features/interactions/Comments";
 import { PostMenu } from "@/features/interactions/PostMenu";
+import { PostNote, useTasteNote } from "@/features/interactions/PostNote";
 import { FollowButton } from "@/features/profile/FollowButton";
 import { LoadError } from "@/features/profile/LoadError";
 import { useProfile } from "@/features/profile/useProfile";
@@ -47,7 +48,7 @@ export function PostPage({ id }: { id: string }) {
   return (
     <div className="mx-auto w-full max-w-[470px] md:pt-6">
       {post ? (
-        <>
+        <Shown post={post}>
           <PostCard
             post={post}
             onComments={
@@ -71,7 +72,7 @@ export function PostPage({ id }: { id: string }) {
               <Comments post={post} />
             </section>
           )}
-        </>
+        </Shown>
       ) : error ? (
         <LoadError
           error={error}
@@ -82,6 +83,17 @@ export function PostPage({ id }: { id: string }) {
         <PostSkeleton />
       )}
     </div>
+  );
+}
+
+// Баъди Hide, Not Interested ё Don't suggest ба ҷойи пост паём меистад (012-AC30).
+function Shown({ post, children }: { post: Post; children: ReactNode }) {
+  const { covers } = useTasteNote(post);
+  return (
+    <>
+      <PostNote post={post} />
+      {!covers && children}
+    </>
   );
 }
 

@@ -14,7 +14,7 @@ import { createAccountRemoval } from "./services/accountRemoval.js";
 import { createChatEvents } from "./services/chatEvents.js";
 import { createConversationService } from "./services/conversation.js";
 import { createMessageService } from "./services/message.js";
-import { createReelLists } from "./services/reelFeed.js";
+import { createRankedLists } from "./services/rankedLists.js";
 
 // Файли 500 МБ бо интернети суст аз 5 дақиқаи пешфарзи Node зиёдтар меравад.
 const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
@@ -69,7 +69,7 @@ export function createStack({
     mailer,
     live,
     chatEvents,
-    reelLists: createReelLists({ now }),
+    rankedLists: createRankedLists({ now }),
     origins: config.origins,
     secure: config.secure,
     totpKey: config.totpKey,

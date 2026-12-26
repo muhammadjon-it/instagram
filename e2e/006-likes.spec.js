@@ -23,7 +23,7 @@ test.beforeEach(async () => {
   });
 });
 
-const open = async (page, path = "/") => {
+const open = async (page, path = "/?variant=following") => {
   const reader = await addAccount("liker");
   await addFollow(reader, author);
   await signIn(page, reader.username);

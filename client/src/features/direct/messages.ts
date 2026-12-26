@@ -8,6 +8,10 @@ const tg = {
   requestsHint:
     "Ин одамонро шумо обуна накардаед. Онҳо намедонанд, ки паёмашонро дидаед, то қабул накунед.",
   requestsEmpty: "Дархост нест",
+  hiddenRequests: (n: number) => `Дархостҳои пинҳон (${n})`,
+  hiddenTitle: "Дархостҳои пинҳон",
+  hiddenHint:
+    "Дар ин паёмҳо калимаҳои пинҳони шумо ҳастанд. Нависанда инро намедонад.",
   empty: "Ҳанӯз паём нест",
   emptyHint: "Ба дӯст паём нависед, чат ин ҷо меояд",
   yours: "Паёмҳои шумо",
@@ -150,6 +154,10 @@ const ru: typeof tg = {
   requestsHint:
     "Вы не подписаны на этих людей. Они не узнают, что вы видели сообщение, пока вы не примете запрос.",
   requestsEmpty: "Запросов нет",
+  hiddenRequests: (n) => `Скрытые запросы (${n})`,
+  hiddenTitle: "Скрытые запросы",
+  hiddenHint:
+    "В этих сообщениях есть ваши скрытые слова. Автор об этом не знает.",
   empty: "Сообщений пока нет",
   emptyHint: "Напишите другу, и чат появится здесь",
   yours: "Ваши сообщения",
@@ -291,6 +299,10 @@ const en: typeof tg = {
   requestsHint:
     "You don't follow these people. They won't know you've seen their message until you accept it.",
   requestsEmpty: "No message requests",
+  hiddenRequests: (n) => `Hidden requests (${n})`,
+  hiddenTitle: "Hidden requests",
+  hiddenHint:
+    "These messages have your hidden words. The writer does not know it.",
   empty: "No messages yet",
   emptyHint: "Write to a friend and the chat will appear here",
   yours: "Your messages",

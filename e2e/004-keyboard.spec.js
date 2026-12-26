@@ -68,6 +68,7 @@ test("[004-AC34] a post is created and read by keyboard, every control has a nam
   await expect(link).toBeVisible();
   await link.focus();
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/p\//);
   await expect(page.getByRole("article")).toBeVisible();
   expect(await unnamed()).toEqual([]);
   await press("Next");

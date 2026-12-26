@@ -69,9 +69,10 @@ test("[011-AC12] every opening of a Story counts, the list of viewers keeps each
   assert.equal(await w.db.storyView.count({ where: { storyId: story.id } }), 2);
 });
 
-test("[011-AC14] post views change neither Watch History nor the taste score nor For You", async () => {
+test("[011-AC14] [012-AC26] photo views change neither Watch History nor the taste score nor For You", async () => {
   const [me, author] = [await person(), await person()];
-  const post = await photo(author, { topics: ["FOOD"] });
+  // Акс: тамошои пости як видео аз 012 сар карда хол медиҳад (012-ranking).
+  const post = await w.post(author, { topics: ["FOOD"] });
   const newer = async (topic) => w.reel(author, { topics: [topic] });
   const food = await newer("FOOD");
   const cars = await newer("CARS");

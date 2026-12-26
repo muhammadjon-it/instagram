@@ -1,213 +1,194 @@
-import test, { before, after } from "node:test";
+import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { makeAccount, startStack } from "../helpers/env.js";
+import { startReels } from "../helpers/reels.js";
 
-let s;
-const T = Date.now() - 10 * 3_600_000;
-let count = 0;
+let w;
+let clock = new Date();
 before(async () => {
-  s = await startStack();
+  w = await startReels({ now: () => clock });
 });
-after(() => s?.close());
+beforeEach(async () => {
+  clock = new Date();
+  await w.db.post.deleteMany();
+});
+after(() => w?.close());
 
-const person = (visibility) =>
-  makeAccount(s.db, `r_${(count += 1)}`, visibility);
-const people = (n) => Promise.all(Array.from({ length: n }, () => person()));
-const post = (author, minute, data = {}) =>
-  s.db.post.create({
-    data: {
-      authorId: author.id,
-      state: "PUBLISHED",
-      createdAt: new Date(T),
-      publishedAt: new Date(T + minute * 60_000),
-      ...data,
-    },
-  });
-const follow = (from, to, status = "ACCEPTED") =>
-  s.db.follow.create({
-    data: { followerId: from.id, followingId: to.id, status },
-  });
-const ok = async (user, path) => {
-  const { status, body } = await s.call(user.id, "GET", path);
-  assert.equal(status, 200, JSON.stringify(body));
-  return body;
-};
-const feed = (user, cursor = "") => ok(user, `/api/feed?cursor=${cursor}`);
-const all = async (user) => {
-  const pages = [];
-  let cursor;
-  do {
-    const page = await feed(user, cursor);
-    pages.push(page.posts);
-    cursor = page.nextCursor;
-  } while (cursor);
-  return pages;
-};
-const reset = () => s.db.post.deleteMany();
-const kinds = (posts) => posts.map((p) => (p.suggested ? "R" : "F")).join("");
+let n = 0;
+const person = (visibility) => w.person(`home${++n}`, visibility);
+const home = (who, variant = "for-you") =>
+  w.all(who, `/feed?variant=${variant}`, "posts");
+const ids = (posts) => posts.map(({ id }) => id);
+const view = (who, post) =>
+  w.api(who, "POST", `/posts/${post.id}/views`, {}, 201);
+const repost = (who, post, note) =>
+  w.api(who, "POST", "/reposts", { postId: post.id, note });
 
-test("[012-AC1] [012-AC5] suggestions stand between followed posts, then only suggestions, 10 a page, no repeats", async () => {
-  await reset();
-  const [me, ali, vali, ...others] = await people(7);
-  await follow(me, ali);
-  await follow(me, vali);
-  const mine = [];
-  for (let i = 0; i < 9; i += 1)
-    mine.push((await post(i % 2 ? ali : vali, i)).id);
-  for (let i = 0; i < 16; i += 1) await post(others[i % 4], i);
-  await post(me, 50);
-  const pages = await all(me);
+test("[012-AC1] For You, Following and Favorites are three feeds, Following keeps its old rule", async () => {
+  const [me, friend, stranger] = [
+    await person(),
+    await person(),
+    await person(),
+  ];
+  await w.follow(me, friend);
+  const a = await w.post(friend);
+  const b = await w.post(stranger);
+  assert.deepEqual(ids(await home(me)), [a.id, b.id]);
+  assert.deepEqual(ids(await home(me, "following")), [a.id]);
+  assert.deepEqual(ids(await w.all(me, "/feed", "posts")), [a.id]);
+  assert.deepEqual(ids(await home(me, "favorites")), []);
+});
+
+test("[012-AC2] first the unseen posts of follows and own posts of the last day, newest first", async () => {
+  const [me, open, closed, waiting, stranger] = [
+    await person(),
+    await person(),
+    await person("PRIVATE"),
+    await person("PRIVATE"),
+    await person(),
+  ];
+  await w.follow(me, open);
+  await w.follow(me, closed);
+  await w.follow(me, waiting, "PENDING");
+  const first = await w.post(open);
+  const second = await w.post(closed);
+  await w.post(waiting);
+  const suggested = await w.post(stranger);
+  const at = (hours) => new Date(clock.getTime() - hours * 3600_000);
+  const own = await w.post(me, { publishedAt: at(23) });
+  await w.post(me, { publishedAt: at(25) });
+  assert.deepEqual(ids(await home(me)), [
+    own.id,
+    second.id,
+    first.id,
+    suggested.id,
+  ]);
+  await view(me, first);
+  // Нашри дидашудаи обунаи Public ба қисми тавсия мегузарад (012-AC3).
+  assert.deepEqual(ids(await home(me)), [
+    own.id,
+    second.id,
+    suggested.id,
+    first.id,
+  ]);
+});
+
+test("[012-AC3] suggested: unseen, then the score, then a repost of a follow, then newer", async () => {
+  const [me, friend, stranger] = [
+    await person(),
+    await person(),
+    await person(),
+  ];
+  await w.follow(me, friend);
+  const [plain, reposted, food, newest, seen] = [
+    await w.post(stranger),
+    await w.post(stranger),
+    await w.post(stranger, { topics: ["FOOD"] }),
+    await w.post(stranger),
+    await w.post(stranger, { topics: ["FOOD"] }),
+  ];
+  await w.api(me, "POST", "/likes", { postId: seen.id });
+  await view(me, seen);
+  await repost(friend, reposted);
   assert.deepEqual(
-    pages.map((page) => page.length),
-    [10, 10, 5],
+    ids(await home(me)),
+    ids([food, reposted, newest, plain, seen]),
   );
-  assert.equal(kinds(pages[0]), "FFRFFFRFFR");
-  assert.equal(kinds(pages[1]), "FFRRRRRRRR");
-  const list = pages.flat();
+});
+
+test("[012-AC4] [012-AC5] a post reposted by several follows comes once, with the name and the note", async () => {
+  const [me, ali, vali, stranger, closed] = [
+    await person(),
+    await person(),
+    await person(),
+    await person(),
+    await person(),
+  ];
+  for (const friend of [ali, vali, closed]) await w.follow(me, friend);
+  const post = await w.post(stranger);
+  await repost(ali, post, "Бинед!");
+  await repost(vali, post);
+  const [item, ...rest] = await home(me);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(item.repostedBy, {
+    username: vali.username,
+    note: null,
+    count: 2,
+  });
+  await w.api(vali, "DELETE", `/reposts/${post.id}`);
+  assert.deepEqual((await home(me))[0].repostedBy, {
+    username: ali.username,
+    note: "Бинед!",
+    count: 1,
+  });
+  await w.api(ali, "DELETE", `/reposts/${post.id}`);
+  assert.equal((await home(me))[0].repostedBy, null);
+  // Бознашри ҳисоби хомӯш ё Mute нишон дода намешавад.
+  await repost(closed, post);
+  await w.api(me, "PATCH", `/profiles/${closed.id}/restriction`, {
+    mutedPosts: true,
+  });
+  assert.equal((await home(me))[0].repostedBy, null);
+});
+
+test("[012-AC6] a Reel is in Home only with Share to Feed, in Explore always", async () => {
+  const [me, stranger] = [await person(), await person()];
+  const shared = await w.reel(stranger, { inFeed: true });
+  const closed = await w.reel(stranger, { inFeed: false });
+  assert.deepEqual(ids(await home(me)), [shared.id]);
   assert.deepEqual(
-    list.filter((p) => !p.suggested).map((p) => p.id),
-    mine.reverse(),
-  );
-  assert.equal(new Set(list.map((p) => p.id)).size, 25);
-  assert.equal(list.find((p) => p.suggested).followStatus, null);
-});
-
-test("[012-AC2] [012-AC3] without follows the feed is full, by likes and comments, authors take turns", async () => {
-  await reset();
-  const [me, ali, vali, sami] = await people(4);
-  assert.deepEqual(await feed(me), {
-    posts: [],
-    nextCursor: null,
-    topCursor: null,
-  });
-  const plain = await post(ali, 1);
-  const loved = await post(vali, 1);
-  const talked = await post(sami, 1);
-  for (const { id } of [ali, sami])
-    await s.db.like.create({ data: { postId: loved.id, accountId: id } });
-  for (let i = 0; i < 2; i += 1)
-    await s.db.comment.create({
-      data: { postId: talked.id, authorId: ali.id, body: "Салом" },
-    });
-  const { posts, topCursor } = await feed(me);
-  assert.deepEqual(
-    posts.map((p) => p.id),
-    [talked.id, loved.id, plain.id],
-  );
-  assert.equal(topCursor, null);
-  assert.equal(
-    (await ok(me, "/api/feed/new?after=")).hasNew,
-    false,
-    "suggestions are not «new posts»",
-  );
-  for (let i = 0; i < 30; i += 1) await post([ali, ali, vali][i % 3], 5 + i);
-  const authors = (await all(me)).flat().map((p) => p.authorId);
-  assert.equal(authors.length, 33);
-  // Вақте танҳо постҳои як муаллиф мондаанд, иваз кардан имкон надорад.
-  const mixed = authors.slice(0, authors.lastIndexOf(vali.id));
-  assert.equal(
-    mixed.some((id, i) => i && id === mixed[i - 1]),
-    false,
+    ids(await w.all(me, "/explore?filter=reels", "posts")).sort(),
+    [shared.id, closed.id].sort(),
   );
 });
 
-test("[012-AC3] two followed posts of one account do not stand side by side while others remain", async () => {
-  await reset();
-  const [me, ali, vali, sami] = await people(4);
-  for (const author of [ali, vali, sami]) await follow(me, author);
-  const authors = [ali, ali, ali, ali, vali, vali, vali, sami, sami, sami];
-  for (const [i, author] of authors.entries()) await post(author, 60 - i);
-  const list = (await all(me)).flat();
-  assert.equal(new Set(list.map((p) => p.id)).size, 10);
-  assert.equal(list[0].authorId, ali.id);
-  const row = list.map((p) => p.authorId);
-  assert.equal(
-    row.some((id, i) => i && id === row[i - 1]),
-    false,
-  );
+test("[012-AC7] every post tells the follow status of its author", async () => {
+  const [me, open, closed] = [
+    await person(),
+    await person(),
+    await person("PRIVATE"),
+  ];
+  const post = await w.post(open);
+  const status = async () =>
+    (await w.api(me, "GET", `/posts/${post.id}`)).author.followStatus;
+  assert.equal(await status(), null);
+  await w.api(me, "POST", "/follows", { followingId: open.id });
+  assert.equal(await status(), "ACCEPTED");
+  await w.follow(me, closed, "PENDING");
 });
 
-test("[012-AC4] private, blocked, muted, inactive and hidden never come as suggestions", async () => {
-  await reset();
-  const me = await person();
-  const closed = await person("PRIVATE");
-  const [blocked, blocker, muted, restricted, asleep, fine] = await people(6);
-  const secret = await post(closed, 9);
-  const good = await post(fine, 1);
-  const hidden = await post(fine, 2);
-  for (const author of [blocked, blocker, muted, restricted, asleep])
-    await post(author, 5);
-  await post(fine, 3, { state: "ARCHIVED" });
-  const restrict = (owner, target, data) =>
-    s.db.restriction.create({
-      data: { ownerId: owner.id, targetId: target.id, ...data },
-    });
-  await restrict(me, blocked, { blocked: true });
-  await restrict(blocker, me, { blocked: true });
-  await restrict(me, muted, { mutedPosts: true });
-  await restrict(me, restricted, { restricted: true });
-  await s.db.account.update({
-    where: { id: asleep.id },
-    data: { state: "DEACTIVATED" },
-  });
-  await s.call(me.id, "PUT", `/api/hidden-posts/${hidden.id}`);
-  const ids = async () => (await all(me)).flat().map((p) => p.id);
-  assert.deepEqual(await ids(), [good.id]);
-  const row = await follow(me, closed, "PENDING");
-  assert.deepEqual(await ids(), [good.id]);
-  await s.db.follow.update({
-    where: { id: row.id },
-    data: { status: "ACCEPTED" },
-  });
-  assert.deepEqual(await ids(), [secret.id, good.id]);
+test("[012-AC9] new posts are asked for every feed separately", async () => {
+  const [me, ali, vali] = [await person(), await person(), await person()];
+  await w.follow(me, ali);
+  await w.follow(me, vali);
+  await w.api(me, "PUT", `/favorites/${ali.id}`);
+  await w.post(ali);
+  await w.post(vali);
+  const check = async (variant, after) =>
+    (await w.api(me, "GET", `/feed/new?variant=${variant}&after=${after}`))
+      .hasNew;
+  const top = {};
+  for (const variant of ["for-you", "following", "favorites"]) {
+    const page = await w.api(me, "GET", `/feed?variant=${variant}`);
+    top[variant] = page.topCursor;
+    assert.equal(await check(variant, page.topCursor), false, variant);
+  }
+  await w.post(vali);
+  assert.equal(await check("for-you", top["for-you"]), true);
+  assert.equal(await check("following", top.following), true);
+  assert.equal(await check("favorites", top.favorites), false);
 });
 
-test("[012-AC5] likes and new posts between two pages do not repeat posts, a wrong cursor is refused", async () => {
-  await reset();
-  const [me, ...others] = await people(5);
-  for (let i = 0; i < 20; i += 1) await post(others[i % 4], i);
-  const first = await feed(me);
-  await post(others[0], 590);
-  for (const { id } of (await s.db.post.findMany()).slice(0, 12))
-    await s.db.like.create({ data: { postId: id, accountId: others[1].id } });
-  const second = await feed(me, first.nextCursor);
-  const ids = [...first.posts, ...second.posts].map((p) => p.id);
-  assert.equal(new Set(ids).size, 20);
-  assert.equal(second.nextCursor, null);
-  for (const bad of ["abc", "9~1~~~", "1~2~x~y~z"])
-    assert.equal(
-      (await s.call(me.id, "GET", `/api/feed?cursor=${bad}`)).status,
-      400,
-    );
-});
-
-test("[012-AC8] accounts: friends of my follows first, never followed, asked, blocked or me", async () => {
-  await s.db.account.deleteMany({ where: { username: { startsWith: "r_" } } });
-  const [me, friend, near, famous, followed, blocked, x, y] = await people(8);
-  const closed = await person("PRIVATE");
-  const asked = await person("PRIVATE");
-  await follow(me, friend);
-  await follow(me, followed);
-  await follow(me, asked, "PENDING");
-  for (const target of [near, closed]) await follow(friend, target);
-  await follow(x, famous);
-  await follow(y, famous);
-  await s.db.restriction.create({
-    data: { ownerId: blocked.id, targetId: me.id, blocked: true },
-  });
-  const { accounts } = await ok(me, "/api/follows/suggestions");
-  const names = accounts.map((a) => a.username);
-  assert.deepEqual(names.slice(0, 2), [near.username, famous.username]);
-  assert.deepEqual(
-    [accounts[0].followedBy, accounts[0].mutualCount, accounts[0].followStatus],
-    [friend.username, 1, null],
-  );
-  // Обуначиёни ҳисоби пӯшида махфианд.
-  assert.equal(accounts.find((a) => a.id === closed.id).followedBy, null);
-  for (const { username } of [me, friend, followed, asked, blocked])
-    assert.equal(names.includes(username), false, username);
-  assert.equal(
-    (await s.call(null, "GET", "/api/follows/suggestions")).status,
-    401,
-  );
+test("[012-AC41] pages of For You have no repeats and keep the order", async () => {
+  const [me, friend, stranger] = [
+    await person(),
+    await person(),
+    await person(),
+  ];
+  await w.follow(me, friend);
+  for (let i = 0; i < 12; i++) await w.post(friend);
+  for (let i = 0; i < 12; i++) await w.post(stranger);
+  const got = await home(me);
+  assert.equal(new Set(ids(got)).size, 24);
+  assert.ok(got.slice(0, 12).every((post) => post.authorId === friend.id));
+  assert.ok(got.slice(12).every((post) => post.authorId === stranger.id));
 });

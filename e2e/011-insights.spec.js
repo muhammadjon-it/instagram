@@ -79,6 +79,7 @@ test("[011-AC16] [011-AC17] [011-AC18] [011-AC20] the dashboard follows the chos
     Unfollows: "1",
   });
 
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, empty.username);
   await page.goto("/business");
@@ -96,6 +97,7 @@ test("[011-AC21] [011-AC22] [011-AC23] Insights of a reel open from its menu, a 
   test.setTimeout(60_000);
   const [me, fan] = [await addBusiness("reeler"), await addAccount("watcher")];
   const { id } = await publishReel(page, me, { caption: "Shop tour" });
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, fan.username);
   await page.goto(`/reels/${id}`);
@@ -109,8 +111,9 @@ test("[011-AC21] [011-AC22] [011-AC23] Insights of a reel open from its menu, a 
       timeout: 20_000,
     })
     .toBe(2);
-  await page.goto("/");
+  await page.goto("/?variant=following");
 
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, me.username);
   await page.goto(`/reels/${id}`);
@@ -139,6 +142,7 @@ test("[011-AC24] [011-AC26] a personal account has no insights; loading and a lo
   await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Insights" })).toHaveCount(0);
 
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, me.username);
   await page.goto(`/business/posts/${id}`);

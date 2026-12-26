@@ -59,7 +59,7 @@ export function createNotificationService(db) {
               },
             },
           },
-          comment: { select: { body: true, state: true } },
+          comment: { select: { body: true, state: true, hidden: true } },
           story: {
             select: {
               id: true,
@@ -109,7 +109,10 @@ export function createNotificationService(db) {
             },
             available: !row.postId || Boolean(post),
             text:
-              post && !post.commentsOff && comment?.state === "VISIBLE"
+              post &&
+              !post.commentsOff &&
+              comment?.state === "VISIBLE" &&
+              !comment.hidden
                 ? comment.body
                 : null,
             conversationId: ["MESSAGE", "STORY_REPLY"].includes(row.kind)

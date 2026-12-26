@@ -37,7 +37,7 @@ test("[008-AC19] [008-AC20] [008-AC24] [008-AC25] [008-AC29] the bar opens Stori
   await addStory(page, ali, { age: 4 * HOUR });
   await addStory(page, vali, { age: HOUR, audience: "CLOSE_FRIENDS" });
   await signIn(page, me.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
 
   const items = bar(page).getByRole("listitem");
   await expect(items).toHaveCount(3);
@@ -503,7 +503,7 @@ test("[008-AC22] only Your story without others, an error of the bar does not st
   await addFollow(me, ali);
   await signIn(page, me.username);
   await page.route("**/api/stories/bar*", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(cards(page)).toHaveCount(1);
   await expect(button(page, "Try again")).toBeVisible();
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -524,7 +524,7 @@ test("[008-AC21] [008-AC23] ring in the post header and profile, muted Stories l
   await addFollow(me, ali);
   await addFollow(me, vali);
   await signIn(page, me.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   const card = (name) => cards(page).filter({ hasText: name });
   const ringed = card(ali.username).getByRole("button", { name: /^Story by/ });
   await expect(ring(ringed)).toHaveAttribute("data-ring", "NEW");
@@ -550,6 +550,6 @@ test("[008-AC21] [008-AC23] ring in the post header and profile, muted Stories l
   await page.goto(`/${ali.username}`);
   await expect(page.locator("header [data-ring]")).toBeVisible();
   await mute(false);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(bar(page).getByRole("listitem")).toHaveCount(2);
 });

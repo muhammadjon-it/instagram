@@ -13,7 +13,7 @@ import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/input";
 import type { ElementInput } from "./api";
-import { useDebounced } from "./CloseFriends";
+import { useDebounced } from "@/features/interactions/AccountPicker";
 import type { Editing } from "./Composer";
 import { saveElement, useComposer } from "./composerStore";
 

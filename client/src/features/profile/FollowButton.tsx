@@ -2,6 +2,8 @@
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { useMe } from "@/features/auth/session";
+import type { Post } from "@/features/posts/api";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
@@ -28,6 +30,30 @@ export function FollowButton({ person }: { person: Person }) {
       {status === "ACCEPTED"
         ? t.profile.followed
         : status === "PENDING"
+          ? t.profile.requested
+          : t.profile.follow}
+    </Button>
+  );
+}
+
+// Дар сари пости тавсияшуда (012-AC7). Барои обунаи пешина нест, баъди пахш ҳолати навро нишон медиҳад.
+export function HeaderFollow({ post }: { post: Post }) {
+  const t = useT();
+  const me = useMe();
+  const follow = useFollow();
+  const { followStatus: status } = post.author;
+  const [offered] = useState(status !== "ACCEPTED");
+  if (!offered || post.authorId === me.id) return null;
+  return (
+    <Button
+      variant="ghost"
+      className={`px-2 ${status ? "text-muted" : "text-link"}`}
+      pending={follow.isPending}
+      onClick={() => follow.mutate({ id: post.authorId, follow: !status })}
+    >
+      {status === "ACCEPTED"
+        ? t.profile.followed
+        : status
           ? t.profile.requested
           : t.profile.follow}
     </Button>

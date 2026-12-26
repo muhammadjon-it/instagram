@@ -51,7 +51,7 @@ test("[002-AC14] session ended elsewhere leads to login on the next step", async
 }) => {
   await signIn(page, "madina");
   // Браузер баъди кушодани саҳифа сессия ва лентаро худаш мепурсад, онҳоро интизор мешавем.
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/?variant=following", { waitUntil: "networkidle" });
   await context.clearCookies({ name: "ig_session" });
   await page.getByRole("link", { name: "Reels" }).first().click();
   await expect(page).toHaveURL("/login");
@@ -63,7 +63,7 @@ test("[002-AC17] account language wins over the one chosen at login", async ({
   await page.goto("/login");
   await page.getByRole("combobox").selectOption("tg");
   await signIn(page, "vali");
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(page.getByText("Публикаций пока нет")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await page.reload();
@@ -75,7 +75,7 @@ test("[002-AC32] session cookie outlives the browser", async ({
   context,
 }) => {
   await signIn(page, "madina");
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(page.getByText("@madina").first()).toBeVisible();
   const cookie = (await context.cookies()).find((c) => c.name === "ig_session");
   expect(cookie.httpOnly).toBe(true);

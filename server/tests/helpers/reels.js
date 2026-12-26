@@ -43,6 +43,48 @@ export async function startReels(options = {}) {
       await w.follow(a, b);
       await w.follow(b, a);
     },
+    // Пости нашршуда бе файл. video: якто видео ба ҷойи акс.
+    post: (author, { topics = [], tags = [], video, ...data } = {}) =>
+      s.db.post.create({
+        data: {
+          authorId: author.id,
+          state: "PUBLISHED",
+          createdAt: new Date((clock += 1000)),
+          publishedAt: new Date(clock),
+          topics: { create: topics.map((topic) => ({ topic })) },
+          tags: { create: tags.map((tag) => ({ tag })) },
+          media: {
+            create: {
+              ownerId: author.id,
+              kind: "post",
+              mimeType: video ? "video/mp4" : "image/webp",
+              byteSize: 1,
+              durationMs: video ? 10_000 : null,
+              state: "PUBLISHED",
+              position: 0,
+              objectKey: `post-${clock}`,
+              posterKey: video ? `poster-${clock}` : null,
+            },
+          },
+          ...data,
+        },
+        include: { media: true },
+      }),
+    // Ҳамаи саҳифаҳои як рӯйхат.
+    async all(who, url, key) {
+      const items = [];
+      let cursor = "";
+      do {
+        const page = await api(
+          who,
+          "GET",
+          `${url}${url.includes("?") ? "&" : "?"}cursor=${cursor}`,
+        );
+        items.push(...page[key]);
+        cursor = page.nextCursor;
+      } while (cursor);
+      return items;
+    },
     // Reel-и нашршуда бе файл: барои рӯйхатҳо ва ҳуқуқ.
     reel: (author, { topics = [], tags = [], ...data } = {}) =>
       s.db.post.create({

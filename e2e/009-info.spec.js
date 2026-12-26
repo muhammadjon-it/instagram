@@ -94,7 +94,7 @@ test("[009-AC33] report a message with a reason, the copy stays after unsend", a
 
 test("[009-AC34] a notification opens the chat and is read by it", async () => {
   const { one, two, id } = world;
-  await one.goto("/");
+  await one.goto("/?variant=following");
   const menu = one.getByRole("navigation", { name: "Menu" }).first();
   await say(two, id, "як");
   await say(two, id, "ду");

@@ -21,7 +21,7 @@ test("[008-AC1] [008-AC32] [008-AC42] two accounts walk the whole path of a Stor
   const guest = await context.newPage();
   await signIn(guest, fan.username);
 
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await button(bar(page), "New story").click();
   const composer = page.getByRole("dialog", { name: "New story" });
   await composer
@@ -35,7 +35,7 @@ test("[008-AC1] [008-AC32] [008-AC42] two accounts walk the whole path of a Stor
   await button(composer, "Publish").click();
   await expect(toast(page, "Story published")).toBeVisible({ timeout: 15000 });
 
-  await guest.goto("/");
+  await guest.goto("/?variant=following");
   const item = bar(guest).getByRole("button", {
     name: `Story by ${author.username}: new`,
   });
@@ -70,7 +70,7 @@ test("[008-AC1] [008-AC32] [008-AC42] two accounts walk the whole path of a Stor
       expiresAt: new Date(Date.now() - HOUR),
     },
   });
-  await guest.goto("/");
+  await guest.goto("/?variant=following");
   await expect(bar(guest).getByRole("listitem")).toHaveCount(1);
   const file = `/api/media/${story.mediaId}`;
   expect((await guest.request.get(file)).status()).toBe(403);

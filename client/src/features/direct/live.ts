@@ -73,7 +73,7 @@ function onMessage(
     client.invalidateQueries({ queryKey: key });
   dropSent(message.clientMessageId);
   patchList(client, conversation);
-  if (conversation.folder === "REQUESTS") refreshChats(client);
+  if (conversation.folder !== "CHATS") refreshChats(client);
 }
 
 function connect(client: QueryClient) {

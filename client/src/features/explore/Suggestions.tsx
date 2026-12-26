@@ -1,99 +1,224 @@
 "use client";
 
+import { X } from "lucide-react";
+import { RowsSkeleton } from "@/features/interactions/RowsSkeleton";
+import { useRefused } from "@/features/interactions/hiddenStore";
+import { FollowButton } from "@/features/profile/FollowButton";
 import { LoadError } from "@/features/profile/LoadError";
+import { LoadMore } from "@/features/profile/LoadMore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
+import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { FollowText } from "./FollowText";
-import { useSuggestions, type Suggestion } from "./useSuggestions";
+import { useSuggest, useSuggestions, type Suggestion } from "./api";
 
-// Панели рост дар Home: 5 ҳисоб (012-AC8, 012-AC9).
-export function SuggestedPanel() {
+export const PEOPLE = "/explore/people";
+
+export function useReason() {
+  const words = useT().explore.reason;
+  return ({ reason: { kind, usernames, count } }: Suggestion) =>
+    kind === "MUTUAL"
+      ? words.MUTUAL(usernames, count - usernames.length)
+      : words[kind];
+}
+
+export const SeeAll = () => (
+  <SafeLink
+    href={PEOPLE}
+    className="flex min-h-11 items-center text-sm font-semibold hover:text-muted"
+  >
+    {useT().explore.seeAll}
+  </SafeLink>
+);
+
+// ✕ ҳамон Don't suggest аст (012-AC16).
+function RefuseButton({
+  account,
+  className,
+}: {
+  account: Suggestion;
+  className?: string;
+}) {
   const t = useT();
-  const { data, error } = useSuggestions();
-  // Бе тавсия ё бо хато Home пурра кор мекунад, пас ин ҷо паём лозим нест.
-  if (error || data?.accounts.length === 0) return null;
+  const suggest = useSuggest();
   return (
-    <section aria-label={t.explore.suggested} className="mt-7">
-      <div className="flex justify-between font-semibold">
-        <h2 className="text-sm/[18px]">{t.explore.suggested}</h2>
-        <SafeLink
-          href="/explore/people"
-          className="text-xs/[18px] hover:opacity-60"
-        >
-          {t.explore.all}
-        </SafeLink>
+    <Button
+      variant="ghost"
+      size="icon"
+      className={className}
+      aria-label={t.explore.noSuggest(account.username)}
+      pending={suggest.isPending}
+      onClick={() => suggest.mutate({ id: account.id, on: false })}
+    >
+      <X className="size-4 text-muted" aria-hidden="true" />
+    </Button>
+  );
+}
+function Refused({ account }: { account: Suggestion }) {
+  const t = useT();
+  const suggest = useSuggest();
+  return (
+    <>
+      <p role="status" className="min-w-0 flex-1 text-sm break-words">
+        {t.explore.refused(account.username)}
+      </p>
+      <Button
+        variant="secondary"
+        pending={suggest.isPending}
+        onClick={() => suggest.mutate({ id: account.id, on: true })}
+      >
+        {t.interactions.undo}
+      </Button>
+    </>
+  );
+}
+
+// Сатри ҳисоб: панели рост, лентаи холӣ ва See All. refusable: бо ✕.
+export function SuggestionRow({
+  account,
+  refusable = false,
+}: {
+  account: Suggestion;
+  refusable?: boolean;
+}) {
+  const reason = useReason();
+  const refused = useRefused((state) => state[account.id]);
+  return (
+    <li className="flex min-h-15 items-center gap-3 py-1.5">
+      {refused ? (
+        <Refused account={account} />
+      ) : (
+        <>
+          <SafeLink
+            href={`/${account.username}`}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg"
+          >
+            <Avatar name={account.username} mediaId={account.avatarMediaId} />
+            <span className="min-w-0 text-sm">
+              <span className="block truncate font-semibold">
+                {account.username}
+              </span>
+              <span className="line-clamp-2 text-xs break-words text-muted">
+                {reason(account)}
+              </span>
+            </span>
+          </SafeLink>
+          <FollowButton person={{ ...account, isMe: false }} />
+          {refusable && <RefuseButton account={account} />}
+        </>
+      )}
+    </li>
+  );
+}
+
+// Рӯйхати кӯтоҳ: дар панели рост ва барои корбари нав.
+export function SuggestionList({ size }: { size: number }) {
+  const t = useT();
+  const { data, error, isFetching, refetch } = useSuggestions();
+  if (!data)
+    return error ? (
+      <LoadError error={error} pending={isFetching} onRetry={() => refetch()} />
+    ) : (
+      <RowsSkeleton />
+    );
+  const accounts = data.pages[0].accounts.slice(0, size);
+  return accounts.length ? (
+    <ul className="text-left">
+      {accounts.map((account) => (
+        <SuggestionRow key={account.id} account={account} />
+      ))}
+    </ul>
+  ) : (
+    <p className="py-4 text-sm text-muted">{t.explore.noPeople}</p>
+  );
+}
+
+// Блоки байни постҳои For You: кортҳо паҳлӯ ба паҳлӯ ҳаракат мекунанд.
+export function SuggestionCards() {
+  const t = useT();
+  const reason = useReason();
+  const refused = useRefused();
+  const accounts = useSuggestions().data?.pages[0].accounts;
+  if (!accounts?.length) return null;
+  return (
+    <section
+      aria-label={t.explore.suggested}
+      className="border-b border-line bg-surface py-3"
+    >
+      <div className="flex items-center justify-between px-4">
+        <h2 className="text-sm font-semibold">{t.explore.suggested}</h2>
+        <SeeAll />
       </div>
-      <Rows accounts={data?.accounts.slice(0, 5)} />
+      <ul className="flex gap-2 overflow-x-auto px-4 pb-1">
+        {accounts.map((account) => (
+          <li
+            key={account.id}
+            className="relative flex w-40 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-line bg-bg px-3 py-4 text-center"
+          >
+            {refused[account.id] ? (
+              <Refused account={account} />
+            ) : (
+              <>
+                <RefuseButton
+                  account={account}
+                  className="absolute top-0 right-0"
+                />
+                <SafeLink
+                  href={`/${account.username}`}
+                  className="flex w-full flex-col items-center gap-1 rounded-lg text-sm"
+                >
+                  <Avatar
+                    name={account.username}
+                    mediaId={account.avatarMediaId}
+                    className="size-16 text-2xl"
+                  />
+                  <span className="w-full truncate pt-1 font-semibold">
+                    {account.username}
+                  </span>
+                  <span className="line-clamp-2 min-h-8 w-full text-xs break-words text-muted">
+                    {reason(account)}
+                  </span>
+                </SafeLink>
+                <FollowButton person={{ ...account, isMe: false }} />
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-export function SuggestedPage() {
+// See All (012-AC16).
+export function SuggestedPeople() {
   const t = useT();
-  const { data, error, isFetching, refetch } = useSuggestions();
+  const query = useSuggestions();
+  const accounts = query.data?.pages.flatMap((page) => page.accounts);
   return (
-    <div className="mx-auto w-full max-w-[600px] px-4 py-6">
-      <h1 className="font-semibold">{t.explore.suggested}</h1>
-      {!data && error ? (
+    <div className="mx-auto w-full max-w-[600px] px-4 pt-4 pb-6 md:pt-8">
+      <h1 className="pb-2 text-base font-bold">{t.explore.suggested}</h1>
+      {accounts ? (
+        accounts.length ? (
+          <ul>
+            {[...new Map(accounts.map((row) => [row.id, row])).values()].map(
+              (account) => (
+                <SuggestionRow key={account.id} account={account} refusable />
+              ),
+            )}
+          </ul>
+        ) : (
+          <p className="py-10 text-center text-muted">{t.explore.noPeople}</p>
+        )
+      ) : query.error ? (
         <LoadError
-          error={error}
-          pending={isFetching}
-          onRetry={() => refetch()}
+          error={query.error}
+          pending={query.isFetching}
+          onRetry={() => query.refetch()}
         />
-      ) : data?.accounts.length === 0 ? (
-        <p className="py-10 text-center text-muted">{t.explore.empty}</p>
       ) : (
-        <Rows accounts={data?.accounts} />
+        <RowsSkeleton />
       )}
+      <LoadMore query={query} />
     </div>
-  );
-}
-
-function Rows({ accounts }: { accounts?: Suggestion[] }) {
-  const t = useT();
-  if (!accounts)
-    return (
-      <div data-skeleton className="mt-1">
-        {[1, 2, 3, 4, 5].map((key) => (
-          <div key={key} className="flex h-15 items-center gap-3">
-            <Skeleton className="size-11 rounded-full" />
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-3 w-28" />
-              <Skeleton className="h-2.5 w-36" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  return (
-    <ul className="mt-1">
-      {accounts.map((account) => {
-        const { id, username, avatarMediaId, followedBy, mutualCount } =
-          account;
-        return (
-          <li key={id} className="flex h-15 items-center gap-3">
-            <SafeLink
-              href={`/${username}`}
-              className="flex min-w-0 flex-1 items-center gap-3"
-            >
-              <Avatar name={username} mediaId={avatarMediaId} />
-              <span className="min-w-0">
-                <span className="block truncate text-sm/[18px] font-semibold">
-                  {username}
-                </span>
-                <span className="block truncate text-xs/4 text-muted">
-                  {followedBy
-                    ? t.explore.followedBy(followedBy, mutualCount - 1)
-                    : t.explore.suggested}
-                </span>
-              </span>
-            </SafeLink>
-            <FollowText account={account} className="min-h-8 text-xs" />
-          </li>
-        );
-      })}
-    </ul>
   );
 }
