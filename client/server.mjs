@@ -8,23 +8,25 @@ const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
 
 // Сервери веб: /api-ро ба сервери API мефиристад, боқимондаро ба Next.js медиҳад.
 // Суроғаи воқеии меҳмонро худаш менависад, то онро бо сарлавҳаи қалбакӣ иваз кардан нашавад (ADR-0029).
+// visitorOf: дар ҳостинг суроғаро аз паси proxy мегирад (deploy/start.mjs).
 // pages: пайвастҳои зиндаи Next.js (навшавии саҳифа ҳангоми кор) ба он мераванд.
 export function createWebServer({
   apiUrl,
   handlePage,
   pages = new EventEmitter(),
+  visitorOf = (req) => req.socket.remoteAddress,
 }) {
   const isApi = (req) => /^\/api([/?]|$)/.test(req.url);
   const server = createServer(
     { requestTimeout: REQUEST_TIMEOUT },
     (req, res) => {
-      req.headers["x-forwarded-for"] = req.socket.remoteAddress;
+      req.headers["x-forwarded-for"] = visitorOf(req);
       if (isApi(req)) sendToApi(apiUrl, req, res);
       else handlePage(req, res);
     },
   );
   server.on("upgrade", (req, socket, head) => {
-    req.headers["x-forwarded-for"] = req.socket.remoteAddress;
+    req.headers["x-forwarded-for"] = visitorOf(req);
     if (isApi(req)) connectToApi(apiUrl, req, socket, head);
     else if (!pages.emit("upgrade", req, socket, head)) socket.destroy();
   });
@@ -88,18 +90,14 @@ function sendToApi(apiUrl, req, res) {
   req.pipe(api);
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  const dev = process.argv.includes("--dev");
+export async function startWeb({ dev = false, port, apiUrl, visitorOf }) {
   process.env.NODE_ENV = dev ? "development" : "production";
-  const port = Number(process.env.WEB_PORT || 3000);
   const { default: next } = await import("next");
   let handlePage;
   const pages = new EventEmitter();
   const server = createWebServer({
-    apiUrl: process.env.API_URL || "http://localhost:4000",
+    apiUrl,
+    visitorOf,
     handlePage: (req, res) => handlePage(req, res),
     pages,
   });
@@ -113,3 +111,10 @@ if (
   await app.prepare();
   server.listen(port, () => console.log(`Instagram: http://localhost:${port}`));
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await startWeb({
+    dev: process.argv.includes("--dev"),
+    port: Number(process.env.WEB_PORT || 3000),
+    apiUrl: process.env.API_URL || "http://localhost:4000",
+  });

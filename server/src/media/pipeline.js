@@ -71,7 +71,7 @@ export function createMediaPipeline({
     const output = await outputs.temp();
     if (media.effect === "BOOMERANG") {
       const copy = await renderBoomerang({
-        input: storage.pathOf(media.objectKey),
+        input: await storage.local(media.objectKey),
         once: await outputs.temp(),
         output,
       });
@@ -80,7 +80,7 @@ export function createMediaPipeline({
       return { data: { ...displayOf(key, copy), durationMs } };
     }
     const copy = await optimize({
-      input: storage.pathOf(media.objectKey),
+      input: await storage.local(media.objectKey),
       output,
       mimeType: media.mimeType,
       crop: media.post?.aspect
@@ -97,7 +97,7 @@ export function createMediaPipeline({
       copy.cropped || copy.required || copy.byteSize < Number(media.byteSize);
     const data = useCopy ? displayOf(await outputs.commit(output), copy) : {};
     if (!media.post || !isVideo(media)) return { data };
-    const file = storage.pathOf(data.displayKey ?? media.objectKey);
+    const file = await storage.local(data.displayKey ?? media.objectKey);
     return {
       data: { ...data, ...(await makePoster(file, outputs, media)) },
     };
@@ -114,7 +114,7 @@ export function createMediaPipeline({
       video,
       output: poster,
       atMs: media.coverAtMs ?? undefined,
-      image: cover?.objectKey ? storage.pathOf(cover.objectKey) : null,
+      image: cover?.objectKey ? await storage.local(cover.objectKey) : null,
     });
     return { posterKey: await outputs.commit(poster) };
   }
@@ -128,7 +128,7 @@ export function createMediaPipeline({
       output: poster,
       atMs: edit?.coverAtMs,
       image: edit?.cover?.objectKey
-        ? storage.pathOf(edit.cover.objectKey)
+        ? await storage.local(edit.cover.objectKey)
         : null,
     });
     const data = { posterKey: await outputs.commit(poster) };
@@ -166,11 +166,13 @@ export function createMediaPipeline({
   async function joinReel(media, outputs) {
     const output = await outputs.temp();
     const joined = await joinClips({
-      clips: media.post.clips.map(({ media: file, ...clip }) => ({
-        ...clip,
-        file: storage.pathOf(file.objectKey),
-        isImage: !isVideo(file),
-      })),
+      clips: await Promise.all(
+        media.post.clips.map(async ({ media: file, ...clip }) => ({
+          ...clip,
+          file: await storage.local(file.objectKey),
+          isImage: !isVideo(file),
+        })),
+      ),
       temp: () => outputs.temp(),
       output,
     });
@@ -188,17 +190,17 @@ export function createMediaPipeline({
     const original = remixOf?.media[0];
     const output = await outputs.temp();
     const copy = await render({
-      input: storage.pathOf(media.objectKey),
+      input: await storage.local(media.objectKey),
       output,
       startMs: edit?.trimStartMs,
       endMs: edit?.trimEndMs ?? undefined,
       remix: original
-        ? storage.pathOf(original.displayKey ?? original.objectKey)
+        ? await storage.local(original.displayKey ?? original.objectKey)
         : null,
       audio: audio
         ? {
             file: audio.media
-              ? storage.pathOf(audio.media.objectKey)
+              ? await storage.local(audio.media.objectKey)
               : libraryPath(audio.file),
             startMs: edit?.audioStartMs ?? 0,
           }
@@ -210,7 +212,7 @@ export function createMediaPipeline({
     const rest = await finishReel(
       media,
       outputs,
-      storage.pathOf(displayKey),
+      await storage.local(displayKey),
       copy.hasAudio,
     );
     return {
@@ -317,7 +319,7 @@ export function createMediaPipeline({
     try {
       const joined = clips ? await joinReel(media, outputs) : null;
       const source = { ...media, ...joined };
-      const file = storage.pathOf(media.displayKey ?? source.objectKey);
+      const file = await storage.local(media.displayKey ?? source.objectKey);
       const finish = async () =>
         isReel
           ? finishReel(media, outputs, file, (await probeMedia(file))?.hasAudio)
