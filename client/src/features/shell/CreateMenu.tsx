@@ -38,8 +38,8 @@ export function CreateMenu({ compact }: { compact?: boolean }) {
         />
       </MenuTrigger>
       <MenuContent
-        side="top"
-        align={compact ? "center" : "start"}
+        side={compact ? "bottom" : "top"}
+        align="start"
         className="w-50"
       >
         {createKinds.map((kind) => {

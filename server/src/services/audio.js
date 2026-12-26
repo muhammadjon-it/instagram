@@ -11,6 +11,7 @@ import { literal } from "./search.js";
 const PAGE = 24;
 const MAX_TITLE = 100;
 const MAX_UPLOADS = 20;
+const BROWSE = 50;
 
 export function createAudioService(db) {
   const open = async (id, viewerId) => {
@@ -53,6 +54,48 @@ export function createAudioService(db) {
         ),
       ]);
       return { library: library.map(toAudio), own: own.map(toAudio) };
+    },
+    // Рӯйхати мусиқии Note. Файли боркардаи корбар нест: онро дӯст намешунавад.
+    async browse(viewerId, { q, tab = "foryou" }) {
+      const tabs = {
+        foryou: { kind: "LIBRARY" },
+        trending: {},
+        saved: { savedBy: { some: { accountId: viewerId } } },
+        original: { kind: "ORIGINAL" },
+      };
+      if (!Object.hasOwn(tabs, tab)) throw invalid("tab");
+      const text = typeof q === "string" ? q.trim().slice(0, MAX_TITLE) : "";
+      const has = { contains: literal(text), mode: "insensitive" };
+      const rows = await db.audio.findMany({
+        where: {
+          AND: [
+            tabs[tab],
+            usableAudio(viewerId),
+            {
+              OR: [
+                { kind: "LIBRARY" },
+                { kind: "ORIGINAL", mediaId: { not: null } },
+              ],
+            },
+            text ? { OR: [{ title: has }, { owner: { username: has } }] } : {},
+          ],
+        },
+        include: {
+          ...audioInclude,
+          savedBy: { where: { accountId: viewerId } },
+        },
+        orderBy:
+          tab === "trending"
+            ? [{ posts: { _count: "desc" } }, { id: "asc" }]
+            : [{ createdAt: "desc" }, { id: "asc" }],
+        take: BROWSE,
+      });
+      return {
+        items: rows.map((row) => ({
+          ...toAudio(row),
+          saved: row.savedBy.length > 0,
+        })),
+      };
     },
     async get(id, viewerId) {
       const row = await open(id, viewerId);

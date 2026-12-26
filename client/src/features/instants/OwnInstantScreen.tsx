@@ -74,7 +74,7 @@ export function OwnInstantScreen({
             <span className="block truncate">
               {formatDate(date, locale, timeZone)}
             </span>
-            <span className="block text-xs font-normal text-white/70">
+            <span className="block text-xs font-normal text-muted">
               {full.split(", ").at(-1)}
             </span>
           </>
@@ -105,7 +105,7 @@ export function OwnInstantScreen({
             className="absolute inset-0 size-full object-cover"
           />
           {item.caption && (
-            <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-black/50 px-4 py-3 text-center text-base font-semibold break-words">
+            <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-black/50 px-4 py-3 text-center text-base font-semibold break-words text-white">
               {item.caption}
             </p>
           )}
@@ -130,9 +130,7 @@ export function OwnInstantScreen({
               className={cn(
                 "block size-13 border-2",
                 SQUIRCLE,
-                row.id === id
-                  ? "border-white"
-                  : "border-transparent opacity-60",
+                row.id === id ? "border-ink" : "border-transparent opacity-60",
               )}
             >
               <Thumb media={row.media} className="size-full" />
@@ -164,7 +162,7 @@ function Reactions({ id }: { id: string }) {
                   mediaId={account.avatarMediaId}
                   className="size-13 text-xl"
                 />
-                <span className="absolute -right-1 -bottom-1 rounded-full bg-black p-0.5 text-sm leading-none">
+                <span className="absolute -right-1 -bottom-1 rounded-full bg-bg p-0.5 text-sm leading-none">
                   {reaction}
                 </span>
               </span>
@@ -172,7 +170,7 @@ function Reactions({ id }: { id: string }) {
                 <span className="block truncate font-semibold">
                   {account.displayName || account.username}
                 </span>
-                <span className="block truncate text-white/70">
+                <span className="block truncate text-muted">
                   {account.username}
                 </span>
               </span>
@@ -182,7 +180,7 @@ function Reactions({ id }: { id: string }) {
                     <Ellipsis className="size-5" aria-hidden="true" />
                   </IconButton>
                 </MenuTrigger>
-                <MenuContent align="end" data-theme="dark" className="text-ink">
+                <MenuContent align="end" className="text-ink">
                   <MenuItem
                     onSelect={() => router.push(`/${account.username}`)}
                   >
@@ -205,7 +203,7 @@ function Reactions({ id }: { id: string }) {
           ))}
         </ul>
       ) : (
-        <p className="py-3 text-white/70">{t.instants.noReactions}</p>
+        <p className="py-3 text-muted">{t.instants.noReactions}</p>
       )}
     </section>
   );
@@ -221,7 +219,7 @@ function Seen({ item }: { item: OwnInstant }) {
         <button
           type="button"
           aria-label={t.instants.seen(item.openedBy, item.sentTo)}
-          className="flex h-9 items-center gap-1 rounded-full bg-primary px-3"
+          className="flex h-9 items-center gap-1 rounded-full bg-primary px-3 text-white"
         >
           <Users className="size-4" aria-hidden="true" />
           <ChevronDown className="size-4" aria-hidden="true" />
@@ -232,7 +230,6 @@ function Seen({ item }: { item: OwnInstant }) {
           align="end"
           sideOffset={8}
           collisionPadding={12}
-          data-theme="dark"
           aria-label={t.instants.audience}
           className="z-50 max-h-[50dvh] w-72 overflow-y-auto rounded-3xl border border-line bg-popover p-4 text-sm text-ink shadow-2xl outline-none"
         >
@@ -304,7 +301,7 @@ function Actions({
             <Lines className="size-6" aria-hidden="true" />
           </IconButton>
         </MenuTrigger>
-        <MenuContent align="end" data-theme="dark" className="text-ink">
+        <MenuContent align="end" className="text-ink">
           <MenuItem onSelect={toStory}>
             <CirclePlus className="size-5" aria-hidden="true" />
             {t.instants.toStory}
@@ -322,9 +319,8 @@ function Actions({
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
           <AlertDialog.Content
-            data-theme="dark"
             aria-describedby={undefined}
-            className="fixed top-1/2 left-1/2 z-50 w-68 -translate-1/2 divide-y divide-white/20 overflow-hidden rounded-[28px] border border-white/15 bg-[#26282c]/90 text-center text-base text-white shadow-2xl backdrop-blur-xl transition-[opacity,scale] duration-200 outline-none motion-reduce:transition-none starting:scale-105 starting:opacity-0"
+            className="fixed top-1/2 left-1/2 z-50 w-68 -translate-1/2 divide-y divide-line overflow-hidden rounded-[28px] border border-line bg-popover/90 text-center text-base text-ink shadow-2xl backdrop-blur-xl transition-[opacity,scale] duration-200 outline-none motion-reduce:transition-none starting:scale-105 starting:opacity-0"
           >
             <AlertDialog.Title className="px-8 py-7 font-bold">
               {t.instants.deleteTitle}
@@ -341,11 +337,11 @@ function Actions({
                   },
                 })
               }
-              className="block h-12 w-full font-bold text-[#ff5c77] -outline-offset-4 hover:bg-white/10 disabled:opacity-50"
+              className="block h-12 w-full font-bold text-danger-ink -outline-offset-4 hover:bg-ink/8 disabled:opacity-50"
             >
               {t.instants.delete}
             </button>
-            <AlertDialog.Cancel className="block h-12 w-full -outline-offset-4 hover:bg-white/10">
+            <AlertDialog.Cancel className="block h-12 w-full -outline-offset-4 hover:bg-ink/8">
               {t.instants.cancel}
             </AlertDialog.Cancel>
           </AlertDialog.Content>

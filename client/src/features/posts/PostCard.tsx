@@ -1,11 +1,11 @@
 "use client";
 
 import { cn } from "cn";
-import { Repeat2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import { DoubleTapLike } from "@/features/interactions/DoubleTapLike";
 import { PostActions } from "@/features/interactions/PostActions";
+import { RepostIcon } from "@/features/interactions/RepostIcon";
 import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -23,7 +23,7 @@ function Reposted({ by }: { by: NonNullable<Post["repostedBy"]> }) {
   const t = useT();
   return (
     <div className="flex items-start gap-2 px-3.5 pb-2 text-xs text-muted">
-      <Repeat2 className="size-4 shrink-0" aria-hidden="true" />
+      <RepostIcon className="size-4 shrink-0" />
       <p className="min-w-0">
         <SafeLink
           href={`/${by.username}`}

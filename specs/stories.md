@@ -11,17 +11,17 @@
 
 ## API
 
-| Суроға                                                                   | Кор                                                                    |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `POST /api/stories`                                                      | `{ mediaId \| postId, audience, elements }`, `Idempotency-Key` ҳатмист |
-| `GET`, `DELETE /api/stories/:id`                                         | як Story; ҳазф бо файл, тамошоҳо ва ҷавобҳо                            |
-| `GET /api/stories/{bar,archive,pending}`                                 | навор, Stories-и анҷомёфтаи худам, дар коркард ё ноком                 |
-| `GET /api/stories/account/:accountId`                                    | Stories-и фаъоли ҳисоб аз кӯҳна ба нав                                 |
+| Суроға                                                                   | Кор                                                                     |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `POST /api/stories`                                                      | `{ mediaId \| postId, audience, elements }`, `Idempotency-Key` ҳатмист  |
+| `GET`, `DELETE /api/stories/:id`                                         | як Story; ҳазф бо файл, тамошоҳо ва ҷавобҳо                             |
+| `GET /api/stories/{bar,archive,pending}`                                 | навор, Stories-и анҷомёфтаи худам, дар коркард ё ноком                  |
+| `GET /api/stories/account/:accountId`                                    | Stories-и фаъоли ҳисоб аз кӯҳна ба нав                                  |
 | `PUT /api/stories/:id/view`, `PUT`, `DELETE /api/stories/:id/like`       | як тамошо ва як лайк барои як шахс; ҳар кушодан барои омор: `StoryOpen` |
-| `POST`, `GET /api/stories/:id/elements/:elementId/answers`               | ҷавоб; рӯйхатро танҳо муаллиф мебинад                                  |
-| `GET /api/stories/:id/viewers`                                           | танҳо муаллиф                                                          |
-| `GET /api/close-friends?list=members\|suggested&q=`, `PUT`, `DELETE :id` | танҳо рӯйхати худам                                                    |
-| `/api/highlights`                                                        | `GET ?accountId=`, `GET :id`, `POST`, `PATCH`, `DELETE`                |
+| `POST`, `GET /api/stories/:id/elements/:elementId/answers`               | ҷавоб; рӯйхатро танҳо муаллиф мебинад                                   |
+| `GET /api/stories/:id/viewers`                                           | танҳо муаллиф                                                           |
+| `GET /api/close-friends?list=members\|suggested&q=`, `PUT`, `DELETE :id` | танҳо рӯйхати худам                                                     |
+| `/api/highlights`                                                        | `GET ?accountId=`, `GET :id`, `POST`, `PATCH`, `DELETE`                 |
 
 Такрори коркарди ноком: `POST /api/uploads/:mediaId/retry`. Хатоҳо: `CLOSE_FRIENDS_EMPTY`, `STORY_ENDED`, `HIGHLIGHT_FULL`.
 
@@ -35,6 +35,7 @@
 ## Навор ва ҳалқа
 
 - Навор дар болои лентаи Home: «Story-и шумо», баъд обунаҳо, аввал нодида. Stories-и Mute-шуда дар он нестанд, вале ҳалқа дар профил ва сари пост мемонад.
+- Ҷойи навор: дар телефон аз канори чап (бо аватари пост дар як хат), доираи охир нимнамоён. Дар компютер то 4 банд ба чапи пост баробар, аз он зиёд то 6 доира бо тирчаҳо. Highlights дар профил низ ҳамин хеланд (`stories/Scroller.tsx`): хати scroll дида намешавад, дар компютер тирчаҳо, дар телефон ангушт.
 - `ring`: `NEW` ранга, `CLOSE` сабз, `SEEN` хокистарӣ, `SEEN_CLOSE` хокистарӣ бо нуқтаи сабз, `null` бе ҳалқа. Ба профил, муаллифи пост ва навор меояд.
 
 ## Тамошо

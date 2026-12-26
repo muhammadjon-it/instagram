@@ -1,20 +1,8 @@
 "use client";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  LoaderCircle,
-  Plus,
-} from "lucide-react";
+import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef } from "react";
 import { useMe } from "@/features/auth/session";
 import { useFail } from "@/features/interactions/api";
 import { LiveBadge } from "@/features/live/LiveBadge";
@@ -35,15 +23,20 @@ import {
   type Story,
 } from "./api";
 import { openComposer } from "./composerStore";
+import { Scroller } from "./Scroller";
 import { RingAvatar, useRingLabel } from "./StoryRing";
 import { openViewer } from "./viewerStore";
 
 const item =
   "flex w-full flex-col items-center gap-1 rounded-xl py-1 text-xs -outline-offset-2";
 const cell = "w-21.75 shrink-0 snap-start";
-// Доира 87px ва фосила 17px. Бари қатор ҳамеша шумораи пурраи доираҳост (то 6, 607px): дар канор нимбурида намемонад.
-const row = "mx-auto w-[min(607px,round(down,100%-3px,104px)-17px)] pt-2 pb-4";
-const list = "flex gap-4.25";
+// Телефон: аз канори чап, доираи охир нимнамоён, мисли барнома. Компютер: доира 87px ва фосила 17px, бари қатор
+// шумораи пурраи доираҳост (то 6, 607px). То 4 банд ба канори чапи пост (470px) баробар меистад.
+const row = "mx-auto pt-2 pb-4 max-md:w-full";
+const wide = "md:w-[min(607px,round(down,100%-3px,104px)-17px)]";
+const narrow = "md:w-[470px]";
+const FEW = 4;
+const list = "flex gap-4.25 max-md:gap-2 max-md:px-1.5";
 
 // Навор дар болои лента: аввал «Story-и шумо», баъд обунаҳо (008-AC19).
 export function StoryBar() {
@@ -63,9 +56,13 @@ export function StoryBar() {
   const myLive = data.pages[0].own.liveId;
   const accounts = barAccounts(data);
   const ids = accounts.map(({ id }) => id);
+  const count = 1 + (myLive ? 1 : 0) + lives.length + accounts.length;
   return (
-    <section aria-label={t.stories.bar} className={row}>
-      <Scroller>
+    <section
+      aria-label={t.stories.bar}
+      className={`${row} ${count > FEW ? wide : narrow}`}
+    >
+      <Scroller className={`${list} max-md:scroll-px-1.5`}>
         <li className={`relative ${cell}`}>
           <button
             type="button"
@@ -149,66 +146,8 @@ export function StoryBar() {
   );
 }
 
-// Тирчаҳо: чап дар аввал ва рост дар охир нестанд. Дар телефон ангушт кифоя аст.
-function Scroller({ children }: { children: ReactNode }) {
-  const t = useT();
-  const ref = useRef<HTMLUListElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: true });
-  const measure = useCallback(() => {
-    const { scrollLeft, clientWidth, scrollWidth } = ref.current!;
-    const start = scrollLeft < 2;
-    const end = scrollLeft + clientWidth > scrollWidth - 2;
-    setEdge((old) =>
-      old.start === start && old.end === end ? old : { start, end },
-    );
-  }, []);
-  useEffect(() => {
-    const observer = new ResizeObserver(measure);
-    observer.observe(ref.current!);
-    return () => observer.disconnect();
-  }, [measure]);
-  // Рӯйхат дароз шуд: саҳифаи навбатӣ омад.
-  useEffect(measure, [children, measure]);
-  const go = (side: number) =>
-    ref.current!.scrollBy({ left: side * (ref.current!.clientWidth + 17) });
-  const arrow =
-    "absolute top-11.75 z-10 flex size-6 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#0c1014] shadow-md hover:bg-white/85 [@media(hover:none)]:hidden";
-  return (
-    <div className="relative">
-      <ul
-        ref={ref}
-        onScroll={measure}
-        className={`${list} snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] motion-safe:scroll-smooth`}
-      >
-        {children}
-      </ul>
-      {!edge.start && (
-        <button
-          type="button"
-          data-stories-arrow="previous"
-          aria-label={t.stories.back}
-          onClick={() => go(-1)}
-          className={`${arrow} -left-3`}
-        >
-          <ChevronLeft className="size-4" aria-hidden="true" />
-        </button>
-      )}
-      {!edge.end && (
-        <button
-          type="button"
-          data-stories-arrow="next"
-          aria-label={t.stories.forward}
-          onClick={() => go(1)}
-          className={`${arrow} -right-3`}
-        >
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  );
-}
 const plus =
-  "absolute top-16.75 right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-bg bg-primary text-white";
+  "absolute top-16.75 right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-bg bg-primary text-white max-md:bg-ink max-md:text-bg";
 
 // Ҷойи якхела бо ҳалқа ва бе он: 87px.
 const Photo = (props: Omit<Parameters<typeof RingAvatar>[0], "className">) => (
@@ -218,7 +157,7 @@ const Photo = (props: Omit<Parameters<typeof RingAvatar>[0], "className">) => (
 );
 
 export const BarSkeleton = () => (
-  <div data-skeleton className={`${row} ${list} overflow-hidden`}>
+  <div data-skeleton className={`${row} ${wide} ${list} overflow-hidden`}>
     {[1, 2, 3, 4, 5, 6].map((key) => (
       <div
         key={key}

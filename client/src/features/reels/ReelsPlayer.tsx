@@ -239,7 +239,7 @@ export function ReelsPlayer({
       <div
         ref={root}
         data-reels
-        className="relative h-[calc(100dvh-50px)] min-w-0 flex-1 bg-bg max-md:bg-black md:h-dvh [&:fullscreen]:h-dvh"
+        className="relative h-dvh min-w-0 flex-1 bg-bg max-md:bg-black"
         // Равзана болои экрани пурра намоён намешавад, пас аввал аз он мебароем.
         onClickCapture={({ target }) => {
           if (
@@ -400,7 +400,7 @@ export function ReelsPlayer({
 }
 
 const Centre = ({ children }: { children: ReactNode }) => (
-  <div className="flex min-h-[calc(100dvh-50px)] flex-col items-center justify-center gap-3 p-6 text-center md:min-h-dvh">
+  <div className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
     {children}
   </div>
 );

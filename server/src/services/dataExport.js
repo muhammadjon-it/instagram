@@ -164,7 +164,15 @@ async function readData(db, accountId) {
     }),
     db.note.findUnique({
       where: { accountId },
-      select: { body: true, audience: true, createdAt: true },
+      select: {
+        body: true,
+        audience: true,
+        audioId: true,
+        place: true,
+        sticker: true,
+        color: true,
+        createdAt: true,
+      },
     }),
     db.draft.findMany({
       where: { accountId },

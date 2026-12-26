@@ -51,5 +51,8 @@ INSERT INTO "Audio" ("id", "kind", "title", "file", "durationMs") VALUES
   ('library_market', 'LIBRARY', 'Бозор', 'market.m4a', 60000),
   ('library_night', 'LIBRARY', 'Шаби ором', 'night.m4a', 60000),
   ('library_road', 'LIBRARY', 'Роҳи дур', 'road.m4a', 60000),
-  ('library_garden', 'LIBRARY', 'Боғ', 'garden.m4a', 60000)
+  ('library_garden', 'LIBRARY', 'Боғ', 'garden.m4a', 60000),
+  ('library_coffee', 'LIBRARY', 'Қаҳваи субҳ', 'coffee.m4a', 24000),
+  ('library_city', 'LIBRARY', 'Чароғҳои шаҳр', 'city.m4a', 23077),
+  ('library_dance', 'LIBRARY', 'Рақси тобистон', 'dance.m4a', 23607)
 ON CONFLICT DO NOTHING;

@@ -88,6 +88,11 @@
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Ҷойи менюи поёни телефон: 56px ва 16px аз ҳар тараф. */
+:root {
+  --nav: 5.5rem;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
@@ -170,5 +175,12 @@ select {
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Сутунчаҳои мусиқӣ дар Note */
+@keyframes note-bar {
+  from {
+    transform: scaleY(0.25);
   }
 }

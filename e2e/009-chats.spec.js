@@ -246,3 +246,41 @@ test("[009-AC36] a lost connection shows Retry, a strange chat says nothing abou
   }
   await close(one, two);
 });
+
+test("[009-AC5] [009-AC9] the corner button on a computer opens the chats without leaving the page", async ({
+  browser,
+}) => {
+  const { one, two, id } = await pair(browser);
+  await one.goto("/");
+  const dock = one.locator("[data-messages-dock]");
+  await expect(dock).toBeVisible();
+  await say(two, id, "аз кунҷ");
+  await expect(dock).toContainText("1");
+  await dock.click();
+  const panel = one.getByRole("dialog", { name: "Messages" });
+  await panel.getByRole("button", { name: /Bobur/ }).click();
+  await expect(bubble(panel, "аз кунҷ")).toBeVisible();
+  await field(panel).fill("ҷавоб");
+  await field(panel).press("Enter");
+  await expect(bubble(panel, "ҷавоб")).toBeVisible();
+  await expect(one).toHaveURL(/:\d+\/$/);
+  await button(panel, "Back").click();
+  await expect(panel.getByRole("button", { name: /Bobur/ })).toContainText(
+    "You: ҷавоб",
+  );
+  await one.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(dock).toBeFocused();
+  await expect(dock).not.toContainText("1");
+
+  await dock.click();
+  await panel.getByRole("link", { name: "Open full page" }).click();
+  await expect(one).toHaveURL(/\/direct$/);
+  await expect(dock).toHaveCount(0);
+  await one.setViewportSize({ width: 390, height: 800 });
+  await one.goto("/");
+  await expect(
+    one.getByRole("article").or(one.getByRole("main")).first(),
+  ).toBeVisible();
+  await expect(dock).toHaveCount(0);
+});

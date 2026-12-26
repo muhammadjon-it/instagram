@@ -8,7 +8,6 @@ import {
   cards,
   closeOthers,
   db,
-  feeds,
   filters,
   loaded,
   maker,
@@ -139,13 +138,7 @@ test("[012-AC44] feeds, filters, the grid and lists work with the keyboard alone
   await signIn(page, me.username);
   await page.goto("/");
   await expect(cards(page)).toHaveCount(4);
-  await feeds(page).getByRole("link", { name: "For you" }).focus();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/?variant=following");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/?variant=favorites");
+  await page.goto("/?variant=favorites");
   const choose = button(page, "Choose accounts");
   await choose.focus();
   await page.keyboard.press("Enter");

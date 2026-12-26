@@ -124,7 +124,7 @@ export function ChatList() {
       <div
         className={cn(
           "min-h-0 flex-1 overflow-y-auto pb-2",
-          folder === "chats" && "max-md:pb-24",
+          folder === "chats" ? "max-md:pb-44" : "max-md:pb-(--nav)",
         )}
       >
         {searching && folder === "chats" ? (
@@ -145,7 +145,14 @@ export function ChatList() {
   );
 }
 
-function Rows({ folder }: { folder: Folder }) {
+// onOpen: равзанаи хурд (MessagesDock.tsx), чат дар ҷояш кушода мешавад, бе саҳифаи нав.
+export function Rows({
+  folder,
+  onOpen,
+}: {
+  folder: Folder;
+  onOpen?: (id: string) => void;
+}) {
   const t = useT();
   const query = useChats(folder);
   const {
@@ -153,7 +160,7 @@ function Rows({ folder }: { folder: Folder }) {
     hiddenCount = 0,
     archivedCount = 0,
   } = query.data?.pages[0] ?? {};
-  const heading = folder === "chats" && (
+  const heading = folder === "chats" && !onOpen && (
     <div className="flex min-h-11 items-center justify-between px-4 lg:px-6">
       <h2 className="font-bold">{t.direct.title}</h2>
       {query.data && (
@@ -206,7 +213,7 @@ function Rows({ folder }: { folder: Folder }) {
           <ChevronRight className="size-5 text-muted" aria-hidden="true" />
         </SafeLink>
       )}
-      {folder === "chats" && archivedCount > 0 && (
+      {folder === "chats" && !onOpen && archivedCount > 0 && (
         <SafeLink
           href={FOLDER_PATHS.archived}
           className="flex min-h-11 items-center justify-between px-4 text-sm font-semibold -outline-offset-2 hover:bg-surface lg:px-6"
@@ -219,10 +226,12 @@ function Rows({ folder }: { folder: Folder }) {
         <ul>
           {chats.map((chat) => (
             <li key={chat.id} className="group/chat relative">
-              <Row chat={chat} />
-              <span className="absolute top-1/2 right-8 -translate-y-1/2 opacity-0 group-focus-within/chat:opacity-100 group-hover/chat:opacity-100 has-data-[state=open]:opacity-100 pointer-coarse:right-2 pointer-coarse:opacity-100">
-                <ChatOptions chat={chat} />
-              </span>
+              <Row chat={chat} onOpen={onOpen} />
+              {!onOpen && (
+                <span className="absolute top-1/2 right-8 -translate-y-1/2 opacity-0 group-focus-within/chat:opacity-100 group-hover/chat:opacity-100 has-data-[state=open]:opacity-100 pointer-coarse:right-2 pointer-coarse:opacity-100">
+                  <ChatOptions chat={chat} />
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -267,7 +276,7 @@ const rowClass = (active: boolean) =>
     active && "bg-secondary",
   );
 
-function Row({ chat }: { chat: Chat }) {
+function Row({ chat, onOpen }: { chat: Chat; onOpen?: (id: string) => void }) {
   const t = useT();
   const { locale } = useLocale();
   const { timeZone } = useMe();
@@ -277,12 +286,8 @@ function Row({ chat }: { chat: Chat }) {
   const name = useChatName()(chat);
   const { lastMessage } = chat;
   const unread = chat.unread > 0;
-  return (
-    <SafeLink
-      href={`/direct/t/${chat.id}`}
-      aria-current={active ? "page" : undefined}
-      className={rowClass(active)}
-    >
+  const content = (
+    <>
       <ChatAvatar
         chat={chat}
         online={chat.presence?.online}
@@ -334,6 +339,25 @@ function Row({ chat }: { chat: Chat }) {
         )}
       </span>
       {unread && <UnreadDot />}
+    </>
+  );
+  if (onOpen)
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(chat.id)}
+        className={cn(rowClass(false), "w-full pl-3 text-left lg:px-3")}
+      >
+        {content}
+      </button>
+    );
+  return (
+    <SafeLink
+      href={`/direct/t/${chat.id}`}
+      aria-current={active ? "page" : undefined}
+      className={rowClass(active)}
+    >
+      {content}
     </SafeLink>
   );
 }

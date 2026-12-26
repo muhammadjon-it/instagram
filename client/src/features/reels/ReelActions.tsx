@@ -1,17 +1,17 @@
 "use client";
 
 import { cn } from "cn";
-import { Bookmark, Heart, MessageCircle, Music2, Repeat2 } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, Music2 } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import {
-  useCancelRepost,
   useLikePost,
   useSavePost,
+  useToggleRepost,
 } from "@/features/interactions/api";
 import { LikersDialog } from "@/features/interactions/LikersDialog";
 import { PostMenu } from "@/features/interactions/PostMenu";
-import { RepostDialog } from "@/features/interactions/RepostButton";
+import { RepostIcon } from "@/features/interactions/RepostIcon";
 import { ShareDialog } from "@/features/interactions/SharePost";
 import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
 import { formatCount } from "@/features/profile/format";
@@ -81,10 +81,8 @@ export function ReelActions({
   const { locale } = useLocale();
   const like = useLikePost(reel);
   const save = useSavePost(reel);
-  const cancelRepost = useCancelRepost(reel.id);
-  const [dialog, setDialog] = useState<"likers" | "repost" | "share" | null>(
-    null,
-  );
+  const repost = useToggleRepost(reel);
+  const [dialog, setDialog] = useState<"likers" | "share" | null>(null);
   const close = () => setDialog(null);
   const { likeCount, commentCount, repostCount, shareCount } = reel;
   const { liked, saved, reposted } = reel.viewer;
@@ -127,18 +125,12 @@ export function ReelActions({
             <Action
               aria-label={t.interactions.repost}
               aria-pressed={reposted}
-              aria-haspopup={reposted ? undefined : "dialog"}
-              disabled={cancelRepost.isPending}
+              disabled={repost.pending}
               count={count(repostCount)}
               countLabel={`${t.interactions.repost}: ${repostCount}`}
-              onClick={() =>
-                reposted ? cancelRepost.mutate() : setDialog("repost")
-              }
+              onClick={repost.toggle}
             >
-              <Repeat2
-                aria-hidden="true"
-                className={cn("size-6", reposted && "text-primary")}
-              />
+              <RepostIcon checked={reposted} />
             </Action>
           )}
           <Action
@@ -184,7 +176,6 @@ export function ReelActions({
       )}
       {dialog === "share" && <ShareDialog post={reel} onClose={close} />}
       {dialog === "likers" && <LikersDialog postId={reel.id} onClose={close} />}
-      {dialog === "repost" && <RepostDialog id={reel.id} onClose={close} />}
     </div>
   );
 }

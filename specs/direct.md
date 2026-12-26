@@ -82,6 +82,7 @@
 
 - Мисли Instagram: рӯйхат 398px, дар 768–1199px 300px; чат; Chat Info 340px. Дар телефон рӯйхат ва чат саҳифаҳои алоҳидаанд, дар чати кушода менюи поён нест.
 - `/direct`, `/direct/requests`, `/direct/t/<id>`. `?m=<seq>` ба паёми ёфтшуда мебарад.
+- **Капсулаи «Паёмҳо»** (`MessagesDock.tsx`): дар экрани аз 1200px васеъ, кунҷи рости поён, бо шумораи нохонда ва то 3 аватар. Пахш равзанаи 360 × 520px-ро мекушояд: рӯйхати чатҳо, «Паёми нав», худи чат. Саҳифа иваз намешавад. Дар `/direct`, `/reels`, `/live`, `/create` нест.
 - Chat Info: профил, аксу видео, Restrict, Report, Block, нест кардани чат. Report нусхаи паёмро дар `Report.snapshot` нигоҳ медорад.
 
 Занг: `specs/calls.md`. Note: `specs/notes.md`. Instants: `specs/instants.md`.

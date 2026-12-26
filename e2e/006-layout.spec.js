@@ -32,9 +32,6 @@ for (const width of [360, 1440])
     const { author, reader, postId } = await setup(page);
     await page.setViewportSize({ width, height: 800 });
     await db.save.create({ data: { postId, accountId: reader.id } });
-    await db.collection.create({
-      data: { accountId: reader.id, name: "Сафари тобистона".repeat(3) },
-    });
     await db.post.create({
       data: { authorId: reader.id, state: "ARCHIVED", aspect: 1 },
     });
@@ -116,15 +113,13 @@ test("[006-AC46] everything works by keyboard, focus comes back, states are said
   await pressed(page, "Like", "true");
   await press("Save");
   await pressed(page, "Save", "true");
-  await press("Collections");
-  await expect(dialog(page)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(button(page, "Collections")).toBeFocused();
   await press("Repost");
-  await press("Repost", dialog(page));
-  await expect(dialog(page)).toHaveCount(0);
   await pressed(page, "Repost", "true");
-  await expect(button(page, "Repost")).toBeFocused();
+  await press("Add your thoughts…");
+  await page.keyboard.type("хуб");
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(button(page, "Your repost: хуб")).toBeFocused();
   await press("Post options");
   await expect(page.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("Escape");
@@ -164,19 +159,11 @@ test("[006-AC4] offline: every action explains itself and changes nothing", asyn
   await expect(button(page, "Like")).toBeVisible();
   await context.setOffline(true);
   const said = page.locator("[role=status] > p", { hasText: "Couldn't" });
-  for (const name of ["Like", "Save"]) {
+  for (const name of ["Like", "Save", "Repost"]) {
     await button(page, name).click();
     await expect(said.first()).toBeVisible();
     await pressed(page, name, "false");
   }
-  await button(page, "Repost").click();
-  await dialog(page).getByLabel("Note (optional)").fill("ёддошт");
-  await button(dialog(page), "Repost").click();
-  await expect(dialog(page).getByText("Couldn't")).toBeVisible();
-  await expect(dialog(page).getByLabel("Note (optional)")).toHaveValue(
-    "ёддошт",
-  );
-  await page.keyboard.press("Escape");
   await button(page, "Post options").click();
   await page.getByRole("menuitem", { name: "Hide", exact: true }).click();
   await expect(said.first()).toBeVisible();

@@ -19,10 +19,10 @@ export async function withExtras(db, viewerId, posts) {
       where: { postId, ...where },
       _count: { _all: true },
     });
-  const own = (model) =>
+  const own = (model, more) =>
     db[model].findMany({
       where: { postId, accountId: viewerId },
-      select: { postId: true },
+      select: { postId: true, ...more },
     });
   const others = { account: notBlocked(viewerId) };
   const [
@@ -73,7 +73,7 @@ export async function withExtras(db, viewerId, posts) {
     count("repost", others),
     own("like"),
     own("save"),
-    own("repost"),
+    own("repost", { note: true }),
   ]);
   const settings = new Map(rows.map((row) => [row.id, row]));
   const statuses = new Map(follows.map((row) => [row.followingId, row.status]));
@@ -83,6 +83,7 @@ export async function withExtras(db, viewerId, posts) {
   const [liked, saved, reposted] = mine.map(
     (list) => new Set(list.map((row) => row.postId)),
   );
+  const notes = new Map(mine[2].map((row) => [row.postId, row.note]));
   return posts.map((post) => {
     const { id, authorId } = post;
     const { state, likesHidden, commentsOff, author } = settings.get(id);
@@ -108,6 +109,7 @@ export async function withExtras(db, viewerId, posts) {
         liked: liked.has(id),
         saved: saved.has(id),
         reposted: reposted.has(id),
+        repostNote: notes.get(id) ?? null,
       },
     };
   });

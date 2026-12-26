@@ -203,6 +203,40 @@ test("[008-AC40] [008-AC43] a Story is added to a Highlight from the viewer, Clo
   ).toBeVisible();
 });
 
+test("[008-AC42] many Highlights move by arrows, without a scrollbar", async ({
+  page,
+}) => {
+  const me = await addAccount("owner");
+  const { id: storyId } = await addStory(page, me, { age: 30 * HOUR });
+  for (let i = 1; i < 12; i += 1)
+    await db.highlight.create({
+      data: {
+        accountId: me.id,
+        name: `Trip ${i}`,
+        items: { create: { storyId } },
+      },
+    });
+  await signIn(page, me.username);
+  await page.goto(`/${me.username}`);
+  const row = page.getByRole("region", { name: "Highlights" });
+  const next = row.locator("[data-arrow=next]");
+  const previous = row.locator("[data-arrow=previous]");
+  await expect(next).toBeVisible();
+  await expect(previous).toHaveCount(0);
+  const list = row.getByRole("list");
+  expect(
+    await list.evaluate((e) => [
+      e.offsetHeight - e.clientHeight,
+      getComputedStyle(e).scrollbarWidth,
+    ]),
+  ).toEqual([0, "none"]);
+  await next.click();
+  await expect(previous).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await previous.click();
+  await expect(previous).toHaveCount(0);
+});
+
 test("[008-AC54] a like notification opens the Story and its kind is switched off in Settings", async ({
   page,
 }) => {

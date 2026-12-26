@@ -55,21 +55,54 @@ test("[002-AC19] 768 and 1199 px: same menu, no right panel", async ({
   }
 });
 
-test("[002-AC20] 767 px: logo and notifications above, six items below", async ({
+test("[002-AC20] 767 px: Create, feeds and notifications above, five items below", async ({
   page,
 }) => {
   await open(page, 767);
   const bottom = await visibleNav(page).boundingBox();
-  expect(Math.round(bottom.y + bottom.height)).toBe(900);
+  // Панели гирд 16px аз поён.
+  expect(Math.round(bottom.y + bottom.height)).toBe(884);
   const top = page.getByRole("banner");
-  await expect(top.getByRole("link", { name: "Instagram" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Create" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Instagram" })).toBeVisible();
   await expect(top.getByRole("link", { name: "Notifications" })).toBeVisible();
   const items = visibleNav(page).locator("a, button");
-  const names = ["Home", "Search", "Reels", "Create", "Messages", "Profile"];
+  const names = ["Home", "Reels", "Messages", "Search", "Profile"];
   await expect(items).toHaveCount(names.length);
   for (const [i, name] of names.entries())
     await expect(items.nth(i)).toHaveAccessibleName(name);
   await expect(page.getByRole("complementary")).toBeHidden();
+});
+
+test("[002-AC20] [012-AC1] phone: Following and Favorites from the logo, own profile has its own bar", async ({
+  page,
+}) => {
+  await open(page, 393);
+  const top = page.getByRole("banner").filter({ visible: true }).first();
+  for (const [name, path] of [
+    ["Following", "/?variant=following"],
+    ["Favorites", "/?variant=favorites"],
+  ]) {
+    await top.getByRole("button", { name: "Instagram" }).click();
+    await page.getByRole("menuitem", { name }).click();
+    await expect(page).toHaveURL(path);
+    await expect(top).toContainText(name);
+    await top.getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL("/");
+  }
+  await visibleNav(page).getByRole("link", { name: "Profile" }).click();
+  await expect(page).toHaveURL("/madina");
+  await expect(top.getByRole("button", { name: "Create" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "More" })).toBeVisible();
+  await expect(top.getByRole("button", { name: "Instagram" })).toHaveCount(0);
+  await expect(top.getByRole("link", { name: "Notifications" })).toHaveCount(0);
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Switch accounts" })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Switch accounts" }),
+  ).toBeVisible();
 });
 
 test("[002-AC21] menu opens sections and marks the active one", async ({
@@ -179,35 +212,25 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
   await expect(page).toHaveURL("/");
 });
 
-test("[002-AC23] [002-AC34] Create shows four choices, the unfinished one leads back", async ({
+test("[002-AC23] [002-AC34] Create shows four choices, Live opens its page and leads back", async ({
   page,
 }) => {
   for (const size of [1300, 400]) {
     await open(page, size);
-    for (const kind of ["Live"]) {
-      await visibleNav(page).getByRole("button", { name: "Create" }).click();
-      await expect(page.getByRole("menuitem")).toHaveCount(4);
-      await page.getByRole("menuitem", { name: kind, exact: true }).click();
-      await expect(page).toHaveURL(`/create/${kind.toLowerCase()}`);
-      await expect(
-        page.getByRole("heading", { name: "Not ready yet" }),
-      ).toBeVisible();
-      await page.getByRole("link", { name: "Back" }).click();
-      await expect(page).toHaveURL("/");
-    }
+    await page
+      .getByRole("button", { name: "Create", exact: true })
+      .filter({ visible: true })
+      .click();
+    await expect(page.getByRole("menuitem")).toHaveCount(4);
+    await page.getByRole("menuitem", { name: "Live", exact: true }).click();
+    await expect(page).toHaveURL("/create/live");
+    await expect(
+      page.getByRole("heading", { name: "Live video" }),
+    ).toBeVisible();
+    // madina обуначиёни кофӣ надорад: саҳифа сабабро мегӯяд ва ба Home мебарад.
+    await page.getByRole("link", { name: "Go to Home" }).click();
+    await expect(page).toHaveURL("/");
   }
-});
-
-test("[002-AC34] unfinished sections say so and lead back", async ({
-  page,
-}) => {
-  await open(page, 1300);
-  await page.goto("/create/live");
-  await expect(
-    page.getByRole("heading", { name: "Not ready yet" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Back" }).click();
-  await expect(page).toHaveURL("/");
 });
 
 test("[002-AC24] [002-AC16] More on three widths saves the language", async ({
@@ -295,7 +318,7 @@ test("[002-AC42] active icon is filled, secondary button has its colour", async 
   expect(await fill("Home")).toBe("rgb(12, 16, 20)");
   expect(await fill("Messages")).toBe("none");
   await page.goto("/create/live");
-  await expect(page.getByRole("link", { name: "Back" })).toHaveCSS(
+  await expect(page.getByRole("link", { name: "Go to Home" })).toHaveCSS(
     "background-color",
     "rgb(240, 242, 245)",
   );

@@ -46,7 +46,6 @@ for (const [width, height] of [
     await expect(dialog(page)).toContainText("61/60");
     await expect(send).toBeDisabled();
     await field.fill("Салом аз Душанбе");
-    await expect(dialog(page)).toContainText("16/60");
     await shot(page, `note-new-${width}`);
     await send.click();
     await expect(toast(page, "Note shared")).toBeVisible();
@@ -119,7 +118,8 @@ test("[013-AC13] Close Friends, a new note replaces the old one, deleting", asyn
   await page.goto("/direct");
   await button(row(page), "Leave a note...").click();
   await dialog(page).getByLabel("Note text").fill("Танҳо наздикон");
-  await dialog(page).getByLabel("Close Friends").check();
+  await button(dialog(page), "Share with: friends").click();
+  await page.getByRole("radio", { name: "Close Friends" }).click();
   await button(dialog(page), "Share").click();
   const mine = page.getByRole("button", { name: /^Your note:/ });
   await expect(mine).toContainText("Танҳо наздикон");

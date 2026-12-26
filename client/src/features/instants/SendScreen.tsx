@@ -66,7 +66,7 @@ export function SendScreen({
             aria-label={t.instants.caption}
             placeholder={t.instants.caption}
             onChange={(event) => setCaption(event.target.value)}
-            className="absolute inset-x-6 top-1/2 h-12 -translate-y-1/2 rounded-2xl bg-black/50 px-4 text-center text-base font-semibold outline-none placeholder:text-white/80 focus-visible:outline-2 focus-visible:outline-white"
+            className="absolute inset-x-6 top-1/2 h-12 -translate-y-1/2 rounded-2xl bg-black/50 px-4 text-center text-base font-semibold text-white outline-none placeholder:text-white/80 focus-visible:outline-2 focus-visible:outline-white"
           />
         </div>
       </div>
@@ -86,7 +86,7 @@ export function SendScreen({
           data &&
           !total &&
           audience.mode !== "custom" && (
-            <p role="status" className="text-center text-white/70">
+            <p role="status" className="text-center text-muted">
               {t.instants.nobody[audience.mode]}
             </p>
           )
@@ -102,7 +102,7 @@ export function SendScreen({
           {send.isPending ? t.instants.sending : t.instants.send(total)}
         </Button>
         <AudiencePicker audience={audience} disabled={send.isPending} />
-        <p className="text-center text-xs text-white/70">{t.instants.hint}</p>
+        <p className="text-center text-xs text-muted">{t.instants.hint}</p>
       </footer>
     </form>
   );

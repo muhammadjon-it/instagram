@@ -14,12 +14,7 @@ import { openNewMessage } from "./newMessageStore";
 export function DirectLayout({ children }: { children: ReactNode }) {
   const inChat = usePathname().startsWith("/direct/t/");
   return (
-    <div
-      className={cn(
-        "flex md:h-dvh",
-        inChat ? "h-dvh" : "h-[calc(100dvh-50px)]",
-      )}
-    >
+    <div className="flex h-dvh">
       <ChatList />
       <div className={cn("min-w-0 flex-1", !inChat && "max-md:hidden")}>
         {children}

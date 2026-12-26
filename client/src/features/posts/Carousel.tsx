@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
+import { RepostBubble } from "@/features/interactions/RepostBubble";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import type { Post } from "./api";
@@ -117,6 +118,20 @@ export function Carousel({
           );
         })}
       </div>
+      <RepostBubble
+        post={post}
+        className={cn(
+          "absolute left-3 z-10",
+          // Болои нуқтаҳои карусел ва тугмаи қайди одамон.
+          post.people?.length
+            ? count > 1 && !fill
+              ? "bottom-17"
+              : "bottom-12"
+            : count > 1 && !fill
+              ? "bottom-8"
+              : "bottom-3",
+        )}
+      />
       {count > 1 && (
         <>
           {index > 0 && (

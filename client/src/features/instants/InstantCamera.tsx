@@ -58,7 +58,7 @@ export function InstantCamera({
         className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center"
       >
         {sent > 0 && !photo && (
-          <span className="rounded-full bg-white px-4 py-2 font-semibold text-black shadow-lg">
+          <span className="rounded-full bg-ink px-4 py-2 font-semibold text-bg shadow-lg">
             {t.instants.sent(sent)}
           </span>
         )}
@@ -263,7 +263,7 @@ function Viewfinder({
             aria-pressed={flash}
             disabled={Boolean(problem)}
             onClick={() => setFlash(!flash)}
-            className="bg-white/10"
+            className="bg-ink/8"
           >
             {flash ? (
               <Zap
@@ -288,7 +288,7 @@ function Viewfinder({
               setReady(false);
               setFacing(facing === "user" ? "environment" : "user");
             }}
-            className="bg-white/10"
+            className="bg-ink/8"
           >
             <RefreshCw className="size-6" aria-hidden="true" />
           </IconButton>

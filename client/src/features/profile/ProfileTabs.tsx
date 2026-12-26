@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Bookmark,
-  Camera,
-  Grid3x3,
-  Pin,
-  Repeat2,
-  SquareUser,
-} from "lucide-react";
+import { Bookmark, Camera, Grid3x3, Pin, SquareUser } from "lucide-react";
 import { Tabs } from "radix-ui";
 import type { ElementType, ReactNode } from "react";
 import {
@@ -15,6 +8,7 @@ import {
   PROFILE_GRID,
   RepostGrid,
 } from "@/features/interactions/ProfileGrid";
+import { RepostIcon } from "@/features/interactions/RepostIcon";
 import { SavedGrid } from "@/features/interactions/SavedPage";
 import { REEL_GRID, ReelTile } from "@/features/reels/ReelGrid";
 import { ReelsIcon } from "@/features/shell/NavIcons";
@@ -31,7 +25,7 @@ const TABS = [
   ["posts", Grid3x3],
   ["reels", ReelsIcon],
   ["saved", Bookmark],
-  ["reposts", Repeat2],
+  ["reposts", RepostIcon],
   ["tagged", SquareUser],
 ] as const;
 

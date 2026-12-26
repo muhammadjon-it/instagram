@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ArrowLeft, Info, Phone, Video } from "lucide-react";
+import { ArrowLeft, Info, Phone, Video, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { startCall } from "@/features/calls/session";
@@ -10,6 +10,7 @@ import { useFail } from "@/features/interactions/api";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { LoadError } from "@/features/profile/LoadError";
 import { useRestrict } from "@/features/profile/useProfile";
+import { ExpandIcon } from "@/features/shell/NavIcons";
 import { api, type ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -40,19 +41,28 @@ import {
 } from "./people";
 import { ScheduledBar } from "./Scheduled";
 
-export function ChatView({ id }: { id: string }) {
+// Чат дар равзанаи хурди компютер (MessagesDock.tsx): бозгашт ба рӯйхат ва пӯшидан, бе «Тафсилот».
+type Mini = { onBack: () => void; onClose: () => void };
+
+export function ChatView({ id, mini }: { id: string; mini?: Mini }) {
   const t = useT();
   const { data, error, isFetching, refetch } = useChat(id);
-  if (data) return <OpenChat id={id} data={data} />;
+  if (data) return <OpenChat id={id} data={data} mini={mini} />;
   if (!error) return <ChatSkeleton />;
   // Чати бегона ва чати набуда як хел ҷавоб мегиранд (009-AC35).
   if (error.status === 403 || error.status === 404)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
         <p role="alert">{t.direct.gone}</p>
-        <Button asChild variant="secondary" size="profile">
-          <SafeLink href="/direct">{t.common.back}</SafeLink>
-        </Button>
+        {mini ? (
+          <Button variant="secondary" size="profile" onClick={mini.onBack}>
+            {t.common.back}
+          </Button>
+        ) : (
+          <Button asChild variant="secondary" size="profile">
+            <SafeLink href="/direct">{t.common.back}</SafeLink>
+          </Button>
+        )}
       </div>
     );
   return (
@@ -72,7 +82,15 @@ function useVisible() {
   return visible;
 }
 
-function OpenChat({ id, data }: { id: string; data: ChatData }) {
+function OpenChat({
+  id,
+  data,
+  mini,
+}: {
+  id: string;
+  data: ChatData;
+  mini?: Mini;
+}) {
   const t = useT();
   const client = useQueryClient();
   const fail = useFail();
@@ -129,7 +147,12 @@ function OpenChat({ id, data }: { id: string; data: ChatData }) {
           info && "max-desktop:hidden",
         )}
       >
-        <Header chat={chat} info={info} onInfo={() => setInfo(!info)} />
+        <Header
+          chat={chat}
+          info={info}
+          onInfo={() => setInfo(!info)}
+          mini={mini}
+        />
         <MessageList
           data={data}
           target={target}
@@ -171,10 +194,12 @@ function Header({
   chat,
   info,
   onInfo,
+  mini,
 }: {
   chat: Chat;
   info: boolean;
   onInfo: () => void;
+  mini?: Mini;
 }) {
   const t = useT();
   const nameOf = usePersonName();
@@ -202,15 +227,33 @@ function Header({
   );
   const style = "flex min-w-0 flex-1 items-center gap-3 rounded-lg";
   return (
-    <header className="flex h-15 shrink-0 items-center gap-1 border-b border-line px-1 md:h-19 md:px-4">
-      <Button asChild variant="ghost" size="icon" className="md:hidden">
-        <SafeLink
-          href={FOLDER_PATHS[folderOf(chat)]}
+    <header
+      className={cn(
+        "flex h-15 shrink-0 items-center gap-1 border-b border-line px-1",
+        mini
+          ? "gap-0 [&_button]:size-9 [&>a:last-of-type]:size-9"
+          : "md:h-19 md:px-4",
+      )}
+    >
+      {mini ? (
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label={t.common.back}
+          onClick={mini.onBack}
         >
           <ArrowLeft aria-hidden="true" />
-        </SafeLink>
-      </Button>
+        </Button>
+      ) : (
+        <Button asChild variant="ghost" size="icon" className="md:hidden">
+          <SafeLink
+            href={FOLDER_PATHS[folderOf(chat)]}
+            aria-label={t.common.back}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </SafeLink>
+        </Button>
+      )}
       <h1 className="sr-only">{t.direct.openChat(name)}</h1>
       {!other || other.deleted ? (
         <div className={style}>{person}</div>
@@ -240,21 +283,43 @@ function Header({
           </Button>
         </>
       )}
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={t.direct.info.open}
-        aria-expanded={info}
-        onClick={onInfo}
-      >
-        <Info
-          aria-hidden="true"
-          className={cn(
-            "size-6",
-            info && "fill-ink text-ink [&>path]:stroke-bg",
-          )}
-        />
-      </Button>
+      {mini ? (
+        <>
+          <Button asChild variant="ghost" size="icon">
+            <SafeLink
+              href={`/direct/t/${chat.id}`}
+              aria-label={t.direct.expand}
+              onClick={mini.onClose}
+            >
+              <ExpandIcon />
+            </SafeLink>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.common.close}
+            onClick={mini.onClose}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </>
+      ) : (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t.direct.info.open}
+          aria-expanded={info}
+          onClick={onInfo}
+        >
+          <Info
+            aria-hidden="true"
+            className={cn(
+              "size-6",
+              info && "fill-ink text-ink [&>path]:stroke-bg",
+            )}
+          />
+        </Button>
+      )}
     </header>
   );
 }

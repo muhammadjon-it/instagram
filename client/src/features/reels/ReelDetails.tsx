@@ -3,6 +3,7 @@
 import { Blend, Music2, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/features/auth/session";
+import { RepostBubble } from "@/features/interactions/RepostBubble";
 import { splitCaption } from "@/features/posts/captionText";
 import { useFollow } from "@/features/profile/useProfile";
 import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
@@ -19,7 +20,8 @@ export function ReelDetails({ reel }: { reel: Reel }) {
   const names = friends?.people.map((person) => person.username);
   const row = "flex min-h-6 max-w-full items-center gap-1.5 self-start";
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 bg-linear-to-t from-black/75 via-black/35 to-transparent px-4 pt-20 pb-7 text-sm text-white max-md:pr-16 [&>*]:pointer-events-auto">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 bg-linear-to-t from-black/75 via-black/35 to-transparent px-4 pt-20 pb-7 text-sm text-white max-md:pr-16 max-md:pb-27 [&>*]:pointer-events-auto">
+      <RepostBubble post={reel} />
       {names?.[0] && (
         <p className={row}>
           <Users className="size-4 shrink-0" aria-hidden="true" />

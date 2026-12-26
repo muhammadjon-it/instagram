@@ -8,7 +8,7 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { returnFocus } from "@/shared/ui/returnFocus";
 
-// Экрани Instants ҳамеша торик аст. Дар телефон пурра, дар компютер 390×844 дар марказ.
+// Экрани Instants бо намуди интихобшуда (равшан ё торик). Дар телефон пурра, дар компютер 390×844 дар марказ.
 export function Screen({
   title,
   onClose,
@@ -23,10 +23,9 @@ export function Screen({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80" />
         <DialogPrimitive.Content
-          data-theme="dark"
           aria-describedby={undefined}
           onCloseAutoFocus={returnFocus}
-          className="fixed inset-0 z-50 m-auto flex flex-col overflow-hidden bg-black text-sm text-white transition-[opacity,scale] duration-200 outline-none motion-reduce:transition-none md:h-[min(844px,100dvh)] md:w-[390px] md:rounded-[40px] starting:scale-95 starting:opacity-0"
+          className="fixed inset-0 z-50 m-auto flex flex-col overflow-hidden bg-bg text-sm text-ink transition-[opacity,scale] duration-200 outline-none motion-reduce:transition-none md:h-[min(844px,100dvh)] md:w-[390px] md:rounded-[40px] starting:scale-95 starting:opacity-0"
         >
           <DialogPrimitive.Title className="sr-only">
             {title}
@@ -41,7 +40,7 @@ export function Screen({
 // Чоркунҷаи гирди Instagram. Браузере, ки corner-shape-ро намедонад, кунҷи оддии гирд мекашад.
 export const SQUIRCLE =
   "overflow-hidden rounded-[22%] supports-[corner-shape:squircle]:rounded-[48%] supports-[corner-shape:squircle]:[corner-shape:squircle]";
-export const PHOTO = `relative aspect-square w-full max-w-[52dvh] bg-[#1a1f26] ${SQUIRCLE}`;
+export const PHOTO = `relative aspect-square w-full max-w-[52dvh] bg-secondary ${SQUIRCLE}`;
 
 // Номи экран барои экранхон аллакай дар Screen ҳаст.
 export const ScreenHeader = ({
@@ -74,7 +73,7 @@ export const IconButton = ({
   <Button
     variant="ghost"
     size="icon"
-    className={cn("text-white hover:bg-white/15", className)}
+    className={cn("text-ink hover:bg-surface", className)}
     {...props}
   />
 );

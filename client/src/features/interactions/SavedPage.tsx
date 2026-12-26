@@ -1,160 +1,38 @@
 "use client";
 
-import { Bookmark, Ellipsis, Folder, Music2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
-import { formatCount } from "@/features/profile/format";
+import { Bookmark, Music2 } from "lucide-react";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { Empty, GridSkeleton } from "@/features/profile/ProfileTabs";
-import { api } from "@/shared/api/client";
-import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
-import { Button } from "@/shared/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
+import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
-import {
-  useCollectionAction,
-  useCollections,
-  useFail,
-  useSaves,
-  type Collection,
-} from "./api";
-import { startProgress } from "@/shared/ui/NavProgress";
-import { CollectionDialog } from "./CollectionDialog";
+import { useRemoveSaved, useSaves } from "./api";
 import { PostTile, TILES } from "./PostTile";
-
-const PAGE = "mx-auto w-full max-w-[935px] px-0 py-6 md:px-5";
 
 export function SavedPage() {
   const t = useT();
-  const { locale } = useLocale();
-  const { data } = useCollections();
-  const [adding, setAdding] = useState(false);
   return (
-    <div className={PAGE}>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-0">
-        <h1 className="text-xl font-bold">{t.interactions.savedTitle}</h1>
-        <Button variant="secondary" onClick={() => setAdding(true)}>
-          {t.interactions.newCollection}
-        </Button>
-      </div>
+    <div className="mx-auto w-full max-w-[935px] px-0 py-6 md:px-5">
+      <h1 className="px-4 text-xl font-bold md:px-0">
+        {t.interactions.savedTitle}
+      </h1>
       <SafeLink
         href="/saved/audio"
-        className="mx-4 mt-5 flex min-h-13 items-center gap-3 rounded-xl border border-line p-3 text-sm font-semibold hover:bg-surface md:mx-0"
+        className="mx-4 my-5 flex min-h-13 items-center gap-3 rounded-xl border border-line p-3 text-sm font-semibold hover:bg-surface md:mx-0"
       >
         <Music2 aria-hidden="true" className="size-6 shrink-0" />
         {t.reels.audio.savedTitle}
       </SafeLink>
-      {Boolean(data?.collections.length) && (
-        <ul
-          aria-label={t.interactions.collections}
-          className="grid grid-cols-2 gap-2 px-4 pt-2 md:grid-cols-3 md:px-0"
-        >
-          {data?.collections.map(({ id, name, count }) => (
-            <li key={id}>
-              <SafeLink
-                href={`/saved/${id}`}
-                className="flex min-h-16 items-center gap-3 rounded-xl border border-line p-3 hover:bg-surface"
-              >
-                <Folder aria-hidden="true" className="size-6 shrink-0" />
-                <span className="min-w-0 text-sm">
-                  <span className="block truncate font-semibold">{name}</span>
-                  <span className="text-muted">
-                    {t.interactions.postCount(formatCount(count, locale))}
-                  </span>
-                </span>
-              </SafeLink>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h2 className="px-4 pt-6 pb-3 font-semibold md:px-0">
-        {t.interactions.allPosts}
-      </h2>
       <SavedGrid />
-      {adding && <CollectionDialog onClose={() => setAdding(false)} />}
-    </div>
-  );
-}
-
-export function CollectionPage({ id }: { id: string }) {
-  const t = useT();
-  const router = useRouter();
-  const { data } = useCollections();
-  const [dialog, setDialog] = useState<"rename" | "remove" | null>(null);
-  const remove = useCollectionAction<Collection>(
-    (collection) => api(`/collections/${collection.id}`, { method: "DELETE" }),
-    useFail(),
-  );
-  const collection = data?.collections.find((one) => one.id === id);
-  const close = () => setDialog(null);
-  return (
-    <div className={PAGE}>
-      <div className="flex min-h-11 items-center justify-between gap-3 px-4 pb-4 md:px-0">
-        <h1 className="min-w-0 truncate text-xl font-bold">
-          {collection?.name ?? t.interactions.collections}
-        </h1>
-        {collection && (
-          <Menu>
-            <MenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t.interactions.collectionOptions}
-              >
-                <Ellipsis aria-hidden="true" />
-              </Button>
-            </MenuTrigger>
-            <MenuContent align="end">
-              <MenuItem onSelect={() => setDialog("rename")}>
-                {t.interactions.rename}
-              </MenuItem>
-              <MenuItem
-                className="text-danger-ink"
-                onSelect={() => setDialog("remove")}
-              >
-                {t.interactions.removeCollection}
-              </MenuItem>
-            </MenuContent>
-          </Menu>
-        )}
-      </div>
-      <SavedGrid collectionId={id} />
-      {collection && dialog === "rename" && (
-        <CollectionDialog collection={collection} onClose={close} />
-      )}
-      {collection && dialog === "remove" && (
-        <ConfirmDialog
-          title={t.interactions.removeCollectionTitle}
-          text={t.interactions.removeCollectionHint}
-          action={t.interactions.remove}
-          danger
-          pending={remove.isPending}
-          onClose={close}
-          onConfirm={() =>
-            remove.mutate(collection, {
-              onSuccess() {
-                startProgress("/saved");
-                router.replace("/saved");
-              },
-              onError: close,
-            })
-          }
-        />
-      )}
     </div>
   );
 }
 
 // Дар профил (бахши Saved) низ истифода мешавад.
-export function SavedGrid({ collectionId }: { collectionId?: string }) {
+export function SavedGrid() {
   const t = useT();
-  const query = useSaves(collectionId);
-  const remove = useCollectionAction(
-    (postId: string) => api(`/saves/${postId}`, { method: "DELETE" }),
-    useFail(),
-  );
+  const query = useSaves();
+  const remove = useRemoveSaved();
   if (!query.data)
     return query.error ? (
       <LoadError
@@ -168,14 +46,7 @@ export function SavedGrid({ collectionId }: { collectionId?: string }) {
   const items = query.data.pages.flatMap((page) => page.items);
   if (!items.length)
     return (
-      <Empty
-        icon={Bookmark}
-        title={
-          collectionId
-            ? t.interactions.collectionEmpty
-            : t.interactions.savedEmpty
-        }
-      >
+      <Empty icon={Bookmark} title={t.interactions.savedEmpty}>
         {t.interactions.savedHint}
       </Empty>
     );

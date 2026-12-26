@@ -47,7 +47,7 @@ function ArchiveFrame({
       </div>
       <nav
         aria-label={t.interactions.archiveTitle}
-        className="flex border-b border-line px-4 md:px-0"
+        className="flex border-b border-line px-1.5 md:px-0"
       >
         {TABS.map(([name, href]) => (
           <SafeLink
@@ -55,7 +55,7 @@ function ArchiveFrame({
             href={href}
             aria-current={tab === name ? "page" : undefined}
             className={cn(
-              "-mb-px flex h-12 items-center border-b-2 px-4 text-sm font-semibold",
+              "-mb-px flex h-12 items-center border-b-2 px-2.5 text-sm font-semibold md:px-4",
               tab === name
                 ? "border-ink"
                 : "border-transparent text-muted hover:text-ink",

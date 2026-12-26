@@ -60,9 +60,9 @@ export function AudiencePicker({
           type="button"
           disabled={disabled}
           aria-label={`${t.instants.audience}: ${t.instants.modes[mode]}`}
-          className="flex h-11 items-center gap-2 rounded-full bg-white/15 pr-3 pl-1.5 font-semibold disabled:opacity-50"
+          className="flex h-11 items-center gap-2 rounded-full bg-ink/8 pr-3 pl-1.5 font-semibold disabled:opacity-50"
         >
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary">
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-white">
             <Icon className="size-4" aria-hidden="true" />
           </span>
           {t.instants.modes[mode]}
@@ -75,7 +75,6 @@ export function AudiencePicker({
           side="top"
           sideOffset={8}
           collisionPadding={12}
-          data-theme="dark"
           aria-label={t.instants.audience}
           className="z-50 max-h-[60dvh] w-80 overflow-y-auto rounded-3xl border border-line bg-popover p-2 text-sm text-ink shadow-2xl outline-none"
         >

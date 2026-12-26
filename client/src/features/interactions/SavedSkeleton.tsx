@@ -4,7 +4,7 @@ import { GridSkeleton } from "@/features/profile/ProfileTabs";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-// Захирашуда, маҷмӯа ва Бойгонӣ: сарлавҳа ва тӯри постҳо.
+// Захирашуда ва Бойгонӣ: сарлавҳа ва тӯри постҳо.
 export function SavedSkeleton() {
   const t = useT();
   return (

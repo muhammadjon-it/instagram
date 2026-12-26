@@ -65,7 +65,6 @@ test("[010-AC10] like, repost and save change at once with counts, a server erro
   await button(rail, "Save").click();
   await pressed("Save", "true");
   await button(rail, "Repost").click();
-  await button(dialog(page, "Repost"), "Repost").click();
   await pressed("Repost", "true");
   await expect
     .poll(async () => {

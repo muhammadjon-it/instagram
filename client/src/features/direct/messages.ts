@@ -1,6 +1,7 @@
 const tg = {
   title: "Паёмҳо",
   newMessage: "Паёми нав",
+  expand: "Кушодан дар саҳифаи пурра",
   search: "Ҷустуҷӯ",
   clear: "Пок кардан",
   requests: "Дархостҳо",
@@ -150,6 +151,7 @@ const tg = {
 const ru: typeof tg = {
   title: "Сообщения",
   newMessage: "Новое сообщение",
+  expand: "Открыть на всю страницу",
   search: "Поиск",
   clear: "Очистить",
   requests: "Запросы",
@@ -298,6 +300,7 @@ const ru: typeof tg = {
 const en: typeof tg = {
   title: "Messages",
   newMessage: "New message",
+  expand: "Open full page",
   search: "Search",
   clear: "Clear",
   requests: "Requests",

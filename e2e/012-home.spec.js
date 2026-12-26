@@ -7,7 +7,7 @@ import {
   closeOthers,
   copyPost,
   db,
-  feeds,
+  openFeed,
   item,
   link,
   loaded,
@@ -43,10 +43,6 @@ test("[012-AC1] [012-AC2] [012-AC5] [012-AC7] three feeds, repost line and Follo
   });
   await signIn(page, reader.username);
   await page.goto("/");
-  await expect(link(feeds(page), "For you")).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
   // Аввал обуна, баъд бознашри ӯ, баъд дигар тавсияҳо.
   await expect(cards(page)).toHaveCount(3);
   expect(await authors(page)).toEqual([
@@ -67,17 +63,13 @@ test("[012-AC1] [012-AC2] [012-AC5] [012-AC7] three feeds, repost line and Follo
   await button(reposted, "Following").click();
   await expect(button(reposted, "Follow")).toBeVisible();
 
-  await link(feeds(page), "Following").click();
+  await openFeed(page, "following");
   await expect(page).toHaveURL("/?variant=following");
   await expect(cards(page)).toHaveCount(1);
   await page.reload();
-  await expect(link(feeds(page), "Following")).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).getByText("reposted")).toHaveCount(0);
-  await link(feeds(page), "Favorites").click();
+  await openFeed(page, "favorites");
   await expect(page).toHaveURL("/?variant=favorites");
   await expect(button(page, "Choose accounts")).toBeVisible();
   await page.goBack();
@@ -181,16 +173,15 @@ test("[012-AC9] every feed keeps its own place, error, new posts and end", async
   const home = await read(6);
   const fail = /\/api\/feed\?variant=following/;
   await page.route(fail, (route) => route.fulfill({ status: 400, json: {} }));
-  // Кнопкаҳо дар боло мемонанд: клавиатура ба онҳо мерасад.
-  await link(feeds(page), "Following").dispatchEvent("click");
+  await openFeed(page, "following");
   await expect(button(page, "Try again")).toBeVisible();
   await page.unroute(fail);
   await button(page, "Try again").click();
   await expect(cards(page)).toHaveCount(10);
   const second = await read(3);
-  await link(feeds(page), "For you").dispatchEvent("click");
+  await openFeed(page);
   await same(6, home);
-  await link(feeds(page), "Following").dispatchEvent("click");
+  await openFeed(page, "following");
   await same(3, second);
 
   await copyPost(friend.posts[0], friend.author, { caption: "тоза" });
@@ -218,7 +209,7 @@ test("[012-AC10] [012-AC11] [012-AC12] Favorites from the menu, from the feed an
   await options(page.locator(`[data-post="${one.posts[0].id}"]`));
   await item(page, "Add to favorites").click();
   await expect(page.getByText("Added to favorites")).toBeVisible();
-  await link(feeds(page), "Favorites").click();
+  await openFeed(page, "favorites");
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page)).toContainText(one.author.username);
 

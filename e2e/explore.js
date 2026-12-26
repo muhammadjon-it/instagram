@@ -35,7 +35,12 @@ export const link = (scope, name) =>
   scope.getByRole("link", { name, exact: true });
 export const item = (page, name) =>
   page.getByRole("menuitem", { name, exact: true });
-export const feeds = (page) => page.getByRole("navigation", { name: "Feeds" });
+// Дар Home таб нест: лента бе боркунии нави саҳифа, танҳо бо суроға иваз мешавад.
+export const openFeed = (page, variant) =>
+  page.evaluate(
+    (url) => window.next.router.push(url),
+    variant ? `/?variant=${variant}` : "/",
+  );
 export const filters = (page) =>
   page.getByRole("navigation", { name: "Filters" });
 export const grid = (page) =>

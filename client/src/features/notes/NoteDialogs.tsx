@@ -7,6 +7,7 @@ import { useMe } from "@/features/auth/session";
 import { refreshChats } from "@/features/direct/api";
 import { useFail } from "@/features/interactions/api";
 import { SMALL_DIALOG } from "@/features/profile/ConfirmDialog";
+import { AudioButton } from "@/features/reels/AudioButton";
 import { api } from "@/shared/api/client";
 import { formatAgo } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -14,15 +15,9 @@ import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { showToast } from "@/shared/ui/toast";
-import {
-  countCharacters,
-  MAX_NOTE,
-  useDeleteNote,
-  useSaveNote,
-  type Author,
-  type Note,
-  type NoteAudience,
-} from "./api";
+import { useDeleteNote, type Author, type Note } from "./api";
+import { COLORS, NoteContent } from "./NoteContent";
+import { NoteEditor } from "./NoteEditor";
 
 const FIELD =
   "h-11 w-full rounded-xl border border-line bg-transparent px-3 text-base md:text-sm";
@@ -32,9 +27,15 @@ const Bubble = ({ note, author }: { note: Note; author: Author }) => {
   const { timeZone } = useMe();
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <p className="max-w-full rounded-3xl bg-secondary px-4 py-3 text-base break-words">
-        {note.body}
-      </p>
+      <div
+        className={cn(
+          "max-w-full rounded-3xl px-4 py-3 text-base",
+          note.color ? COLORS[note.color] : "bg-secondary",
+        )}
+      >
+        <NoteContent note={note} large />
+      </div>
+      {note.audio && <AudioButton audio={note.audio} />}
       <Avatar
         name={author.username}
         mediaId={author.avatarMediaId}
@@ -59,7 +60,7 @@ export function OwnNoteDialog({
   const me = useMe();
   const [writing, setWriting] = useState(!note);
   const remove = useDeleteNote();
-  if (writing) return <WriteNote onClose={onClose} />;
+  if (writing) return <NoteEditor onClose={onClose} />;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent title={t.notes.yours} className={SMALL_DIALOG}>
@@ -85,90 +86,6 @@ export function OwnNoteDialog({
             {t.notes.delete}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function WriteNote({ onClose }: { onClose: () => void }) {
-  const t = useT();
-  const save = useSaveNote();
-  const [text, setText] = useState("");
-  const [audience, setAudience] = useState<NoteAudience>("FRIENDS");
-  const count = countCharacters(text.trim());
-  const ready = count > 0 && count <= MAX_NOTE;
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent title={t.notes.new} className={SMALL_DIALOG}>
-        <form
-          className="flex flex-col gap-4 p-5 text-sm"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!ready || save.isPending) return;
-            save.mutate(
-              { body: text.trim(), audience },
-              {
-                onSuccess() {
-                  showToast(t.notes.shared);
-                  onClose();
-                },
-              },
-            );
-          }}
-        >
-          <div className="flex flex-col gap-1">
-            <input
-              autoFocus
-              value={text}
-              aria-label={t.notes.text}
-              aria-describedby="note-hint"
-              aria-invalid={count > MAX_NOTE || undefined}
-              placeholder={t.notes.leave}
-              onChange={(event) => setText(event.target.value)}
-              className={FIELD}
-            />
-            <p
-              id="note-hint"
-              className="flex justify-between gap-2 text-xs text-muted"
-            >
-              {t.notes.hint}
-              <span className={cn(count > MAX_NOTE && "text-danger-ink")}>
-                {count}/{MAX_NOTE}
-              </span>
-            </p>
-          </div>
-          <fieldset>
-            <legend className="font-semibold">{t.notes.audience}</legend>
-            {(
-              [
-                ["FRIENDS", t.notes.friends],
-                ["CLOSE_FRIENDS", t.notes.close],
-              ] as const
-            ).map(([value, label]) => (
-              <label
-                key={value}
-                className="flex min-h-11 cursor-pointer items-center gap-3"
-              >
-                <input
-                  type="radio"
-                  name="note-audience"
-                  checked={audience === value}
-                  onChange={() => setAudience(value)}
-                  className="size-5 accent-primary"
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
-          <Button
-            type="submit"
-            size="profile"
-            disabled={!ready}
-            pending={save.isPending}
-          >
-            {t.notes.share}
-          </Button>
-        </form>
       </DialogContent>
     </Dialog>
   );

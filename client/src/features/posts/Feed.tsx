@@ -1,12 +1,10 @@
 "use client";
 
-import { cn } from "cn";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { FavoritesDialog } from "@/features/explore/Favorites";
-import { QueryLink } from "@/features/explore/QueryLink";
 import { SuggestionCards } from "@/features/explore/Suggestions";
 import { useRefused } from "@/features/interactions/hiddenStore";
 import { PostMenu } from "@/features/interactions/PostMenu";
@@ -30,12 +28,13 @@ import {
   type Post,
   type Variant,
 } from "./api";
-import { askFeed, useAnchor, useFeedStore } from "./feedStore";
+import { useAnchor, useFeedStore } from "./feedStore";
 import { OwnPostMenu } from "./OwnPostMenu";
 import { PendingPosts } from "./PendingPosts";
 import { PostCard } from "./PostCard";
 import { PostSkeleton } from "./PostSkeleton";
 
+// Home ҳамеша For You аст, табҳо нестанд. Ду лентаи дигар: /?variant=following, дар телефон аз «Instagram ⌄» (shell/PhoneBar.tsx).
 const VARIANTS: Variant[] = ["for-you", "following", "favorites"];
 // Блоки ҳисобҳо баъди ҳамин қадар пост меояд (012-AC8).
 const BEFORE_PEOPLE = 3;
@@ -47,27 +46,6 @@ export function Feed() {
   return (
     <div className="md:pt-3">
       <h1 className="sr-only">{t.shell.home}</h1>
-      <nav
-        aria-label={t.explore.feeds}
-        className="flex justify-center gap-6 max-md:border-b max-md:border-line"
-      >
-        {VARIANTS.map((name) => (
-          <QueryLink
-            key={name}
-            href={name === "for-you" ? "/" : `/?variant=${name}`}
-            active={name === variant}
-            onAgain={askFeed}
-            className={cn(
-              "flex min-h-11 items-center border-b-2 text-sm font-semibold",
-              name === variant
-                ? "border-ink"
-                : "border-transparent text-muted hover:text-ink",
-            )}
-          >
-            {t.explore.variants[name]}
-          </QueryLink>
-        ))}
-      </nav>
       <StoryBar />
       <div className="mx-auto w-full max-w-[470px]">
         <PendingStories />

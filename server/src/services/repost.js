@@ -51,8 +51,13 @@ export function createRepostService(db) {
           postId,
         });
       });
-      const { repostCount } = await withExtra(db, accountId, post);
-      return { postId, reposted: true, repostCount };
+      const { repostCount, viewer } = await withExtra(db, accountId, post);
+      return {
+        postId,
+        reposted: true,
+        repostCount,
+        note: viewer.repostNote,
+      };
     },
     async remove(postId, accountId) {
       await withTransaction(db, async (tx) => {

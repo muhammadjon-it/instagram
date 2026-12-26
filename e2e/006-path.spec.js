@@ -41,7 +41,7 @@ test("[006-AC1] [006-AC7] two accounts: like, comment, answer, save, repost, arc
   await button(reader, "Save").click();
   await expect(button(reader, "Save")).toHaveAttribute("aria-pressed", "true");
   await button(reader, "Repost").click();
-  await button(reader.getByRole("dialog"), "Repost").click();
+  await expect(button(reader, "Add your thoughts…")).toBeVisible();
   await expect(reader.getByRole("dialog")).toHaveCount(0);
 
   await author.goto(`/p/${postId}`);

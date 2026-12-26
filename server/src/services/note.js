@@ -1,13 +1,23 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid } from "../utils/errors.js";
-import { readRequired } from "./caption.js";
+import {
+  audioInclude,
+  requireAudio,
+  toAudio,
+  usableAudio,
+} from "./audioAccess.js";
+import { readRequired, readText } from "./caption.js";
 import { createConversationService } from "./conversation.js";
+import { readPlace } from "./postDetails.js";
 import { DAY_MS } from "./publication.js";
 import { notBlocked } from "./relations.js";
+import { STICKERS } from "./storyElements.js";
 
 export const MAX_NOTE = 60;
 const LIMIT = 100;
 const AUDIENCES = ["FRIENDS", "CLOSE_FRIENDS"];
+// Рангҳои ҳубоб: client/src/features/notes/NoteContent.tsx
+const COLORS = ["sunset", "berry", "ocean", "forest", "night"];
 
 // Ягона қоидаи «Дӯстон» ва Close Friends барои Note ва Instant (R-115, R-136).
 // FRIENDS: ҳар ду ба ҳамдигар обунаанд.
@@ -34,13 +44,32 @@ export const visibleNotes = (viewerId) => ({
   ...audienceRule(viewerId),
 });
 
-const toNote = ({ id, body, audience, createdAt, expiresAt }) => ({
-  id,
-  body,
-  audience,
-  createdAt,
-  expiresAt,
+const toNote = (row, audio) => ({
+  id: row.id,
+  body: row.body,
+  audience: row.audience,
+  audio: audio ? toAudio(audio) : null,
+  place: row.place,
+  sticker: row.sticker,
+  color: row.color,
+  createdAt: row.createdAt,
+  expiresAt: row.expiresAt,
 });
+// Садои Reel-е, ки бинанда намебинад, дар Note низ намебарояд.
+async function audiosOf(db, viewerId, rows) {
+  const ids = rows.map((row) => row.audioId).filter(Boolean);
+  if (!ids.length) return new Map();
+  const found = await db.audio.findMany({
+    where: { AND: [{ id: { in: ids } }, usableAudio(viewerId)] },
+    include: audioInclude,
+  });
+  return new Map(found.map((audio) => [audio.id, audio]));
+}
+const oneOf = (value, list, field) => {
+  if (value === undefined || value === null) return null;
+  if (!list.includes(value)) throw invalid(field);
+  return value;
+};
 const ownNote = (accountId) => ({ accountId, expiresAt: { gt: new Date() } });
 
 // Note-и як профил барои бинанда. null: нест ё барои ӯ нест, фарқашро ҷавоб намегӯяд.
@@ -51,7 +80,8 @@ export async function readNote(db, accountId, viewerId) {
         ? ownNote(accountId)
         : { AND: [{ accountId }, visibleNotes(viewerId)] },
   });
-  return row && toNote(row);
+  if (!row) return null;
+  return toNote(row, (await audiosOf(db, viewerId, [row])).get(row.audioId));
 }
 
 export function createNoteService(db) {
@@ -66,10 +96,11 @@ export function createNoteService(db) {
           include: { account: { include: { profile: true } } },
         }),
       ]);
+      const audios = await audiosOf(db, viewerId, rows);
       return {
         own,
         notes: rows.map((row) => ({
-          ...toNote(row),
+          ...toNote(row, audios.get(row.audioId)),
           author: {
             id: row.account.id,
             username: row.account.username,
@@ -81,11 +112,19 @@ export function createNoteService(db) {
     },
     // Note-и нав пешинаро иваз мекунад. id-и нав: ҷавоб ба Note-и кӯҳна ба нав намеравад.
     async save(accountId, input) {
-      const body = readRequired(input.body, "body", MAX_NOTE).replace(
-        /\s*\n\s*/g,
-        " ",
-      );
       if (!AUDIENCES.includes(input.audience)) throw invalid("audience");
+      const place = readPlace(input.place);
+      const sticker = oneOf(input.sticker, STICKERS, "sticker");
+      const color = oneOf(input.color, COLORS, "color");
+      const audio = input.audioId
+        ? await requireAudio(db, accountId, input.audioId)
+        : null;
+      if (audio?.kind === "UPLOAD") throw invalid("audioId");
+      // Бе матн танҳо вақте мумкин аст, ки чизи дигар бошад.
+      const read = audio || place || sticker ? readText : readRequired;
+      const body = (read(input.body ?? "", "body", MAX_NOTE) ?? "")
+        .trim()
+        .replace(/\s*\n\s*/g, " ");
       const createdAt = new Date();
       const row = await withTransaction(db, async (tx) => {
         await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${accountId} FOR NO KEY UPDATE`;
@@ -95,12 +134,16 @@ export function createNoteService(db) {
             accountId,
             body,
             audience: input.audience,
+            audioId: audio?.id,
+            place,
+            sticker,
+            color,
             createdAt,
             expiresAt: new Date(createdAt.getTime() + DAY_MS),
           },
         });
       });
-      return toNote(row);
+      return toNote(row, audio);
     },
     async remove(accountId) {
       await db.note.deleteMany({ where: { accountId } });

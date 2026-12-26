@@ -18,13 +18,14 @@ import { startProgress } from "@/shared/ui/NavProgress";
 import { openChat, useSharePeople } from "./api";
 import { closeNewMessage, useNewMessage } from "./newMessageStore";
 
-// Чати ҷуфтро мекушояд. Агар он бошад, ҳамон чат меояд (009-AC1).
-export function useOpenChat() {
+// Чати ҷуфтро мекушояд. Агар он бошад, ҳамон чат меояд (009-AC1). onOpen: дар равзанаи хурд, на дар саҳифа.
+export function useOpenChat(onOpen?: (id: string) => void) {
   const router = useRouter();
   return useMutation({
     mutationFn: openChat,
     onSuccess({ id }) {
       closeNewMessage();
+      if (onOpen) return onOpen(id);
       startProgress(`/direct/t/${id}`);
       router.push(`/direct/t/${id}`);
     },
@@ -41,17 +42,19 @@ export function useDebounced(text: string) {
   return q;
 }
 
-export function NewMessage() {
+type Props = { onOpen?: (id: string) => void };
+
+export function NewMessage({ onOpen }: Props) {
   const open = useNewMessage((state) => state.open);
-  return open ? <NewMessageDialog /> : null;
+  return open ? <NewMessageDialog onOpen={onOpen} /> : null;
 }
 
-function NewMessageDialog() {
+function NewMessageDialog({ onOpen }: Props) {
   const t = useT();
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const query = useSharePeople(useDebounced(text));
-  const start = useOpenChat();
+  const start = useOpenChat(onOpen);
   const people = query.data?.pages.flatMap((page) => page.people);
   const [group, setGroup] = useState(false);
   if (group) return <NewGroup onClose={closeNewMessage} />;

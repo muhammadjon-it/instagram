@@ -37,32 +37,34 @@ const tile = (page) =>
   page.getByRole("link", { name: `Open the post by @${author.username}` });
 const pressed = (page, name, value) =>
   expect(button(page, name)).toHaveAttribute("aria-pressed", value);
-const collections = (page) => page.getByRole("list", { name: "Collections" });
 
-test("[006-AC19] [006-AC48] save, open Saved from More, unsave", async ({
+test("[006-AC19] [006-AC48] one tap saves without folders, open Saved from More, unsave", async ({
   page,
 }) => {
   await reader(page);
   await button(page, "Save").click();
   await pressed(page, "Save", "true");
+  await expect(button(page, "Collections")).toHaveCount(0);
   await page.reload();
   await pressed(page, "Save", "true");
   await button(page, "More").click();
   await page.getByRole("menuitem", { name: "Saved" }).click();
   await expect(page).toHaveURL("/saved");
+  await expect(tile(page)).toBeVisible();
+  await expect(button(page, "New collection")).toHaveCount(0);
+  await shot(page, "006-saved-1280");
   await tile(page).click();
   await expect(page).toHaveURL(`/p/${postId}`);
   await button(page, "Save").click();
   await pressed(page, "Save", "false");
-  await expect(button(page, "Collections")).toHaveCount(0);
   await page.goto("/saved");
   await expect(page.getByText("Nothing saved yet")).toBeVisible();
 });
 
-test("[006-AC4] failed save, repost and collection keep the old state and the text", async ({
+test("[006-AC4] failed save and repost keep the old state and the text", async ({
   page,
 }) => {
-  const me = await reader(page);
+  await reader(page);
   const fail = (path) => page.route(path, (route) => route.abort());
   await fail("**/api/saves");
   await button(page, "Save").click();
@@ -72,23 +74,26 @@ test("[006-AC4] failed save, repost and collection keep the old state and the te
   await pressed(page, "Save", "false");
   await fail("**/api/reposts");
   await button(page, "Repost").click();
+  await expect(
+    page.locator("[role=status] > p", { hasText: "Couldn't" }).last(),
+  ).toBeVisible();
+  await pressed(page, "Repost", "false");
+  await page.unroute("**/api/reposts");
+  await button(page, "Repost").click();
+  await pressed(page, "Repost", "true");
+  await fail("**/api/reposts");
+  await button(page, "Add your thoughts…").click();
   const dialog = page.getByRole("dialog");
   const note = dialog.getByLabel("Note (optional)");
   await note.fill("нигаред");
-  await button(dialog, "Repost").click();
+  await button(dialog, "Save").click();
   await expect(dialog.getByText("Couldn't")).toBeVisible();
   await expect(note).toHaveValue("нигаред");
   await page.keyboard.press("Escape");
+  await expect(button(page, "Add your thoughts…")).toBeVisible();
+  await page.unroute("**/api/reposts");
+  await button(page, "Repost").click();
   await pressed(page, "Repost", "false");
-  await savePost(me);
-  await page.goto("/saved");
-  await fail("**/api/collections");
-  await button(page, "New collection").click();
-  const name = dialog.getByLabel("Collection name");
-  await name.fill("Сафар");
-  await button(dialog, "Create").click();
-  await expect(dialog.getByText("Couldn't")).toBeVisible();
-  await expect(name).toHaveValue("Сафар");
 });
 
 test("[006-AC20] Saved shows a Skeleton, then an error with Retry", async ({
@@ -111,57 +116,6 @@ test("[006-AC20] Saved shows a Skeleton, then an error with Retry", async ({
   await expect(button(page, "Try again")).toBeVisible();
   await page.unroute("**/api/saves?*");
   await button(page, "Try again").click();
-  await expect(tile(page)).toBeVisible();
-});
-
-test("[006-AC21] [006-AC22] [006-AC23] collections: name rules, add, remove, rename, delete", async ({
-  page,
-}) => {
-  await reader(page);
-  await button(page, "Save").click();
-  await button(page, "Collections").click();
-  const dialog = page.getByRole("dialog");
-  await button(dialog, "New collection").click();
-  await button(dialog, "Create").click();
-  await expect(dialog.getByText("Write a name")).toBeVisible();
-  await dialog.getByLabel("Collection name").fill("я".repeat(51));
-  await expect(dialog.getByText("up to 50 characters")).toBeVisible();
-  await dialog.getByLabel("Collection name").fill("Сафар");
-  await button(dialog, "Create").click();
-  const toggle = dialog.getByRole("switch", { name: "Сафар" });
-  await expect(toggle).toBeChecked();
-  await page.goto("/saved");
-  await expect(collections(page)).toContainText("Posts: 1");
-  await shot(page, "006-saved-1280");
-  await collections(page).getByText("Сафар").click();
-  await expect(tile(page)).toBeVisible();
-
-  const choose = async (item) => {
-    await button(page, "Collection options").click();
-    await page.getByRole("menuitem", { name: item }).click();
-  };
-  await choose("Rename");
-  await dialog.getByLabel("Collection name").fill("Тобистон");
-  await button(dialog, "Done").click();
-  await expect(page.getByRole("heading", { name: "Тобистон" })).toBeVisible();
-
-  await page.goto(`/p/${postId}`);
-  await button(page, "Collections").click();
-  const renamed = dialog.getByRole("switch", { name: "Тобистон" });
-  await renamed.click();
-  await expect(renamed).not.toBeChecked();
-  await page.goto("/saved");
-  await expect(collections(page)).toContainText("Posts: 0");
-  await expect(tile(page)).toBeVisible();
-
-  await collections(page).getByText("Тобистон").click();
-  await expect(page.getByText("No posts in this collection")).toBeVisible();
-  await choose("Delete collection");
-  await button(dialog, "Cancel").click();
-  await choose("Delete collection");
-  await button(dialog, "Delete").click();
-  await expect(page).toHaveURL("/saved");
-  await expect(collections(page)).toHaveCount(0);
   await expect(tile(page)).toBeVisible();
 });
 
@@ -189,16 +143,30 @@ test("[006-AC25] [006-AC26] repost with a note and cancel", async ({
   const reposts = () =>
     db.repost.findMany({ where: { postId, accountId: me.id } });
   await button(page, "Repost").click();
-  await dialog.getByLabel("Note (optional)").fill("😀".repeat(61));
-  await expect(dialog.getByText("up to 60 characters")).toBeVisible();
-  await expect(button(dialog, "Repost")).toBeDisabled();
-  await dialog.getByLabel("Note (optional)").fill("нигаред");
-  await button(dialog, "Repost").click();
-  await expect(dialog).toHaveCount(0);
   await pressed(page, "Repost", "true");
+  await button(page, "Add your thoughts…").click();
+  const note = dialog.getByLabel("Note (optional)");
+  await expect(note).toBeFocused();
+  await note.fill("😀".repeat(61));
+  await expect(dialog.getByText("up to 60 characters")).toBeVisible();
+  await expect(button(dialog, "Save")).toBeDisabled();
+  await note.fill("нигаред");
+  await button(dialog, "Add 😍").click();
+  await expect(note).toHaveValue("нигаред😍");
+  await button(dialog, "Save").click();
+  await expect(dialog).toHaveCount(0);
   await expect(page.locator("[data-reposts]")).toHaveText("1");
-  expect((await reposts())[0].note).toBe("нигаред");
+  expect((await reposts())[0].note).toBe("нигаред😍");
   await page.reload();
+  const mine = button(page, "Your repost: нигаред😍");
+  await mine.click();
+  await expect(note).toHaveValue("нигаред😍");
+  await button(dialog, "Delete").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
+  await expect.poll(async () => (await reposts()).length).toBe(0);
+  await button(page, "Repost").click();
+  await pressed(page, "Repost", "true");
   await button(page, "Repost").click();
   await pressed(page, "Repost", "false");
   await expect(page.locator("[data-reposts]")).toHaveCount(0);

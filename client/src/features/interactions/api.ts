@@ -95,25 +95,26 @@ const setRepost = (
   client: QueryClient,
   id: string,
   reposted: boolean,
+  repostNote: string | null,
   repostCount: (post: Post) => number,
 ) =>
   patchPost(client, id, (post) => ({
     ...post,
     repostCount: repostCount(post),
-    viewer: { ...post.viewer, reposted },
+    viewer: { ...post.viewer, reposted, repostNote },
   }));
 
-// Хатои он дар равзана, назди ёддошт, нишон дода мешавад.
+// Бе note ёддошти пештара мемонад. Хатои он дар равзана, назди ёддошт, нишон дода мешавад.
 export function useRepost(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (note: string) =>
-      api<{ repostCount: number }>("/reposts", {
+    mutationFn: (note?: string) =>
+      api<{ repostCount: number; note: string | null }>("/reposts", {
         method: "POST",
         body: { postId: id, note },
       }),
-    onSuccess: ({ repostCount }) =>
-      setRepost(client, id, true, () => repostCount),
+    onSuccess: ({ repostCount, note }) =>
+      setRepost(client, id, true, note, () => repostCount),
   });
 }
 
@@ -123,9 +124,21 @@ export function useCancelRepost(id: string) {
   return useMutation({
     mutationFn: () => api(`/reposts/${id}`, { method: "DELETE" }),
     onSuccess: () =>
-      setRepost(client, id, false, (post) => post.repostCount - 1),
+      setRepost(client, id, false, null, (post) => post.repostCount - 1),
     onError,
   });
+}
+
+// Тугмаи бознашр дар пост ва Reel: як пахш бознашр, дуюм бекор.
+export function useToggleRepost({ id, viewer }: Post) {
+  const repost = useRepost(id);
+  const cancel = useCancelRepost(id);
+  const onError = useFail();
+  return {
+    pending: repost.isPending || cancel.isPending,
+    toggle: () =>
+      viewer.reposted ? cancel.mutate() : repost.mutate(undefined, { onError }),
+  };
 }
 
 // Рӯйхатҳо дар хотира намемонанд: баъди гум шудани ҳуқуқ набояд боз намоён шаванд.
@@ -137,26 +150,16 @@ const fresh = {
 };
 const after = (cursor: string | null) => (cursor ? `cursor=${cursor}` : "");
 
-export type Collection = {
-  id: string;
-  name: string;
-  count: number;
-  hasPost?: boolean;
-};
 type SavedPage = {
   items: { postId: string; savedAt: string; post: Post | null }[];
   nextCursor: string | null;
 };
 const SAVES = ["saves"];
-const COLLECTIONS = ["collections"];
 
-export const useSaves = (collectionId?: string) =>
+export const useSaves = () =>
   useInfiniteQuery({
-    queryKey: [...SAVES, collectionId],
-    queryFn: ({ pageParam }) =>
-      api<SavedPage>(
-        `/saves?${collectionId ? `collectionId=${collectionId}&` : ""}${after(pageParam)}`,
-      ),
+    queryKey: SAVES,
+    queryFn: ({ pageParam }) => api<SavedPage>(`/saves?${after(pageParam)}`),
     ...fresh,
   });
 
@@ -170,29 +173,13 @@ export const useArchive = () =>
     ...fresh,
   });
 
-export const useCollections = (postId = "") =>
-  useQuery({
-    queryKey: [...COLLECTIONS, postId],
-    queryFn: () =>
-      api<{ collections: Collection[] }>(`/collections?postId=${postId}`),
-    staleTime: 0,
-  });
-
-// Ҳар тағйири маҷмуа ва захира дар саҳифаи Saved.
-export function useCollectionAction<Input, Result = unknown>(
-  run: (input: Input) => Promise<Result>,
-  onError?: (error: ApiError) => void,
-) {
+// Посте, ки дигар дастнорас аст, танҳо аз саҳифаи Saved хориҷ мешавад.
+export function useRemoveSaved() {
   const client = useQueryClient();
-  return useMutation<Result, ApiError, Input>({
-    mutationFn: run,
-    onSuccess: () =>
-      Promise.all(
-        [SAVES, COLLECTIONS].map((queryKey) =>
-          client.invalidateQueries({ queryKey }),
-        ),
-      ),
-    onError,
+  return useMutation<unknown, ApiError, string>({
+    mutationFn: (postId) => api(`/saves/${postId}`, { method: "DELETE" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: SAVES }),
+    onError: useFail(),
   });
 }
 

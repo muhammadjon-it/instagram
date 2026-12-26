@@ -701,13 +701,20 @@ model CloseFriend {
 model Note {
   id        String       @id @default(cuid())
   accountId String       @unique
+  // Холӣ мешавад, агар мусиқӣ, ҷой ё стикер бошад
   body      String
   audience  NoteAudience @default(FRIENDS)
+  audioId   String?
+  place     String?
+  sticker   String?
+  color     String?
   createdAt DateTime     @default(now())
   expiresAt DateTime
   account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  audio     Audio?       @relation(fields: [audioId], references: [id], onDelete: SetNull)
 
   @@index([expiresAt])
+  @@index([audioId])
 }
 
 // coverStoryId холӣ: аввалин Story-и дастрас
@@ -972,6 +979,7 @@ model Audio {
   file         String?
   durationMs   Int?
   stories      Story[]      @relation("storyAudio")
+  notes        Note[]
 
   @@index([ownerId])
 }

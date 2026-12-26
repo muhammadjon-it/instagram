@@ -4,7 +4,7 @@ import {
   button,
   cards,
   closeOthers,
-  feeds,
+  openFeed,
   filters,
   item,
   link,
@@ -61,9 +61,9 @@ test("[012-AC2] [012-AC10] [012-AC20] [012-AC25] [012-AC28] [012-AC31] [012-AC34
   await expect(first).toContainText(food.author.username);
   await button(first, "Post options").click();
   await item(page, "Add to favorites").click();
-  await link(feeds(page), "Favorites").click();
+  await openFeed(page, "favorites");
   await expect(cards(page)).toHaveCount(3);
-  await link(feeds(page), "For you").click();
+  await openFeed(page);
   const car = page.locator(`[data-post="${cars.posts[0].id}"]`);
   await button(car, "Post options").click();
   await item(page, "Hide").click();

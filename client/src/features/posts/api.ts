@@ -92,7 +92,12 @@ export type Post = {
   commentsOff: boolean;
   canRepost: boolean;
   pinned: boolean;
-  viewer: { liked: boolean; saved: boolean; reposted: boolean };
+  viewer: {
+    liked: boolean;
+    saved: boolean;
+    reposted: boolean;
+    repostNote: string | null;
+  };
   // Танҳо дар For You: бознашри охирини обунаҳо (R-033)
   repostedBy?: { username: string; note: string | null; count: number } | null;
 };

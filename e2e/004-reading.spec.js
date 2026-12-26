@@ -62,12 +62,6 @@ test("[004-AC19] Skeleton, error and Retry on the feed and on the post page", as
     });
     await page.goto(url);
     await expect(skeleton(page).first()).toBeVisible();
-    // Пахши такрорӣ ҳангоми боркунии суст: Skeleton набояд абадӣ монад.
-    if (url.includes("variant"))
-      await page
-        .getByRole("navigation", { name: "Feeds" })
-        .getByRole("link", { name: "Following" })
-        .click();
     release();
     await expect(button(page, "Try again")).toBeVisible();
     await expect(skeleton(page)).toHaveCount(0);

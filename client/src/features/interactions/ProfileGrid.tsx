@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Copy, Heart, MessageCircle, Pin, Repeat2 } from "lucide-react";
+import { Copy, Heart, MessageCircle, Pin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { postPath, type Post } from "@/features/posts/api";
@@ -17,6 +17,7 @@ import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { startProgress } from "@/shared/ui/NavProgress";
 import { PostDialog } from "./PostDialog";
 import { PostTile } from "./PostTile";
+import { RepostIcon } from "./RepostIcon";
 
 export const PROFILE_GRID = "grid grid-cols-3 gap-0.5";
 
@@ -187,7 +188,7 @@ export function RepostGrid({ accountId }: { accountId: string }) {
     );
   const reposts = query.data.pages.flatMap((page) => page.reposts);
   if (!reposts.length)
-    return <Empty icon={Repeat2} title={t.profile.empty.reposts} />;
+    return <Empty icon={RepostIcon} title={t.profile.empty.reposts} />;
   return (
     <>
       <ul className={PROFILE_GRID}>

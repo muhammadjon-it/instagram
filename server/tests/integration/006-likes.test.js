@@ -60,6 +60,7 @@ test("[006-AC1] post and feed carry the counts and the viewer's own state", asyn
       liked: true,
       saved: true,
       reposted: false,
+      repostNote: null,
     });
     assert.equal(post.canRepost, true);
   }
@@ -67,6 +68,7 @@ test("[006-AC1] post and feed carry the counts and the viewer's own state", asyn
     liked: false,
     saved: false,
     reposted: true,
+    repostNote: null,
   });
   assert.equal((await unlike(vali, id)).status, 200);
   const after = await read(vali, id);

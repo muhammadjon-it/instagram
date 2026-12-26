@@ -99,12 +99,12 @@ export function MoreMenu() {
   );
 }
 
-// Дар телефон менюи чап нест, пас More дар саҳифаи профил меистад.
+// Дар телефон менюи чап нест, пас More дар сари профили худ меистад (PhoneBar.tsx).
 export function PhoneMore() {
   const t = useT();
   const [open, setOpen] = useState<MoreDialog>(null);
   return (
-    <div className="flex justify-end px-2 pt-2 md:hidden">
+    <>
       <Menu modal={false}>
         <MenuTrigger
           aria-label={t.shell.more}
@@ -115,6 +115,6 @@ export function PhoneMore() {
         <MoreContent onOpen={setOpen} />
       </Menu>
       <MoreDialogs open={open} onClose={() => setOpen(null)} />
-    </div>
+    </>
   );
 }

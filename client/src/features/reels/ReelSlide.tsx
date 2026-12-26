@@ -67,7 +67,7 @@ export function ReelSlide({
           <ReelDetails reel={reel} />
           <ReelNote reel={reel} />
         </div>
-        <div className="absolute right-1.5 bottom-8 z-20 md:right-auto md:bottom-0 md:left-full md:ml-4">
+        <div className="absolute right-1.5 bottom-28 z-20 md:right-auto md:bottom-0 md:left-full md:ml-4">
           <ReelActions reel={reel} onComments={onComments} />
         </div>
       </div>
@@ -81,7 +81,7 @@ export const ReelSkeleton = () => (
     role="status"
     aria-label={useT().posts.loading}
     data-skeleton
-    className="flex h-[calc(100dvh-50px)] items-center justify-center md:h-dvh [--reel:min(calc((100dvh-32px)*0.5625),calc(100%-144px))]"
+    className="flex h-dvh items-center justify-center [--reel:min(calc((100dvh-32px)*0.5625),calc(100%-144px))]"
   >
     <div className={BOX}>
       <div className="size-full animate-pulse bg-[#1c1e21] md:rounded-lg" />

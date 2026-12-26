@@ -160,7 +160,7 @@ test("[010-AC1] [010-AC6] on a phone: full screen, one tap pauses, two taps like
   await following(page);
   const box = await film(page).boundingBox();
   expect(box.width).toBe(390);
-  near(box.height, 844 - 50);
+  near(box.height, 844);
   expect(box.y).toBe(0);
   await playing(page);
   await shot(page, "010-AC6-phone-390");

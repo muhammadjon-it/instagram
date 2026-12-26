@@ -44,7 +44,7 @@ export function InstantPanel() {
           onHide={() => hide(true)}
         />
       )}
-      <div className="absolute right-4 bottom-4 z-10 flex flex-col items-center gap-3">
+      <div className="absolute right-4 bottom-4 z-10 max-md:bottom-(--nav) flex flex-col items-center gap-3">
         {data && hidden && (
           <Button
             variant="secondary"

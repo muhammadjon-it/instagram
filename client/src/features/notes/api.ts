@@ -5,7 +5,9 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useFail } from "@/features/interactions/api";
+import type { Audio } from "@/features/posts/api";
 import { api } from "@/shared/api/client";
+import type { NoteColor } from "./NoteContent";
 
 export const MAX_NOTE = 60;
 export type NoteAudience = "FRIENDS" | "CLOSE_FRIENDS";
@@ -13,6 +15,10 @@ export type Note = {
   id: string;
   body: string;
   audience: NoteAudience;
+  audio: Audio | null;
+  place: string | null;
+  sticker: string | null;
+  color: NoteColor | null;
   createdAt: string;
   expiresAt: string;
 };
@@ -43,8 +49,14 @@ const refresh = (client: QueryClient) =>
 export function useSaveNote() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { body: string; audience: NoteAudience }) =>
-      api<Note>("/notes", { method: "PUT", body }),
+    mutationFn: (body: {
+      body: string;
+      audience: NoteAudience;
+      audioId?: string;
+      place?: string;
+      sticker?: string;
+      color?: NoteColor;
+    }) => api<Note>("/notes", { method: "PUT", body }),
     onSuccess: () => refresh(client),
     onError: useFail(),
   });

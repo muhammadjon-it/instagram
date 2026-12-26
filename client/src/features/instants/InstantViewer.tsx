@@ -184,12 +184,12 @@ function Look({
       </ScreenHeader>
       <span
         className={cn(
-          "mx-4 h-1 shrink-0 overflow-hidden rounded-full bg-white/30",
+          "mx-4 h-1 shrink-0 overflow-hidden rounded-full bg-ink/20",
           !visible && "invisible",
         )}
       >
         <span
-          className="block h-full rounded-full bg-white transition-[width] duration-100 ease-linear"
+          className="block h-full rounded-full bg-ink transition-[width] duration-100 ease-linear"
           style={{ width: `${(rest / LOOK_MS) * 100}%` }}
         />
       </span>
@@ -199,7 +199,7 @@ function Look({
           {left > 1 && (
             <span
               className={cn(
-                "absolute inset-0 translate-x-3 -translate-y-4 rotate-6 bg-white/25",
+                "absolute inset-0 translate-x-3 -translate-y-4 rotate-6 bg-ink/20",
                 SQUIRCLE,
               )}
             />
@@ -207,7 +207,7 @@ function Look({
           {left > 0 && (
             <span
               className={cn(
-                "absolute inset-0 translate-x-1.5 -translate-y-2 rotate-3 bg-white/45",
+                "absolute inset-0 translate-x-1.5 -translate-y-2 rotate-3 bg-ink/35",
                 SQUIRCLE,
               )}
             />
@@ -219,7 +219,7 @@ function Look({
                 "flex flex-col items-center justify-center gap-4 p-8 text-center",
               )}
             >
-              <EyeOff className="size-10 text-white/60" aria-hidden="true" />
+              <EyeOff className="size-10 text-muted" aria-hidden="true" />
               <p role={open.isError ? "alert" : "status"}>
                 {open.isError ? t.instants.gone : t.instants.seenOnce}
               </p>
@@ -265,13 +265,13 @@ function Look({
                     )}
                   />
                   {open.data?.caption && !away && (
-                    <span className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-black/50 px-4 py-3 text-base font-semibold break-words">
+                    <span className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-black/50 px-4 py-3 text-base font-semibold break-words text-white">
                       {open.data.caption}
                     </span>
                   )}
                 </>
               ) : (
-                <span className="flex size-full flex-col items-center justify-center gap-3 bg-linear-to-tr from-[#7a5a00] via-[#8f0a43] to-[#3f1f8f] p-8">
+                <span className="flex size-full flex-col items-center justify-center gap-3 bg-linear-to-tr from-[#7a5a00] via-[#8f0a43] to-[#3f1f8f] p-8 text-white">
                   {phase === "looking" ? (
                     <LoaderCircle
                       className="size-8 animate-spin"
@@ -301,7 +301,7 @@ function Look({
             className="size-8 text-xs"
           />
           <span className="truncate font-semibold">{author.username}</span>
-          <span className="shrink-0 text-white/70">
+          <span className="shrink-0 text-muted">
             {formatAgo(new Date(createdAt), locale, undefined, timeZone)}
           </span>
         </p>
@@ -361,7 +361,7 @@ function Reply({
     </button>
   );
   const round =
-    "flex size-12 items-center justify-center rounded-full bg-white/10 text-2xl";
+    "flex size-12 items-center justify-center rounded-full bg-ink/8 text-2xl";
   return (
     <div className="flex shrink-0 flex-col items-center gap-3 px-4 pb-4">
       {/* Ду сатри шахматӣ, мисли барнома. */}
@@ -385,7 +385,6 @@ function Reply({
             <Popover.Content
               side="top"
               collisionPadding={8}
-              data-theme="dark"
               aria-label={t.common.emoji}
               className="z-50 grid grid-cols-8 rounded-2xl border border-line bg-popover p-2 shadow-lg"
             >
@@ -397,7 +396,7 @@ function Reply({
         </Popover.Root>
       </div>
       <form
-        className="flex w-full items-center rounded-full bg-white/10 pl-4 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-white"
+        className="flex w-full items-center rounded-full bg-ink/8 pl-4 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ink"
         onSubmit={(event) => {
           event.preventDefault();
           if (text.trim() && !send.isPending) send.mutate(text.trim());
@@ -410,7 +409,7 @@ function Reply({
           aria-label={t.instants.replyTo(name)}
           placeholder={t.instants.replyTo(name)}
           onChange={(event) => setText(event.target.value)}
-          className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/70"
+          className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
         />
         {text.trim() && (
           <button

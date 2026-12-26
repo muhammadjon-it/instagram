@@ -1,16 +1,18 @@
 "use client";
 
+import { cn } from "cn";
 import { useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { useNotes, type Author, type Note } from "./api";
+import { COLORS, NoteContent, noteLabel } from "./NoteContent";
 import { OwnNoteDialog, ReplyNoteDialog } from "./NoteDialogs";
 
 const CELL =
   "relative flex w-22 flex-col items-center gap-1.5 rounded-xl px-1 pt-7 pb-1 text-xs -outline-offset-2";
 const BUBBLE =
-  "absolute top-0 left-1/2 z-10 line-clamp-2 max-w-21 -translate-x-1/2 rounded-2xl border border-line bg-popover px-2.5 py-1.5 text-center text-[11px] leading-tight break-words shadow-sm";
+  "absolute top-0 left-1/2 z-10 max-w-21 -translate-x-1/2 rounded-2xl border border-line bg-popover px-2.5 py-1.5 text-center text-[11px] leading-tight break-words shadow-sm";
 
 // Болои Messages: аввал Note-и худ, баъд дӯстон (013-AC13).
 export function NotesRow() {
@@ -27,12 +29,17 @@ export function NotesRow() {
           <button
             type="button"
             disabled={!data}
-            aria-label={mine ? t.notes.own(mine.body) : t.notes.leave}
+            aria-label={mine ? t.notes.own(noteLabel(t, mine)) : t.notes.leave}
             className={CELL}
             onClick={() => setOwn(true)}
           >
-            <span className={mine ? BUBBLE : `${BUBBLE} text-muted`}>
-              {mine ? mine.body : t.notes.leave}
+            <span
+              className={cn(
+                BUBBLE,
+                mine ? mine.color && COLORS[mine.color] : "text-muted",
+              )}
+            >
+              {mine ? <NoteContent note={mine} /> : t.notes.leave}
             </span>
             <Avatar
               name={me.username}
@@ -48,11 +55,16 @@ export function NotesRow() {
           <li key={note.id} className="shrink-0">
             <button
               type="button"
-              aria-label={t.notes.from(note.author.username, note.body)}
+              aria-label={t.notes.from(
+                note.author.username,
+                noteLabel(t, note),
+              )}
               className={CELL}
               onClick={() => setReply(note)}
             >
-              <span className={BUBBLE}>{note.body}</span>
+              <span className={cn(BUBBLE, note.color && COLORS[note.color])}>
+                <NoteContent note={note} />
+              </span>
               <Avatar
                 name={note.author.username}
                 mediaId={note.author.avatarMediaId}

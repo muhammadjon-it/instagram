@@ -6,7 +6,6 @@ type Info = Record<
 const names = (list: string[]) => list.map((name) => `@${name}`).join(", ");
 
 const tg = {
-  feeds: "Лентаҳо",
   variants: {
     "for-you": "Барои шумо",
     following: "Обунаҳо",
@@ -135,7 +134,6 @@ const tg = {
 };
 
 const ru: typeof tg = {
-  feeds: "Ленты",
   variants: {
     "for-you": "Для вас",
     following: "Подписки",
@@ -261,7 +259,6 @@ const ru: typeof tg = {
 };
 
 const en: typeof tg = {
-  feeds: "Feeds",
   variants: {
     "for-you": "For you",
     following: "Following",
