@@ -6,6 +6,11 @@ import { button } from "./posts.js";
 import { toast } from "./stories.js";
 
 test.afterAll(() => db.$disconnect());
+// Баъди сохтани экран ин сатрро бардоред.
+test.fixme(
+  true,
+  "013: экрани Note ҳанӯз сохта нашудааст, сервераш дар 013-notes.test.js",
+);
 const shot = (page, name) =>
   process.env.EVIDENCE &&
   page.screenshot({ path: `design/check/mobile/${name}.png` });

@@ -39,17 +39,17 @@ test("[004-AC16] [004-AC23] [004-AC25] [004-AC26] [004-AC27] feed card, carousel
   await expect(
     card.getByRole("img", { name: `Photo by @${author.username}, 3 of 3` }),
   ).toBeInViewport();
-  await button(card, "more").click();
+  await button(card, "… more").click();
   await expect(button(card, "less")).toBeVisible();
   await shot(page, info, "004-feed-1280");
   await button(card, "less").click();
-  await expect(button(card, "more")).toBeVisible();
+  await expect(button(card, "… more")).toBeVisible();
 
   await card.locator("time").click();
   await expect(page).toHaveURL(`/p/${id}`);
   await expect(cards(page)).toHaveCount(1);
   await expect(page.getByText("1/3")).toBeVisible();
-  await expect(button(page, "more")).toHaveCount(0);
+  await expect(button(page, "… more")).toHaveCount(0);
   await shot(page, info, "004-post-1280");
   await page.getByRole("link", { name: "#душанбе" }).click();
   await expect(page.getByRole("heading", { name: "#душанбе" })).toBeVisible();

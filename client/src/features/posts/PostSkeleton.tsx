@@ -20,10 +20,12 @@ export function PostSkeleton() {
   );
 }
 
-// Ҳамон ҷой ва бари лента ва саҳифаи пост: баъди боркунӣ чизе намеҷаҳад.
-export const FeedSkeleton = () => (
-  <div className="mx-auto w-full max-w-[470px] md:pt-6">
-    <BarSkeleton />
-    <PostSkeleton />
+// Ҳамон ҷой ва бари лента ва саҳифаи пост: баъди боркунӣ чизе намеҷаҳад. bar: навори Stories, дар саҳифаи пост нест.
+export const FeedSkeleton = ({ bar = true }: { bar?: boolean }) => (
+  <div className={bar ? "md:pt-3" : "md:pt-6"}>
+    {bar && <BarSkeleton />}
+    <div className="mx-auto w-full max-w-[470px]">
+      <PostSkeleton />
+    </div>
   </div>
 );

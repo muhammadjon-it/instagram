@@ -51,25 +51,18 @@ export function Caption({
           ),
         )}
       </p>
-      {short && !open && long && (
-        // Дар охири сатри дуюм, болои «…»-и худи браузер.
+      {short && (long || open) && (
+        // Пӯшида: дар охири сатри дуюм, болои «…»-и худи браузер. Як тугма барои ҳарду ҳолат, то фокус гум нашавад.
         <button
           type="button"
-          aria-expanded={false}
-          className="absolute right-3 bottom-0 bg-bg pl-1 text-muted"
-          onClick={() => setOpen(true)}
+          aria-expanded={open}
+          className={cn(
+            "text-muted",
+            open ? "block" : "absolute right-3 bottom-0 bg-bg pl-1",
+          )}
+          onClick={() => setOpen(!open)}
         >
-          … {t.posts.more}
-        </button>
-      )}
-      {short && open && (
-        <button
-          type="button"
-          aria-expanded
-          className="block text-muted"
-          onClick={() => setOpen(false)}
-        >
-          {t.posts.less}
+          {open ? t.posts.less : `… ${t.posts.more}`}
         </button>
       )}
     </div>

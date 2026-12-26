@@ -1,4 +1,4 @@
-// Андозаҳои воқеии навори Stories, карточкаи пост ва акси паҳн дар модали пост.
+// Андозаҳои воқеии навори Stories, карточкаи лента ва акси паҳн дар модали пост.
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers.js";
 import { addAccount, addFollow, db, publish } from "./people.js";
@@ -8,6 +8,27 @@ import { addStory, bar } from "./stories.js";
 
 test.setTimeout(90_000);
 test.afterAll(() => db.$disconnect());
+
+const shot = (page, name) =>
+  process.env.EVIDENCE &&
+  page.screenshot({ path: `design/evidence/${name}.png` });
+const love = async (postId) => {
+  const fans = await Promise.all(
+    Array.from({ length: 8 }, () => addAccount("lover")),
+  );
+  await db.like.createMany({
+    data: fans.map(({ id }) => ({ postId, accountId: id })),
+  });
+  await db.comment.createMany({
+    data: fans.map(({ id }) => ({ postId, authorId: id, body: "Салом" })),
+  });
+};
+const makePost = async (browser, author, files, caption) => {
+  const page = await browser.newPage({ baseURL: WEB });
+  const id = await publish(page, author, files, { caption });
+  await page.close();
+  return id;
+};
 
 const box = (target) =>
   target.evaluate((e) => {
@@ -126,6 +147,7 @@ test("[design] post card: 470px, header over the video, counts beside the icons,
   await signIn(page, me.username);
   await page.goto("/?variant=following");
   const post = (id) => page.locator(`[data-post="${id}"]`);
+  const box = (locator) => locator.boundingBox();
   const first = post(film);
   await expect(first.locator("video")).toBeVisible();
   const card = await box(first);
@@ -164,13 +186,16 @@ test("[design] post card: 470px, header over the video, counts beside the icons,
         document.documentElement.dataset.theme = value;
       }, theme);
       await first.scrollIntoViewIfNeeded();
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth <=
-            document.documentElement.clientWidth,
-        ),
-      ).toBe(true);
+      // poll: баъди иваз шудани андоза саҳифа як лаҳза аз нав ҷой мегирад.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          ),
+        )
+        .toBe(0);
       await shot(page, `home-post-${theme}-${width}`);
     }
 });

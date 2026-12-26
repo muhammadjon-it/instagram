@@ -228,7 +228,6 @@ model Account {
   followerEvents     FollowEvent[]             @relation("followEventTarget")
   profileViews       ProfileView[]             @relation("profileViewTarget")
   viewedProfiles     ProfileView[]             @relation("profileViewer")
-  note               Note?
   // Reset Recommendations: амалҳои пеш аз ин лаҳза ба тавсия хол намедиҳанд (R-074)
   tasteSince         DateTime?
   favorites          Favorite[]                @relation("favoriteOwner")
@@ -238,6 +237,7 @@ model Account {
   verifiedAt         DateTime?
   drafts             Draft[]
   taggedIn           PostPerson[]
+  note               Note?
 
   @@index([state, deleteAt])
 }

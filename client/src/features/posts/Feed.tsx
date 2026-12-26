@@ -142,7 +142,7 @@ function Posts({ variant }: { variant: Variant }) {
           <>
             {posts.map((post, index) => (
               <Fragment key={post.id}>
-                <FeedPost post={post} />
+                <FeedPost post={post} forYou={variant === "for-you"} />
                 {variant === "for-you" &&
                   index === BEFORE_PEOPLE - 1 &&
                   posts.length > BEFORE_PEOPLE && <SuggestionCards />}
@@ -175,9 +175,12 @@ function Posts({ variant }: { variant: Variant }) {
   );
 }
 
-function FeedPost({ post }: { post: Post }) {
+// forYou: пости бегона дар For You тавсия аст ва инро зери ном мегӯяд. Дар ҷояш мемонад, ҳатто баъди обуна.
+function FeedPost({ post, forYou }: { post: Post; forYou: boolean }) {
   const me = useMe();
   const { covers } = useTasteNote(post);
+  const own = post.authorId === me.id;
+  const [stranger] = useState(!own && post.author.followStatus !== "ACCEPTED");
   return (
     <>
       <PostNote post={post} />
@@ -185,15 +188,10 @@ function FeedPost({ post }: { post: Post }) {
         <PostCard
           post={post}
           short
+          suggested={forYou && stranger && !post.repostedBy}
+          follow={stranger && <HeaderFollow post={post} />}
           header={
-            post.authorId === me.id ? (
-              <OwnPostMenu post={post} />
-            ) : (
-              <>
-                <HeaderFollow post={post} />
-                <PostMenu post={post} inFeed />
-              </>
-            )
+            own ? <OwnPostMenu post={post} /> : <PostMenu post={post} inFeed />
           }
         />
       )}

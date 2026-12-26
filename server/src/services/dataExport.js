@@ -196,7 +196,6 @@ async function readData(db, accountId) {
       username: friend.username,
       createdAt,
     })),
-    note,
     favorites: favorites.map(target),
     contentPreferences: {
       posts: preferences,
@@ -205,6 +204,7 @@ async function readData(db, accountId) {
       hiddenWords: hiddenWords.map(({ word }) => word),
       resetAt: account.tasteSince,
     },
+    note,
     storyAnswers: storyAnswers.map(({ element, ...row }) => ({
       ...element,
       ...row,

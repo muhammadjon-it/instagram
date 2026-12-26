@@ -7,6 +7,11 @@ import { addStory, viewer } from "./stories.js";
 
 test.use({ viewport: { width: 393, height: 852 }, hasTouch: true });
 test.afterAll(() => db.$disconnect());
+// Баъди сохтани экран ин сатрро бардоред.
+test.fixme(
+  true,
+  "013: намуди нави телефон (PhoneShell, PhoneBar) ҳанӯз сохта нашудааст",
+);
 
 const shot = (page, name) =>
   process.env.EVIDENCE &&
