@@ -13,6 +13,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { showToast } from "@/shared/ui/toast";
 import { useConfigure, type Chat, type ChatTheme, type Mute } from "./api";
 import { useChatName } from "./people";
+import { VanishToggle, WallpaperField } from "./ChatLook";
 
 const MUTES: Mute[] = ["15m", "1h", "8h", "24h", "forever"];
 const THEMES = ["APP", "LIGHT", "DARK"] as const;
@@ -203,6 +204,8 @@ export function ChatSettings({ chat }: { chat: Chat }) {
           ))}
         </div>
       </fieldset>
+      <WallpaperField chat={chat} />
+      {(chat.canVanish || chat.vanishing) && <VanishToggle chat={chat} />}
       {muting && <MuteDialog chat={chat} onClose={() => setMuting(false)} />}
     </section>
   );

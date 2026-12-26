@@ -122,6 +122,7 @@ enum NotificationKind {
   COLLAB_INVITE
   COLLAB_ACCEPTED
   COLLECTION_INVITE
+  CHAT_EVENT
   SAVE_REMINDER
   COUNTDOWN
 }
@@ -206,6 +207,9 @@ model Account {
   likes              Like[]
   stories            Story[]
   media              Media[]
+  pollVotes        PollVote[]
+  planAnswers      PlanAnswer[]
+  quickReplies     QuickReply[]
   sentMessages       Message[]                 @relation("sentMessages")
   following          Follow[]                  @relation("following")
   followers          Follow[]                  @relation("followers")
@@ -377,6 +381,7 @@ model Media {
   audio           Audio?
   instant         Instant?
   groupPhotos     Conversation[]
+  wallpaperOf     ConversationParticipant[]
   // Файли Draft: ҳанӯз коркард намешавад
   draftId         String?
   // Муқоваи интихобшудаи видеои пост: лаҳзаи кадр ё акси худи муаллиф
@@ -845,6 +850,8 @@ model Conversation {
   messages      Message[]
   participants  ConversationParticipant[]
   scheduled     ScheduledMessage[]
+  // Реҷаи худнестшаванда (R-171): паёмҳои нав баъди дидан ва бастани чат нест мешаванд
+  vanishing     Boolean                   @default(false)
   // Гурӯҳ (R-111): pairKey надорад. title холӣ: номҳои иштирокчиён
   isGroup       Boolean                   @default(false)
   title         String?
@@ -871,6 +878,9 @@ model ConversationParticipant {
   archivedAt     DateTime?
   // null: мисли барнома
   theme          ChatTheme?
+  // Акси худ ба ҷойи фон (R-174)
+  wallpaperId    String?
+  wallpaper      Media?       @relation(fields: [wallpaperId], references: [id], onDelete: SetNull)
   // Гурӯҳ: кӣ илова кард ва то кадом паём мебинад, агар баромада ё хориҷ шуда бошад
   addedById      String?
   leftSeq        Int?
@@ -879,6 +889,7 @@ model ConversationParticipant {
 
   @@id([conversationId, accountId])
   @@index([accountId])
+  @@index([wallpaperId])
 }
 
 // seq: тартиби паём. version: рақами охирин тағйир, баъди қатъи шабака браузер аз он ҷо давом медиҳад
@@ -901,7 +912,18 @@ model Message {
   flagged         Boolean           @default(false)
   // Сатри хурди гурӯҳ ё занг: { kind, ... } (014, D4)
   event           Json?
+  // Паёми худнестшаванда (R-171)
+  vanish          Boolean           @default(false)
+  // Барои ҳамаи иштирокчиён дар боло маҳкам (R-173)
+  pinnedAt        DateTime?
+  // Пурсиш (R-172): { question, options, multiple, closed }
+  poll            Json?
+  // Чорабинӣ (R-176): { title, place, startsAt, canceled }. remindAt холӣ: огоҳинома рафт ё лозим нест
+  plan            Json?
+  remindAt        DateTime?
   createdAt       DateTime          @default(now())
+  pollVotes       PollVote[]
+  planAnswers     PlanAnswer[]
   replyTo         Message?          @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies         Message[]         @relation("replies")
   reactions       MessageReaction[]
@@ -914,6 +936,49 @@ model Message {
   @@index([conversationId, version])
   @@index([mediaId])
   @@index([replyToId])
+  @@index([vanish, unsentAt])
+  @@index([remindAt])
+}
+
+// option: рақами ҷавоб дар Message.poll.options
+model PollVote {
+  messageId String
+  accountId String
+  option    Int
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, accountId, option])
+  @@index([accountId])
+}
+
+enum PlanChoice {
+  GOING
+  MAYBE
+  NO
+}
+
+model PlanAnswer {
+  messageId String
+  accountId String
+  choice    PlanChoice
+  message   Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, accountId])
+  @@index([accountId])
+}
+
+// Ҷавоби тайёри Business (R-175)
+model QuickReply {
+  id        String   @id @default(cuid())
+  accountId String
+  shortcut  String
+  body      String
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, shortcut])
 }
 
 model MessageReaction {

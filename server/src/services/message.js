@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { withTransaction } from "../db/transaction.js";
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
@@ -7,6 +8,7 @@ import { lockChat, readChat } from "./chatRows.js";
 import { hasHiddenWord } from "./hiddenWords.js";
 import { notifyMessage, withdrawMessages } from "./notify.js";
 import { toMedia } from "./publication.js";
+import { readPlan, readPoll, toPlan, toPoll } from "./chatCards.js";
 import { markShare } from "./shareMark.js";
 
 export const MAX_BODY = 1000;
@@ -22,6 +24,8 @@ export const messageInclude = {
   media: true,
   sender: { select: senderSelect },
   reactions: { orderBy: [{ createdAt: "asc" }, { accountId: "asc" }] },
+  pollVotes: { include: { account: { select: senderSelect } } },
+  planAnswers: { include: { account: { select: senderSelect } } },
   replyTo: { include: { media: true, sender: { select: senderSelect } } },
 };
 // Барои ҳисоби ҳазфшуда ё пинҳон ба ҷойи ном аломати deleted меояд (R-125).
@@ -43,7 +47,11 @@ export const contentOf = (m) =>
     : m.media
       ? ({ "message-image": "IMAGE", "message-video": "VIDEO" }[m.media.kind] ??
         "VOICE")
-      : (m.cardKind ?? "TEXT");
+      : m.poll
+        ? "POLL"
+        : m.plan
+          ? "PLAN"
+          : (m.cardKind ?? "TEXT");
 
 const toReply = (row, clearedSeq) => {
   if (!row.replyToId) return null;
@@ -133,6 +141,10 @@ export async function toMessages(db, viewerId, rows, clearedSeq = 0) {
           body: row.body,
           media: row.media ? toMedia(row.media) : null,
           card: card(row),
+          poll: toPoll(row, viewerId),
+          plan: toPlan(row, viewerId),
+          vanish: row.vanish,
+          pinned: Boolean(row.pinnedAt),
           event: event(row),
           replyTo: toReply(row, clearedSeq),
           reactions: row.reactions.map(({ accountId, emoji }) => ({
@@ -154,7 +166,7 @@ const isEmoji = (value) =>
   typeof value === "string" && /^\p{RGI_Emoji}$/v.test(value);
 
 // Рақами нави тағйир: браузер баъди қатъи шабака аз рӯйи он мепурсад.
-const touch = (tx, id) =>
+export const touch = (tx, id) =>
   tx.$executeRaw`UPDATE "Message" SET "version" = nextval(pg_get_serial_sequence('"Message"', 'version')) WHERE "id" = ${id}`;
 
 // Чат барои навиштан: иштирокчӣ, бе Block, ҳисоби дигар фаъол, дархост қабул шудааст.
@@ -217,34 +229,62 @@ export async function tellOthers(
 const flaggedFor = async (tx, chat, body) =>
   chat.isGroup ? false : hasHiddenWord(tx, chat.otherId, body);
 
+// Паёме, ки ин корбар ҳоло мебинад. Сатри гурӯҳ ё зангро иваз кардан мумкин нест.
+export async function openMessage(tx, id, viewerId) {
+  const found = await tx.message.findUnique({
+    where: { id: String(id) },
+    select: { conversationId: true },
+  });
+  if (!found) throw forbidden();
+  await lockChat(tx, found.conversationId);
+  const chat = await readChat(tx, viewerId, found.conversationId);
+  const message = await tx.message.findUnique({
+    where: { id },
+    include: messageInclude,
+  });
+  if (!chat || message.unsentAt || message.event || !canSee(chat, message.seq))
+    throw forbidden();
+  return { chat, message };
+}
+
+// Мазмун барои ҳама нест мешавад, сатр барои хабар мемонад. Калидҳои файлро медиҳад: он баъди commit нест мешавад.
+export async function erase(tx, message, now) {
+  const { id } = message;
+  await tx.messageReaction.deleteMany({ where: { messageId: id } });
+  await tx.pollVote.deleteMany({ where: { messageId: id } });
+  await tx.planAnswer.deleteMany({ where: { messageId: id } });
+  await tx.message.update({
+    where: { id },
+    data: {
+      body: null,
+      mediaId: null,
+      cardKind: null,
+      cardId: null,
+      poll: Prisma.DbNull,
+      plan: Prisma.DbNull,
+      remindAt: null,
+      pinnedAt: null,
+      replyToId: null,
+      unsentAt: now,
+    },
+  });
+  await touch(tx, id);
+  // Файли паёми шикоятшуда мемонад (009-AC33).
+  const reported = await tx.report.count({
+    where: { kind: "MESSAGE", targetId: id },
+  });
+  if (!message.media || reported) return [];
+  const { objectKey, displayKey } = await tx.media.delete({
+    where: { id: message.mediaId },
+  });
+  return [objectKey, displayKey].filter(Boolean);
+}
+
 // watching(accountId, conversationId): ҳамсуҳбат ҳамин чатро ҳоло дар экран дорад.
 export function createMessageService(
   db,
   { now = () => new Date(), watching = () => false } = {},
 ) {
-  // Паёме, ки ин корбар ҳоло мебинад. Сатри гурӯҳ ё зангро иваз кардан мумкин нест.
-  async function openMessage(tx, id, viewerId) {
-    const found = await tx.message.findUnique({
-      where: { id: String(id) },
-      select: { conversationId: true },
-    });
-    if (!found) throw forbidden();
-    await lockChat(tx, found.conversationId);
-    const chat = await readChat(tx, viewerId, found.conversationId);
-    const message = await tx.message.findUnique({
-      where: { id },
-      include: messageInclude,
-    });
-    if (
-      !chat ||
-      message.unsentAt ||
-      message.event ||
-      !canSee(chat, message.seq)
-    )
-      throw forbidden();
-    return { chat, message };
-  }
-
   async function readFile(tx, senderId, mediaId, chat) {
     if (typeof mediaId !== "string" || !mediaId) throw invalid("mediaId");
     await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ${mediaId} FOR UPDATE`;
@@ -278,8 +318,17 @@ export function createMessageService(
         "card",
         "replyToId",
       ].map((field) => input[field] ?? null);
-      if (body !== null || (mediaId === null && card === null)) readBody(body);
-      if (mediaId !== null && card !== null) throw invalid("card");
+      // Пурсиш ё чорабинӣ (R-172, R-176) танҳо меояд, бе матн ва файл.
+      const poll = input.poll ? readPoll(input.poll) : null;
+      const plan = input.plan ? readPlan(input.plan, now()) : null;
+      const alone = poll ?? plan;
+      if (body !== null || (mediaId === null && card === null && !alone))
+        readBody(body);
+      if (
+        [mediaId, card, poll, plan].filter(Boolean).length > 1 ||
+        (alone && body !== null)
+      )
+        throw invalid("card");
       return withTransaction(db, async (tx) => {
         await lockChat(tx, conversationId);
         const member = await readChat(tx, senderId, conversationId);
@@ -319,10 +368,17 @@ export function createMessageService(
             senderId,
             clientMessageId,
             body,
-            flagged: await flaggedFor(tx, chat, body),
+            flagged: await flaggedFor(
+              tx,
+              chat,
+              body ?? poll?.question ?? plan?.plan.title ?? null,
+            ),
             mediaId,
             replyToId,
+            vanish: chat.vanishing,
             createdAt: now(),
+            ...(poll && { poll }),
+            ...plan,
             ...shared,
           },
         });
@@ -390,32 +446,12 @@ export function createMessageService(
       return withTransaction(db, async (tx) => {
         const { chat, message } = await openMessage(tx, id, viewerId);
         if (message.senderId !== viewerId) throw forbidden();
-        await tx.messageReaction.deleteMany({ where: { messageId: id } });
-        await tx.message.update({
-          where: { id },
-          data: {
-            body: null,
-            mediaId: null,
-            cardKind: null,
-            cardId: null,
-            replyToId: null,
-            unsentAt: now(),
-          },
-        });
-        await touch(tx, id);
+        const keys = await erase(tx, message, now());
         for (const otherId of await othersOf(tx, chat, viewerId)) {
           const theirs = await readChat(tx, otherId, chat.id);
           if (!theirs.unread) await withdrawMessages(tx, otherId, chat.id);
         }
-        // Файли паёми шикоятшуда мемонад (009-AC33).
-        const reported = await tx.report.count({
-          where: { kind: "MESSAGE", targetId: id },
-        });
-        if (!message.media || reported) return [];
-        const { objectKey, displayKey } = await tx.media.delete({
-          where: { id: message.mediaId },
-        });
-        return [objectKey, displayKey].filter(Boolean);
+        return keys;
       });
     },
   };

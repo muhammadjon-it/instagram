@@ -13,6 +13,7 @@ export const mediaRules = {
   },
   reel: { maxBytes: 300_000_000, maxDurationMs: 180_000, types: VIDEO },
   avatar: { maxBytes: 5_000_000, types: IMAGE },
+  "chat-wallpaper": { maxBytes: 20_000_000, types: IMAGE },
   audio: { maxBytes: 20_000_000, maxDurationMs: 180_000, types: AUDIO },
   // Акси худи муаллиф ба ҷойи кадр (010-AC20)
   "reel-cover": { maxBytes: 20_000_000, types: IMAGE },

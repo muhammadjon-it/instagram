@@ -22,6 +22,8 @@ import { sendMessage } from "./outbox";
 import { useMe } from "@/features/auth/session";
 import { usePersonName } from "./people";
 import { Recorder } from "./Recorder";
+import { AddCard } from "./AddCard";
+import { ReplyPicker } from "./ReplyPicker";
 import { ScheduleDialog } from "./Scheduled";
 
 const MAX = 1000;
@@ -195,6 +197,15 @@ export function Composer({
           </Button>
         </div>
       )}
+      {!editing && me.accountType === "BUSINESS" && (
+        <ReplyPicker
+          text={text}
+          onPick={(body) => {
+            setText(body);
+            field.current?.focus();
+          }}
+        />
+      )}
       <div className="rounded-[22px] border border-line has-[textarea:focus-visible]:border-muted">
         {file && !editing && (
           <div className="relative m-3 w-fit">
@@ -274,6 +285,7 @@ export function Composer({
                   <Mic aria-hidden="true" />
                 </Button>
               )}
+              {!replyTo && <AddCard chatId={chat.id} />}
               <Button
                 variant="ghost"
                 size="icon"

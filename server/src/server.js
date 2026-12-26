@@ -75,7 +75,14 @@ export function createStack({
     graceMs: callGraceMs,
   });
   live.useCalls(calls);
-  const scheduler = createScheduler({ db, live, chatEvents, now, logger });
+  const scheduler = createScheduler({
+    db,
+    live,
+    storage,
+    chatEvents,
+    now,
+    logger,
+  });
   const app = createApp({
     db,
     authenticate,

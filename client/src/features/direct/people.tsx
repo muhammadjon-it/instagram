@@ -143,6 +143,11 @@ export function useEventText() {
       if (event.status === "DECLINED") return rows.declined(kind);
       return sender.id === me.id ? rows.noAnswer(kind) : rows.missed(kind);
     }
+    const cards = t.chatCards.events;
+    if (event.kind === "planCanceled")
+      return cards.planCanceled(who(sender), event.title ?? "");
+    if (event.kind === "vanishOn" || event.kind === "vanishOff")
+      return cards[event.kind](who(sender));
     const whom = event.targets.map(who).join(", ");
     if (event.kind === "added") return words.added(who(sender), whom);
     if (event.kind === "removed") return words.removed(who(sender), whom);

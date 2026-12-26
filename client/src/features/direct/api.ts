@@ -22,9 +22,23 @@ export type Person =
   | { id: string; deleted: true };
 export type Presence = { online: boolean; lastActiveAt: string | null } | null;
 export type Content =
-  "TEXT" | "IMAGE" | "VIDEO" | "VOICE" | "POST" | "STORY" | "PROFILE" | "EVENT";
+  | "TEXT"
+  | "IMAGE"
+  | "VIDEO"
+  | "VOICE"
+  | "POST"
+  | "STORY"
+  | "PROFILE"
+  | "POLL"
+  | "PLAN"
+  | "EVENT";
 // Сатри хурди чат: гурӯҳ ё занг (014)
 export type ChatEvent =
+  | {
+      kind: "vanishOn" | "vanishOff" | "planCanceled";
+      targets: Person[];
+      title?: string;
+    }
   | {
       kind: "created" | "added" | "removed" | "left" | "renamed" | "photo";
       targets: Person[];
@@ -60,6 +74,10 @@ export type Chat = {
   archived: boolean;
   mutedUntil: string | null;
   theme: ChatTheme;
+  wallpaperId: string | null; // танҳо барои худам (R-174)
+  vanishing: boolean; // паёмҳои худнестшаванда (R-171)
+  canVanish: boolean;
+  pins: Pin[]; // то 3 паём барои ҳама (R-173)
   unread: number;
   otherSeenSeq: number | null;
   otherDeliveredSeq: number | null;
@@ -74,6 +92,32 @@ export type Chat = {
     event: ChatEvent | null;
     createdAt: string;
   } | null;
+};
+export type Pin = {
+  id: string;
+  seq: number;
+  senderId: string;
+  sender: Person;
+  content: Content;
+  body: string | null;
+  event: null;
+};
+// Пурсиш (R-172)
+export type Poll = {
+  question: string;
+  multiple: boolean;
+  closed: boolean;
+  options: { text: string; voters: Person[]; mine: boolean }[];
+};
+// Чорабинӣ (R-176)
+export type PlanChoice = "GOING" | "MAYBE" | "NO";
+export type Plan = {
+  title: string;
+  place: string | null;
+  startsAt: string;
+  canceled: boolean;
+  answers: Record<PlanChoice, Person[]>;
+  mine: PlanChoice | null;
 };
 type Author = {
   id: string;
@@ -129,6 +173,10 @@ export type Message = Base & {
   media: Media | null;
   event: ChatEvent | null;
   card: Card | null;
+  poll: Poll | null;
+  plan: Plan | null;
+  vanish: boolean;
+  pinned: boolean;
   replyTo: Reply | null;
   reactions: { accountId: string; emoji: string }[];
   editedAt: string | null;
@@ -350,6 +398,7 @@ export function useConfigure(id: string) {
       archived?: boolean;
       mute?: Mute | null;
       theme?: ChatTheme;
+      wallpaperId?: string | null;
     }) => api<Chat>(`/conversations/${id}`, { method: "PATCH", body }),
     onSuccess(chat) {
       patchChat(client, id, (data) => ({ ...data, chat }));

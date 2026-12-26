@@ -63,6 +63,7 @@ async function readData(db, accountId) {
     instants,
     groups,
     saved,
+    quickReplies,
   ] = await Promise.all([
     db.favorite.findMany(listed),
     db.suggestionBlock.findMany(listed),
@@ -173,6 +174,11 @@ async function readData(db, accountId) {
       ...chosen,
       select: { ...chosen.select, note: true, remindAt: true },
     }),
+    db.quickReply.findMany({
+      where: { accountId },
+      select: { shortcut: true, body: true },
+      ...order,
+    }),
   ]);
   const person = (key) => (row) => ({
     username: row[key].username,
@@ -227,6 +233,7 @@ async function readData(db, accountId) {
     })),
     drafts,
     saved,
+    quickReplies,
     taggedIn: taggedIn.map(({ postId }) => postId),
     stories: stories.map((row) => ({
       ...item(row),
@@ -269,6 +276,8 @@ async function readData(db, accountId) {
       conversationId: row.conversationId,
       createdAt: row.createdAt,
       text: row.body,
+      poll: row.poll,
+      event: row.plan,
       file: row.media && fileName(row.media),
     })),
     scheduledMessages: scheduled.map((row) => ({

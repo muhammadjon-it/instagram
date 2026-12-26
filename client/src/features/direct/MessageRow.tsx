@@ -29,6 +29,8 @@ import {
   type Reply,
 } from "./api";
 import { Thumb } from "@/features/posts/Thumb";
+import { PlanCard } from "./PlanCard";
+import { PollCard } from "./PollCard";
 import { MessageCard } from "./Cards";
 import { MediaViewer } from "./MediaViewer";
 import { dropSent, retry, type Pending } from "./outbox";
@@ -226,6 +228,12 @@ export function MessageRow({
           >
             <span className="sr-only">{own ? t.direct.you : authorName}: </span>
             {card && <MessageCard card={card} message={message} />}
+            {message.poll && (
+              <PollCard chat={chat} message={message} poll={message.poll} />
+            )}
+            {message.plan && (
+              <PlanCard chat={chat} message={message} plan={message.plan} />
+            )}
             {media &&
               (message.content === "VOICE" ? (
                 <VoicePlayer
@@ -367,6 +375,9 @@ function Actions({
   const unsend = useMessageAction(() =>
     api<AnyMessage>(path, { method: "DELETE" }),
   );
+  const pin = useMessageAction((on: boolean) =>
+    api<AnyMessage>(`${path}/pin`, { method: on ? "PUT" : "DELETE" }),
+  );
   const mine = message.reactions.find((row) => row.accountId === me.id)?.emoji;
   const pick = (emoji: string) => {
     setOpen(false);
@@ -484,6 +495,11 @@ function Actions({
             {onTranslate && (
               <MenuItem onSelect={onTranslate}>
                 {t.chatExtras.translate}
+              </MenuItem>
+            )}
+            {chat.canSend && !message.vanish && (
+              <MenuItem onSelect={() => pin.mutate(!message.pinned)}>
+                {message.pinned ? t.chatCards.unpin : t.chatCards.pin}
               </MenuItem>
             )}
             {own && chat.group && !chat.group.left && (

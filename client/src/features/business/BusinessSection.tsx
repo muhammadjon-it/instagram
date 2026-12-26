@@ -20,6 +20,7 @@ import {
 } from "./api";
 import { FIELDS, toBody, toContact, wrongFields } from "./contact";
 import { ContactFields } from "./ContactFields";
+import { ReplySettings } from "@/features/direct/ReplySettings";
 import { UpgradeDialog } from "./UpgradeDialog";
 
 // Settings → «Навъ ва абзорҳои аккаунт» (R-019).
@@ -48,7 +49,10 @@ export function BusinessSection() {
         </p>
       </div>
       {active ? (
-        <Active business={data} />
+        <>
+          <Active business={data} />
+          <ReplySettings />
+        </>
       ) : (
         <Button size="profile" onClick={() => setUpgrading(true)}>
           {t.business.switch}

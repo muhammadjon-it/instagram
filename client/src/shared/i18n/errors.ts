@@ -1,6 +1,12 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    vanishNotAllowed: "Ин реҷа танҳо дар чати қабулшудаи дунафара кор мекунад",
+    messagePinLimit: "Дар чат то 3 паём маҳкам мешавад",
+    pollClosed: "Пурсиш баста шудааст",
+    planCanceled: "Чорабинӣ бекор ё сар шудааст",
+    quickReplyLimit: "То 20 ҷавоби тайёр мумкин аст",
+    quickReplyTaken: "Ин калимаи кӯтоҳ аллакай ҳаст",
     tagNotAllowed: "Ин корбар қайд карданро маҳдуд кардааст",
     editTimeOver:
       "Story-ро танҳо дар 15 дақиқаи аввал таҳрир кардан мумкин аст",
@@ -77,6 +83,12 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    vanishNotAllowed: "Режим доступен только в принятом чате на двоих",
+    messagePinLimit: "В чате можно закрепить до 3 сообщений",
+    pollClosed: "Опрос завершён",
+    planCanceled: "Событие отменено или уже началось",
+    quickReplyLimit: "Можно сохранить до 20 быстрых ответов",
+    quickReplyTaken: "Такое короткое слово уже есть",
     tagNotAllowed: "Этот пользователь ограничил отметки",
     editTimeOver: "Историю можно изменить только в первые 15 минут",
     elementAnswered: "На этот стикер уже ответили, его нельзя изменить",
@@ -150,6 +162,12 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    vanishNotAllowed: "This mode works only in an accepted one-to-one chat",
+    messagePinLimit: "You can pin up to 3 messages in a chat",
+    pollClosed: "The poll is closed",
+    planCanceled: "The event was canceled or has started",
+    quickReplyLimit: "You can save up to 20 quick replies",
+    quickReplyTaken: "This shortcut is already used",
     tagNotAllowed: "This person limits who can tag them",
     editTimeOver: "A story can be edited only in the first 15 minutes",
     elementAnswered:

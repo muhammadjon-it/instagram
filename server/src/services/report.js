@@ -32,6 +32,8 @@ async function snapshotOf(db, kind, id, viewerId) {
     mediaId,
     cardKind,
     cardId,
+    poll,
+    plan,
     createdAt,
   } = await openMessage(db, id, viewerId);
   return {
@@ -41,6 +43,8 @@ async function snapshotOf(db, kind, id, viewerId) {
     mediaId,
     cardKind,
     cardId,
+    poll,
+    plan,
     createdAt: createdAt.toISOString(),
   };
 }

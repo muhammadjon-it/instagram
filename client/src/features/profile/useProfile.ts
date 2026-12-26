@@ -310,7 +310,10 @@ export async function uploadAvatar(file: File) {
   if (file.size > AVATAR_BYTES) throw fail("errors.mediaSizeLimit");
   return uploadImage(file, "avatar");
 }
-export async function uploadImage(file: File, kind: "avatar" | "instant") {
+export async function uploadImage(
+  file: File,
+  kind: "avatar" | "instant" | "chat-wallpaper",
+) {
   const { id } = await api<{ id: string }>("/uploads/init", {
     method: "POST",
     headers: { "idempotency-key": crypto.randomUUID() },
