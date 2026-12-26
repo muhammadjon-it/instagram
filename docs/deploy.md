@@ -22,7 +22,7 @@ New → Web Service → **Public Git Repository** → `https://github.com/muhamm
 | Майдон            | Қимат                  |
 | ----------------- | ---------------------- |
 | Language          | Node                   |
-| Branch            | `vahob`                |
+| Branch            | `main`                 |
 | Region            | Frankfurt (EU Central) |
 | Build Command     | `npm run deploy:build` |
 | Start Command     | `npm run deploy:start` |
