@@ -15,12 +15,13 @@ import { FormError } from "./FormError";
 import { leaveNotice } from "./notice";
 import { PasswordField } from "./PasswordField";
 import { ResendButton } from "./ResendButton";
+import { isPhone } from "./signupSchema";
 
 type Sent = { resendInSeconds: number };
 const post = <T,>(path: string, body: object) =>
   api<T>(`/auth/recovery${path}`, { method: "POST", body });
 
-// «Паролро фаромӯш кардам» (R-021): ном ё почта → рамз → пароли нав.
+// «Паролро фаромӯш кардам» (R-021): ном, рақам ё почта → рамз → пароли нав.
 export function RecoveryScreen() {
   const [step, setStep] = useState<"login" | "code" | "password">("login");
   const [login, setLogin] = useState("");
@@ -90,7 +91,7 @@ function AskCode({
       <h1 className="text-xl font-semibold">{t.auth.recovery.title}</h1>
       <p className="mb-3 text-muted">{t.auth.recovery.hint}</p>
       <Field
-        label={t.auth.recovery.login}
+        label={t.auth.loginName}
         name="login"
         autoComplete="username"
         autoCapitalize="none"
@@ -136,6 +137,8 @@ function CheckCode({
   const t = useT();
   const { locale } = useLocale();
   const [code, setCode] = useState("");
+  const sms = isPhone(login);
+  const length = sms ? 4 : 6;
   const block = useBlock();
   const verify = useMutation({
     mutationFn: () => post("/verify", { code }),
@@ -144,15 +147,23 @@ function CheckCode({
   });
   function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (code.length === 6 && !verify.isPending && !block.left) verify.mutate();
+    if (code.length === length && !verify.isPending && !block.left)
+      verify.mutate();
   }
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold">{t.auth.code.title}</h1>
       <p className="mb-3 break-words text-muted">
-        {t.auth.recovery.sent(login.trim())}
+        {sms
+          ? t.auth.recovery.sentSms(login.trim())
+          : t.auth.recovery.sent(login.trim())}
       </p>
-      <CodeField label={t.auth.code.label} value={code} onChange={setCode} />
+      <CodeField
+        length={length}
+        label={t.auth.code.label}
+        value={code}
+        onChange={setCode}
+      />
       <FormError
         error={verify.error}
         pending={verify.isPending}
@@ -164,7 +175,7 @@ function CheckCode({
         size="auth"
         className="mt-1"
         pending={verify.isPending}
-        disabled={code.length !== 6 || block.left > 0}
+        disabled={code.length !== length || block.left > 0}
       >
         {t.auth.code.submit}
       </Button>

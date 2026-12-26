@@ -10,7 +10,7 @@ const MAX_BLOCK = 24 * 60 * MINUTE;
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
 
 // Як хонадон одатан тамоми /64-и IPv6 дорад, пас танҳо чор қисми аввал ҳисоб мешавад.
-function network(address) {
+export function network(address) {
   if (!isIPv6(address)) return address;
   const [head, tail] = address.split("%")[0].split("::");
   const left = head ? head.split(":") : [];
@@ -72,9 +72,9 @@ export function createThrottle({ db, now }) {
     reset: (username, address) =>
       db.loginThrottle.deleteMany({ where: keys(username, address) }),
     // Аз ҳамаи суроғаҳо: баъди барқарорсозии парол.
-    clear: (username, client = db) =>
+    clear: (names, client = db) =>
       client.loginThrottle.deleteMany({
-        where: { usernameKey: hash(username) },
+        where: { usernameKey: { in: names.map(hash) } },
       }),
   };
 }

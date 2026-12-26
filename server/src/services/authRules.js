@@ -30,6 +30,19 @@ export function emailError(email) {
   return EMAIL.test(email.trim()) ? null : "INVALID";
 }
 
+// Танҳо рақами Тоҷикистон: +992 ва 9 рақам. Фосила, қавс ва тире мумкин аст.
+const PHONE = /^(?:\+?992)?(\d{9})$/;
+const digitsOf = (phone) => PHONE.exec(phone.replace(/[\s()-]/g, ""))?.[1];
+// Рақам дар намуди ягона ё null.
+export const phoneOf = (text) => {
+  const digits = digitsOf(text);
+  return digits ? `+992${digits}` : null;
+};
+function phoneError(phone) {
+  if (isEmpty(phone)) return "REQUIRED";
+  return typeof phone === "string" && digitsOf(phone) ? null : "INVALID";
+}
+
 function usernameError(username) {
   if (isEmpty(username)) return "REQUIRED";
   if (typeof username !== "string") return "INVALID";
@@ -77,8 +90,13 @@ function displayNameError(value) {
 export function checkSignup(input, now = new Date()) {
   const { email, password, username, birthDate, displayName } = input;
   const language = input.language ?? "tg";
+  const channel = input.channel ?? "EMAIL";
+  const sms = channel === "SMS";
   const errors = {
-    email: emailError(email),
+    channel: sms || channel === "EMAIL" ? null : "INVALID",
+    phone: sms ? phoneError(input.phone) : null,
+    // Бо SMS почта лозим нест.
+    email: sms ? null : emailError(email),
     password: passwordError(password, username),
     username: usernameError(username),
     birthDate: birthDateError(birthDate, now),
@@ -94,12 +112,14 @@ export function checkSignup(input, now = new Date()) {
     };
   return {
     value: {
-      email: email.trim().toLowerCase(),
       password,
       username: username.trim().toLowerCase(),
       birthDate,
       displayName: displayName?.trim() || null,
       language,
+      ...(sms
+        ? { channel, phone: phoneOf(input.phone) }
+        : { email: email.trim().toLowerCase() }),
     },
   };
 }

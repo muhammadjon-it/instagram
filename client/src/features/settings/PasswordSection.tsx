@@ -12,11 +12,21 @@ import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { showToast } from "@/shared/ui/toast";
+import { EmailConfirm } from "./EmailConfirm";
 import { post } from "./useSettings";
 
 const EMPTY = { password: "", newPassword: "" };
 
 export function PasswordSection() {
+  return (
+    <div className="flex flex-col gap-8">
+      <EmailConfirm />
+      <ChangePassword />
+    </div>
+  );
+}
+
+function ChangePassword() {
   const t = useT();
   const [form, setForm] = useState(EMPTY);
   const [logoutAll, setLogoutAll] = useState(false);

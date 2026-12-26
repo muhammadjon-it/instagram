@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import type { ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
-import { Field } from "@/shared/ui/input";
 import { showToast } from "@/shared/ui/toast";
+import { CodeField } from "./CodeField";
 import { FormError } from "./FormError";
 import { useResendCode, useVerifyCode, type CodeSent } from "./session";
 import { formatTime, useCountdown } from "./useCountdown";
@@ -15,10 +15,13 @@ const inSeconds = (seconds: number) => Date.now() + seconds * 1000;
 export function CodeForm({
   sent,
   add,
+  toEmail,
   onBack,
 }: {
   sent: CodeSent;
   add: boolean;
+  // SMS наомад: ба ҷои рақам почта навиштан.
+  toEmail: () => void;
   onBack: (errors?: ApiError["fieldErrors"]) => void;
 }) {
   const t = useT();
@@ -29,11 +32,12 @@ export function CodeForm({
     inSeconds(sent.resendInSeconds),
   );
   const secondsLeft = useCountdown(resendAt);
+  const length = sent.phone ? 4 : 6;
   const busy = verify.isPending || verify.isSuccess;
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (code.length !== 6 || busy) return;
+    if (code.length !== length || busy) return;
     resend.reset();
     verify.mutate(code, {
       // Ном ё почта баъди фиристодани рамз банд шуд: ба форма бармегардем.
@@ -59,18 +63,15 @@ export function CodeForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold">{t.auth.code.title}</h1>
       <p className="mb-3 break-words text-muted">
-        {t.auth.code.sent(sent.email)}
+        {sent.phone !== undefined
+          ? t.auth.code.sentSms(sent.phone)
+          : t.auth.code.sent(sent.email)}
       </p>
-      <Field
+      <CodeField
         label={t.auth.code.label}
-        name="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        autoFocus
+        length={length}
         value={code}
-        onChange={(event) =>
-          setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-        }
+        onChange={setCode}
       />
       <FormError error={verify.error} pending={busy} onRetry={() => submit()} />
       <FormError
@@ -83,7 +84,7 @@ export function CodeForm({
         size="auth"
         className="mt-1"
         pending={busy}
-        disabled={code.length !== 6}
+        disabled={code.length !== length}
       >
         {t.auth.code.submit}
       </Button>
@@ -99,6 +100,11 @@ export function CodeForm({
           ? t.auth.code.resendIn(formatTime(secondsLeft))
           : t.auth.code.resend}
       </Button>
+      {sent.phone && (
+        <Button variant="ghost" size="auth" onClick={toEmail}>
+          {t.auth.code.toEmail}
+        </Button>
+      )}
       <Button variant="outline" size="auth" onClick={() => onBack()}>
         {t.auth.code.back}
       </Button>

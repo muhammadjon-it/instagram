@@ -165,6 +165,10 @@ model Account {
   id                 String                    @id @default(cuid())
   username           String                    @unique
   email              String                    @unique
+  // false: ҳисоб бо SMS сохта шуд ва почта надорад, дар email суроғаи тасодуфии @invalid (R-283)
+  emailVerified      Boolean                   @default(true)
+  // +992XXXXXXXXX, танҳо рақами бо SMS тасдиқшуда
+  phone              String?                   @unique
   passwordHash       String
   accountType        AccountType               @default(PERSONAL)
   visibility         Visibility                @default(PUBLIC)
@@ -804,6 +808,16 @@ model EmailChallenge {
   createdAt     DateTime  @default(now())
 
   @@index([purpose, email])
+}
+
+// SMS-ҳои 24 соати охир барои ҳадҳо (R-283). Калидҳо ҳеши рақам ва суроғаи шабакаанд
+model SmsSend {
+  id         String   @id @default(cuid())
+  phoneKey   String
+  addressKey String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // Кӯшишҳои нодурусти вуруд. Калидҳо ҳеши ном ва суроғаи шабакаанд

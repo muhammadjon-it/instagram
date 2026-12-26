@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { localDatabaseUrl } from "../prisma/local.mjs";
 import { loadConfig } from "../server/src/config.js";
 import { createMailer } from "../server/src/mail/mailer.js";
+import { createSms } from "../server/src/sms/sms.js";
 import { DATABASE, OUTBOX } from "./slot.js";
 import { createStack } from "../server/src/server.js";
 
@@ -16,6 +17,7 @@ const db = new PrismaClient({ datasources: { db: { url: url.href } } });
 await db.loginThrottle.deleteMany();
 await db.session.deleteMany();
 await db.emailChallenge.deleteMany();
+await db.smsSend.deleteMany();
 await db.account.deleteMany({
   where: { id: { not: { startsWith: "demo_" } } },
 });
@@ -42,11 +44,19 @@ const mailer = {
     await outbox.send(mail);
   },
 };
+// SMS-и воқеӣ аз ин ҷо ҳеҷ гоҳ намеравад. Рақами бо 00 тамомшуда ноком мешавад.
+const texts = createSms({ outbox: OUTBOX });
+const sms = {
+  async send(message) {
+    if (message.to.endsWith("00")) throw new Error("SMS is down");
+    await texts.send(message);
+  },
+};
 const config = loadConfig({
   ...process.env,
   SMTP_URL: "",
   // Калиди санҷиш, на калиди воқеӣ.
   TOTP_KEY: Buffer.alloc(32, 7).toString("base64"),
 });
-const { server } = createStack({ db, config, mailer });
+const { server } = createStack({ db, config, mailer, sms });
 server.listen(process.env.PORT);

@@ -6,6 +6,9 @@ export type SignupForm = {
   username: string;
   birthDate: string;
   displayName: string;
+  // Роҳи тасдиқ (R-283). Бо SMS почта лозим нест.
+  channel?: "EMAIL" | "SMS";
+  phone?: string;
 };
 
 const LABEL = "[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?";
@@ -72,6 +75,23 @@ const signupSchema = z
     { path: ["password"], message: "SAME_AS_USERNAME", when: () => true },
   );
 
+const PHONE = /^(?:\+?992)?\d{9}$/;
+export const isPhone = (value: string) =>
+  PHONE.test(value.trim().replace(/[\s()-]/g, ""));
+const phoneSchema = z
+  .string()
+  .trim()
+  .min(1, "REQUIRED")
+  .refine(isPhone, "INVALID");
+
+// Як майдон: рақам навишта шуд — рамз бо SMS, вагарна ба почта.
+export const splitContact = (
+  contact: string,
+): Pick<SignupForm, "email" | "channel" | "phone"> =>
+  /^\+?[\d\s()-]+$/.test(contact.trim())
+    ? { channel: "SMS", phone: contact, email: "" }
+    : { channel: "EMAIL", email: contact };
+
 export type FieldCodes = Partial<Record<keyof SignupForm, string>>;
 
 // Барои ҳар майдон рамзи хатои якум. {} — форма дуруст аст.
@@ -80,5 +100,10 @@ export function checkForm(form: SignupForm): FieldCodes {
   for (const { path, message } of signupSchema.safeParse(form).error?.issues ??
     [])
     codes[path[0] as keyof SignupForm] ??= message;
+  if (form.channel === "SMS") {
+    delete codes.email;
+    const issue = phoneSchema.safeParse(form.phone ?? "").error?.issues[0];
+    if (issue) codes.phone = issue.message;
+  }
   return codes;
 }

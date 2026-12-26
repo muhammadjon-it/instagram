@@ -67,6 +67,8 @@ export function createTwoFactorService(ctx) {
     async start(account, method, token) {
       if (!["EMAIL", "TOTP"].includes(method)) throw invalid("method");
       if (method === "TOTP" && !box) throw appError(503, "TOTP_UNAVAILABLE");
+      if (method === "EMAIL" && !account.emailVerified)
+        throw appError(409, "EMAIL_UNVERIFIED");
       const secret = method === "TOTP" ? newSecret() : null;
       const ticket = await tickets.open(db, {
         purpose: PURPOSE,

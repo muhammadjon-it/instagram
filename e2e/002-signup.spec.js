@@ -5,10 +5,11 @@ const box = (page, name) => page.getByLabel(name, { exact: true });
 const submit = (page) => page.getByRole("button", { name: "Submit" });
 const confirm = (page) => page.getByRole("button", { name: "Confirm" });
 
+const CONTACT = "Mobile number or email";
 async function fill(page, changes = {}) {
   const username = unique();
   const form = {
-    Email: `${username}@example.test`,
+    [CONTACT]: `${username}@example.test`,
     Password: "gulu-bulbul",
     Day: "5",
     Month: "3",
@@ -21,7 +22,7 @@ async function fill(page, changes = {}) {
     if (["Day", "Month", "Year"].includes(name))
       await box(page, name).selectOption(value);
     else await box(page, name).fill(value);
-  return { email: form.Email.toLowerCase(), username: form.Username };
+  return { email: form[CONTACT].toLowerCase(), username: form.Username };
 }
 
 test.beforeEach(({ page }) => page.goto("/signup"));
@@ -55,7 +56,7 @@ test("[002-AC2] [002-AC36] code and account use the chosen language", async ({
   await page.getByRole("combobox", { name: "Language" }).selectOption("ru");
   await page.reload();
   const email = `${unique()}@example.test`;
-  await page.getByLabel("Электронная почта").fill(email);
+  await page.getByLabel("Номер телефона или почта").fill(email);
   await page.getByLabel("Пароль", { exact: true }).fill("gulu-bulbul");
   await page.getByLabel("День").selectOption("1");
   await page.getByLabel("Месяц").selectOption("1");
@@ -80,15 +81,15 @@ test("[002-AC9] empty and invalid fields show their own errors", async ({
 }) => {
   await submit(page).click();
   for (const text of [
-    "Enter your email",
+    "Enter your mobile number or email",
     "Enter your password",
     "Choose your date of birth",
     "Enter a username",
   ])
     await expect(page.getByText(text)).toBeVisible();
-  await expect(box(page, "Email")).toBeFocused();
+  await expect(box(page, CONTACT)).toBeFocused();
   const { email } = await fill(page, {
-    Email: "not-an-email",
+    [CONTACT]: "not-an-email",
     Day: "31",
     Month: "2",
   });
@@ -139,7 +140,7 @@ test("[002-AC8] taken name is shown at its field, also after the code", async ({
   await box(page, "Code").fill(await codeFor(email));
   await confirm(page).click();
   await expect(page.getByText("This username is taken")).toBeVisible();
-  await expect(box(page, "Email")).toHaveValue(email);
+  await expect(box(page, CONTACT)).toHaveValue(email);
   await page.unroute("**/signup/verify");
 
   const username = unique("second");
@@ -187,7 +188,7 @@ test("[002-AC7] failed email keeps the form and allows a retry", async ({
 }) => {
   const username = unique();
   const email = `fail-${username}@example.test`;
-  await fill(page, { Email: email, Username: username });
+  await fill(page, { [CONTACT]: email, Username: username });
   await submit(page).click();
   await expect(alert(page)).toHaveText(
     "The code was not sent, please try again later",

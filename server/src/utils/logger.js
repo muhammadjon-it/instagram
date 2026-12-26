@@ -13,6 +13,7 @@ const SECRET_KEYS = new Set([
   "newpassword",
   "payload",
   "email",
+  "phone",
   "body",
   "caption",
   "note",

@@ -1,6 +1,7 @@
 import { notFound } from "../utils/errors.js";
 import { bytesEntry, createZip, fileEntry } from "../utils/zip.js";
 import { isVisible, visibleAccount } from "./accountState.js";
+import { realEmail } from "./emailOwner.js";
 import { createTickets } from "./tickets.js";
 
 const PURPOSE = "EXPORT";
@@ -150,7 +151,9 @@ async function readData(db, accountId) {
   return {
     account: {
       username: account.username,
-      email: account.email,
+      email: realEmail(account),
+      emailVerified: account.emailVerified,
+      phone: account.phone,
       birthDate: account.birthDate?.toISOString().slice(0, 10) ?? null,
       accountType: account.accountType,
       visibility: account.visibility,

@@ -1,3 +1,4 @@
+import { createEmailConfirmService } from "../services/emailConfirm.js";
 import { createSecurityService } from "../services/security.js";
 import { createTwoFactorService } from "../services/twoFactor.js";
 import { sessionId } from "../services/sessions.js";
@@ -44,6 +45,35 @@ export async function confirmTwoFactor(ctx) {
   );
   return withCookies(ok(body), ticketCookie(null, ctx));
 }
+const emailSent = ({ token, email, resendInSeconds }, ctx) =>
+  withCookies(ok({ email, resendInSeconds }, 202), ticketCookie(token, ctx));
+export async function startEmail(ctx) {
+  await confirmPassword(ctx);
+  return emailSent(
+    await createEmailConfirmService(ctx).start(
+      ctx.actorId,
+      ctx.body.email,
+      ticketToken(ctx),
+    ),
+    ctx,
+  );
+}
+export const resendEmail = async (ctx) =>
+  emailSent(
+    await createEmailConfirmService(ctx).resend(ctx.actorId, ticketToken(ctx)),
+    ctx,
+  );
+export const confirmEmail = async (ctx) =>
+  withCookies(
+    ok(
+      await createEmailConfirmService(ctx).confirm(
+        ctx.actorId,
+        ticketToken(ctx),
+        ctx.body.code,
+      ),
+    ),
+    ticketCookie(null, ctx),
+  );
 export async function disableTwoFactor(ctx) {
   await confirmPassword(ctx);
   await createTwoFactorService(ctx).disable(ctx.actorId);

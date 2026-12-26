@@ -98,21 +98,26 @@ export function createAccountRemoval({
       ])
         await tx[model].deleteMany({ where: { accountId } });
       await tx.emailChallenge.deleteMany({
-        where: { email: { in: [row.email, row.username] } },
+        where: { email: { in: [row.email, row.username, row.phone ?? ""] } },
       });
-      for (const key of [
-        row.username,
-        `2fa:${id}`,
-        `recovery:${id}`,
-        `confirm:${id}`,
-      ])
-        await throttle.clear(key, tx);
-      // Номи корбар ва почта озод мешаванд.
+      await throttle.clear(
+        [
+          row.username,
+          row.email,
+          `2fa:${id}`,
+          `recovery:${id}`,
+          `confirm:${id}`,
+          ...(row.phone ? [row.phone, `recovery:${row.phone}`] : []),
+        ],
+        tx,
+      );
+      // Номи корбар, почта ва телефон озод мешаванд.
       await tx.account.update({
         where: { id },
         data: {
           username: `deleted_${id}`.toLowerCase(),
           email: `deleted_${id}@invalid`.toLowerCase(),
+          phone: null,
           passwordHash: "",
           birthDate: null,
           accountType: "PERSONAL",

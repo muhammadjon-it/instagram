@@ -12,7 +12,7 @@ test("[005-AC1] [005-AC2] [005-AC3] [005-AC5] [005-AC6] forgotten password from 
   const me = await addAccount("forgot");
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot password?" }).click();
-  await field(page, "Username or email").fill(me.email);
+  await field(page, "Username, phone or email").fill(me.email);
   await shot(page, info, "recovery-1280");
   await button(page, "Send code").click();
   await expect(field(page, "Code")).toBeFocused();
@@ -38,7 +38,7 @@ test("[005-AC1] [005-AC2] [005-AC3] [005-AC5] [005-AC6] forgotten password from 
     page.getByText("Your password is updated. Log in with the new one."),
   ).toBeVisible();
   await logIn(page, me.username);
-  await expect(alert(page)).toHaveText("Wrong username or password");
+  await expect(alert(page)).toHaveText("Wrong login or password");
   await logIn(page, me.username, "sadbarg-2027");
   await inside(page, me);
 });
@@ -47,7 +47,7 @@ test("[005-AC1] an unknown account looks the same and gets no email", async ({
   page,
 }) => {
   await page.goto("/password/reset");
-  await field(page, "Username or email").fill("nobody@example.test");
+  await field(page, "Username, phone or email").fill("nobody@example.test");
   await button(page, "Send code").click();
   await expect(
     page.getByText("If the account nobody@example.test exists"),
@@ -133,7 +133,9 @@ test("[005-AC44] an account waiting for deletion returns only after the button",
   ).toBeVisible();
   await shot(page, info, "restore-1280");
   await button(page, "Back").click();
-  await expect(field(page, "Username")).toHaveValue(me.username);
+  await expect(field(page, "Username, phone or email")).toHaveValue(
+    me.username,
+  );
   expect(await state()).toBe("DELETING");
   await logIn(page, me.username);
   await button(page, "Cancel deletion").click();
