@@ -1,6 +1,8 @@
 "use client";
 
+import { Volume2, VolumeX } from "lucide-react";
 import type { RefObject } from "react";
+import { usePlayer } from "@/features/posts/playerStore";
 import { Thumb } from "@/features/posts/Thumb";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import type { Reel } from "./api";
@@ -23,14 +25,17 @@ export function ReelSlide({
   near,
   videoRef,
   onComments,
+  onSound,
 }: {
   reel: Reel;
   active: boolean;
   near: boolean;
   videoRef?: RefObject<HTMLVideoElement | null>;
   onComments: () => void;
+  onSound: () => void;
 }) {
   const t = useT();
+  const muted = usePlayer((state) => state.muted);
   const covered = useCovered(reel.id);
   const [media] = reel.media;
   const ready = reel.state === "PUBLISHED" || reel.state === "ARCHIVED";
@@ -43,7 +48,7 @@ export function ReelSlide({
       className={SLIDE}
     >
       <div className={BOX}>
-        <div className="relative size-full overflow-hidden bg-black md:rounded-lg">
+        <div className="group/reel relative size-full overflow-hidden bg-black md:rounded-lg">
           {!ready ? (
             <ReelStatus reel={reel} />
           ) : near ? (
@@ -64,10 +69,26 @@ export function ReelSlide({
               {t.reels.archived}
             </p>
           )}
-          <ReelDetails reel={reel} />
           <ReelNote reel={reel} />
         </div>
-        <div className="absolute right-1.5 bottom-28 z-20 md:right-auto md:bottom-0 md:left-full md:ml-4">
+        <ReelDetails reel={reel} />
+        {ready && active && (
+          <button
+            type="button"
+            aria-label={muted ? t.posts.soundOn : t.posts.soundOff}
+            onClick={onSound}
+            className="absolute right-2 bottom-2 z-20 flex size-11 items-center justify-center text-white max-md:hidden"
+          >
+            <span className="flex size-7 items-center justify-center rounded-full bg-black/40 hover:bg-black/60">
+              {muted ? (
+                <VolumeX className="size-3.5" aria-hidden="true" />
+              ) : (
+                <Volume2 className="size-3.5" aria-hidden="true" />
+              )}
+            </span>
+          </button>
+        )}
+        <div className="absolute right-1.5 bottom-28 z-20 md:right-auto md:bottom-0 md:left-full md:ml-5">
           <ReelActions reel={reel} onComments={onComments} />
         </div>
       </div>

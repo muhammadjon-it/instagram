@@ -14,6 +14,7 @@ import {
   settled,
   shot,
   signIn,
+  openTab,
   tab,
   world,
 } from "./reels.js";
@@ -24,7 +25,7 @@ test.afterAll(() => db.$disconnect());
 const near = (a, b, by = 2) => expect(Math.abs(a - b)).toBeLessThanOrEqual(by);
 const at = (page) => film(page).evaluate((v) => v.currentTime);
 
-test("[010-AC1] [010-AC2] [010-AC3] three tabs: portrait video in the centre, order, friend's name and empty text", async ({
+test("[010-AC1] [010-AC2] [010-AC3] three lists: portrait video in the centre, order, friend's name and empty text", async ({
   browser,
 }) => {
   const { author, reader, reels, page } = await world(browser, 3);
@@ -33,6 +34,14 @@ test("[010-AC1] [010-AC2] [010-AC3] three tabs: portrait video in the centre, or
   near(box.height, 868);
   near(box.width, 488);
   near(box.x + box.width / 2, (1280 + 72) / 2, 60);
+  // Компютер мисли Instagram: видео тоза, муаллиф дар чапи он.
+  await expect(tab(page, "Following")).toBeHidden();
+  await expect(button(page, "Full screen")).toHaveCount(0);
+  const name = await current(page)
+    .getByRole("link", { name: author.username, exact: true })
+    .last()
+    .boundingBox();
+  expect(name.x + name.width).toBeLessThan(box.x);
   for (const reel of reels) {
     await expect(current(page)).toHaveAttribute("data-reel", reel.id);
     await expect(current(page)).toContainText(reel.caption);
@@ -40,7 +49,7 @@ test("[010-AC1] [010-AC2] [010-AC3] three tabs: portrait video in the centre, or
   }
   await expect(page.getByText("You have seen all reels")).toBeVisible();
 
-  await tab(page, "Friends").click();
+  await openTab(page, "friends");
   await expect(
     page.getByText("Your friends have not reacted to reels yet"),
   ).toBeVisible();
@@ -49,7 +58,7 @@ test("[010-AC1] [010-AC2] [010-AC3] three tabs: portrait video in the centre, or
   await addFollow(reader, friend);
   await addFollow(friend, reader);
   await db.like.create({ data: { postId: reels[1].id, accountId: friend.id } });
-  await tab(page, "Friends").click();
+  await openTab(page, "friends");
   await expect(current(page)).toHaveAttribute("data-reel", reels[1].id);
   await expect(current(page)).toContainText(`${friend.username} reacted`);
   await playing(page);
@@ -58,12 +67,12 @@ test("[010-AC1] [010-AC2] [010-AC3] three tabs: portrait video in the centre, or
   await db.restriction.create({
     data: { ownerId: reader.id, targetId: author.id, mutedPosts: true },
   });
-  await tab(page, "Following").click();
+  await openTab(page, "following");
   await expect(
     page.getByText("The accounts you follow have no reels"),
   ).toBeVisible();
   await copyReel(reels[0], await addAccount("other"), { caption: "ҷаҳон" });
-  await tab(page, "For you").click();
+  await page.goto("/reels");
   await expect(current(page)).toBeVisible();
   await expect(current(page)).not.toContainText(author.username);
 });
@@ -143,7 +152,7 @@ test("[010-AC5] sound, time line and full screen; the sound choice stays for oth
   await expect
     .poll(() => page.evaluate(() => Boolean(document.fullscreenElement)))
     .toBe(true);
-  await button(page, "Exit full screen").click();
+  await page.keyboard.press("f");
   await expect
     .poll(() => page.evaluate(() => Boolean(document.fullscreenElement)))
     .toBe(false);
@@ -160,6 +169,7 @@ test("[010-AC1] [010-AC6] on a phone: full screen, one tap pauses, two taps like
   await following(page);
   const box = await film(page).boundingBox();
   expect(box.width).toBe(390);
+  await expect(tab(page, "Following")).toHaveAttribute("aria-pressed", "true");
   near(box.height, 844);
   expect(box.y).toBe(0);
   await playing(page);

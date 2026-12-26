@@ -140,10 +140,10 @@ export const tab = (page, name) =>
   page
     .getByRole("group", { name: "Reels" })
     .getByRole("button", { name, exact: true });
+// Табҳо танҳо дар телефонанд, дар компютер бахш аз суроға кушода мешавад.
+export const openTab = (page, name) => page.goto(`/reels?tab=${name}`);
 export const following = async (page) => {
-  await page.goto("/reels");
-  await tab(page, "Following").click();
-  await expect(tab(page, "Following")).toHaveAttribute("aria-pressed", "true");
+  await openTab(page, "following");
   await expect(film(page)).toBeVisible();
 };
 // Ҳаракат ба Reel-и дигар анҷом ёфт.

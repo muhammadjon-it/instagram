@@ -64,6 +64,9 @@
   --scroll-hover: rgb(255 255 255 / 0.4);
 }
 
+/* Reels дар компютер: дар чапи видео барои номи муаллиф ҷой ҳаст (ReelsPlayer.tsx). */
+@custom-variant beside (@container reels (min-width: 47rem) and (min-aspect-ratio: 1/1));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

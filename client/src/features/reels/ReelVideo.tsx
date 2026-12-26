@@ -180,7 +180,7 @@ export function ReelVideo({
         )}
         {heart > 0 && <BigHeart key={heart} />}
       </button>
-      <div className="group/time absolute inset-x-0 bottom-0 z-20 max-md:bottom-20 flex h-6 items-end has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-white">
+      <div className="group/time absolute inset-x-0 bottom-0 z-20 max-md:bottom-20 flex h-6 items-end transition-opacity md:opacity-0 md:group-hover/reel:opacity-100 md:has-focus-visible:opacity-100 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-white">
         <div
           className="h-0.5 w-full bg-white/35 group-hover/time:h-1"
           aria-hidden="true"

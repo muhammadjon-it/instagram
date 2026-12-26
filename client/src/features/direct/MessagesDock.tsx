@@ -18,16 +18,20 @@ import { ChatAvatar } from "./people";
 
 const WIDE = "(min-width: 75rem)";
 const SHOWN = 3;
-// Ин саҳифаҳо чат, видео ё камераи худро доранд.
-const HIDDEN = /^\/(direct|reels|live|create)(\/|$)/;
+// Ин саҳифаҳо чат, эфир ё камераи худро доранд.
+const HIDDEN = /^\/(direct|live|create)(\/|$)/;
+const REELS = /^\/reels(\/|$)/;
 
 // Капсулаи «Паёмҳо» дар кунҷи рости поёни компютер ва равзанаи хурди он (design/instagram-spec.md).
 export function MessagesDock() {
   const wide = useMedia(WIDE);
+  // Дар Reels видео баландии экранро мегирад: дар экрани қариб мураббаъ капсула тугмаҳои онро мепӯшад.
+  const roomy = useMedia("(min-aspect-ratio: 3/2)");
   const pathname = usePathname();
   // null: пӯшида, "": рӯйхат, дигар: id-и чат. Ҳангоми гузариш миёни саҳифаҳо равзана кушода мемонад.
   const [open, setOpen] = useState<string | null>(null);
-  if (!wide || HIDDEN.test(pathname)) return null;
+  if (!wide || HIDDEN.test(pathname) || (!roomy && REELS.test(pathname)))
+    return null;
   return open === null ? (
     <Pill onOpen={() => setOpen("")} />
   ) : (
@@ -57,7 +61,7 @@ function Pill({ onOpen }: { onOpen: () => void }) {
       data-messages-dock
       aria-haspopup="dialog"
       onClick={onOpen}
-      className="fixed right-8 bottom-8 z-40 flex h-14 min-w-62.5 items-center gap-3 rounded-full border border-line bg-popover pr-4.5 pl-4 text-ink shadow-[0_4px_16px_rgb(0_0_0/0.16)] hover:bg-surface"
+      className="fixed right-8 bottom-8 z-40 flex h-14 [body:has([data-covers-dock])_&]:hidden min-w-62.5 items-center gap-3 rounded-full border border-line bg-popover pr-4.5 pl-4 text-ink shadow-[0_4px_16px_rgb(0_0_0/0.16)] hover:bg-surface"
     >
       <span className="relative">
         <MessagesIcon />
@@ -117,7 +121,7 @@ function Panel({
         )
           onClose();
       }}
-      className="fixed right-5.5 bottom-5.5 z-40 flex h-[min(520px,calc(100dvh-44px))] w-90 flex-col overflow-hidden rounded-2xl border border-line bg-popover text-ink shadow-[0_4px_24px_rgb(0_0_0/0.2)] outline-none [--bg:var(--popover)]"
+      className="fixed right-5.5 bottom-5.5 z-40 flex [body:has([data-covers-dock])_&]:hidden h-[min(520px,calc(100dvh-44px))] w-90 flex-col overflow-hidden rounded-2xl border border-line bg-popover text-ink shadow-[0_4px_24px_rgb(0_0_0/0.2)] outline-none [--bg:var(--popover)]"
     >
       {chatId ? (
         <ChatView

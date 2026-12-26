@@ -17,6 +17,7 @@ import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
 import { formatCount } from "@/features/profile/format";
 import { MessagesIcon } from "@/features/shell/NavIcons";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
+import { Avatar } from "@/shared/ui/Avatar";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { Reel } from "./api";
 import { audioTitle } from "./audioTitle";
@@ -39,7 +40,7 @@ function Action({
   onCount?: () => void;
 }) {
   const text =
-    "text-xs font-semibold text-white drop-shadow-md md:text-ink md:drop-shadow-none";
+    "text-xs font-semibold text-white drop-shadow-md md:font-normal md:text-ink md:drop-shadow-none";
   return (
     <div className="flex h-16 flex-col items-center">
       <button type="button" className={ICON_BUTTON} {...props}>
@@ -169,9 +170,17 @@ export function ReelActions({
         <SafeLink
           href={`/audio/${audio.id}`}
           aria-label={t.reels.openAudio(audioTitle(t, audio))}
-          className="mb-2 flex size-8 items-center justify-center overflow-hidden rounded-lg border-2 border-white bg-black/60 text-white md:border-line"
+          className="mb-2 flex size-8 items-center justify-center overflow-hidden rounded-lg border-2 border-white bg-black/60 text-white md:size-6.5 md:rounded-md md:border md:border-ink"
         >
-          <Music2 className="size-4" aria-hidden="true" />
+          {audio.owner ? (
+            <Avatar
+              name={audio.owner.username}
+              mediaId={audio.owner.avatarMediaId}
+              className="size-full rounded-none text-xs"
+            />
+          ) : (
+            <Music2 className="size-4" aria-hidden="true" />
+          )}
         </SafeLink>
       )}
       {dialog === "share" && <ShareDialog post={reel} onClose={close} />}

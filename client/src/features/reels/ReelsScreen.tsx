@@ -3,12 +3,18 @@
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { Reel, Tab } from "./api";
+import { TABS, type Reel, type Tab } from "./api";
 import { ReelsPlayer } from "./ReelsPlayer";
 import { useReels } from "./store";
 
 const idIn = (pathname: string) =>
   decodeURIComponent(/^\/reels\/([^/]+)/.exec(pathname)?.[1] ?? "") || null;
+
+// Дар компютер табҳо нестанд: ?tab=following ё ?tab=friends.
+const asked = (): Tab => {
+  const name = new URLSearchParams(globalThis.location?.search).get("tab");
+  return TABS.find((tab) => tab === name) ?? "for-you";
+};
 
 // /reels рӯйхати навро меорад, /reels/<id> аз ҳамон Reel сар мешавад (010-AC9).
 // Ҳангоми варақ задан суроға иваз мешавад, пас «Бозгашт» ва reload ба ҳамон Reel меоранд.
@@ -25,7 +31,7 @@ export function ReelsScreen() {
         ?.pages.some((page) => page.reels.some(({ id }) => id === start));
     if (listed) return { start, single: false, tab };
     client.removeQueries({ queryKey: ["reels"] });
-    return { start, single: start !== null, tab: "for-you" as Tab };
+    return { start, single: start !== null, tab: asked() };
   };
   const [run, setRun] = useState(() => ({ key: 0, ...begin(pathname) }));
   // Он чи мо худамон ба суроға навиштем. usePathname аз он каме дертар нав мешавад.

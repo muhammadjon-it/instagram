@@ -249,8 +249,9 @@ export function ReelsPlayer({
             document.exitFullscreen();
         }}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center md:top-4">
-          <div className="pointer-events-auto flex w-full items-center justify-between gap-1 bg-linear-to-b from-black/55 to-transparent px-1 pb-3 text-white md:w-(--reel) md:rounded-t-lg">
+        {/* Танҳо дар телефон. Дар компютер мисли Instagram видео тоза аст: садо дар худи видео, экрани пурра бо F. */}
+        <div className="absolute inset-x-0 top-0 z-30 md:hidden">
+          <div className="flex items-center justify-between gap-1 bg-linear-to-b from-black/55 to-transparent px-1 pb-3 text-white">
             <div role="group" aria-label={t.reels.title} className="flex">
               {TABS.map((name) => (
                 <button
@@ -259,7 +260,7 @@ export function ReelsPlayer({
                   aria-pressed={tab === name}
                   onClick={() => onTab(name)}
                   className={cn(
-                    "h-11 px-2 text-[15px] font-semibold drop-shadow-md md:px-3",
+                    "h-11 px-2 text-[15px] font-semibold drop-shadow-md",
                     tab === name
                       ? "text-white"
                       : "text-white/65 hover:text-white",
@@ -307,7 +308,7 @@ export function ReelsPlayer({
         <div
           ref={list}
           data-list
-          className="flex h-full snap-y snap-mandatory flex-col overflow-x-hidden overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-width:none]"
+          className="flex h-full [container:reels/size] snap-y snap-mandatory flex-col overflow-x-hidden overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-width:none]"
           onScroll={({ currentTarget }) => {
             const { scrollTop, clientHeight } = currentTarget;
             if (clientHeight) setIndex(Math.round(scrollTop / clientHeight));
@@ -322,6 +323,7 @@ export function ReelsPlayer({
               active={i === index}
               near={Math.abs(i - index) <= 1}
               videoRef={video}
+              onSound={toggleSound}
               onComments={() => setComments(!comments)}
             />
           ))}
@@ -345,7 +347,7 @@ export function ReelsPlayer({
             }
           />
         </div>
-        <div className="absolute top-1/2 right-4 z-30 flex -translate-y-1/2 flex-col gap-4 max-md:hidden">
+        <div className="absolute top-1/2 right-6 z-30 flex -translate-y-1/2 flex-col gap-4 max-md:hidden">
           <Button
             variant="ghost"
             size="icon"
@@ -373,6 +375,7 @@ export function ReelsPlayer({
         (wide ? (
           <aside
             aria-label={t.interactions.comments}
+            data-covers-dock
             className="flex h-dvh w-90 shrink-0 flex-col border-l border-line"
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">

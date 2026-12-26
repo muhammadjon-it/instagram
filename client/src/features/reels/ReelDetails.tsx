@@ -12,7 +12,7 @@ import { SafeLink } from "@/shared/ui/SafeLink";
 import type { Reel } from "./api";
 import { audioTitle } from "./audioTitle";
 
-// Поёни видео: аватар, Follow, тавсиф, садо (DESIGN-TZ). Ҳама болои сояи торик, матн сафед.
+// Аватар, Follow, тавсиф. Дар телефон болои видео, матн сафед. Дар компютер дар чапи видео бо ранги матн (beside).
 export function ReelDetails({ reel }: { reel: Reel }) {
   const t = useT();
   const { author, caption, friends } = reel;
@@ -20,8 +20,12 @@ export function ReelDetails({ reel }: { reel: Reel }) {
   const names = friends?.people.map((person) => person.username);
   const row = "flex min-h-6 max-w-full items-center gap-1.5 self-start";
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 bg-linear-to-t from-black/75 via-black/35 to-transparent px-4 pt-20 pb-7 text-sm text-white max-md:pr-16 max-md:pb-27 [&>*]:pointer-events-auto">
-      <RepostBubble post={reel} />
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 bg-linear-to-t from-black/75 via-black/35 to-transparent px-4 pt-20 pb-7 text-sm text-white max-md:pr-16 max-md:pb-27 md:rounded-b-lg md:pr-16 beside:right-full beside:left-auto beside:w-[min(320px,50cqw-50%)] beside:bg-none beside:pr-6 beside:pb-4 beside:pl-4 beside:text-ink [&>*]:pointer-events-auto">
+      {/* Бознашри худам дар компютер ҳам болои видео мемонад. */}
+      <RepostBubble
+        post={reel}
+        className="beside:absolute beside:bottom-4 beside:left-full beside:ml-4"
+      />
       {names?.[0] && (
         <p className={row}>
           <Users className="size-4 shrink-0" aria-hidden="true" />
@@ -52,7 +56,11 @@ export function ReelDetails({ reel }: { reel: Reel }) {
         </SafeLink>
       )}
       {audio ? (
-        <SafeLink href={`/audio/${audio.id}`} className={row}>
+        // Дар компютер садо бо расмчаи худ дар зери тугмаҳо аст (ReelActions.tsx).
+        <SafeLink
+          href={`/audio/${audio.id}`}
+          className={`${row} beside:hidden`}
+        >
           <Music2 className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{audioTitle(t, audio)}</span>
         </SafeLink>
@@ -86,7 +94,7 @@ function Follow({ reel }: { reel: Reel }) {
           fromPostId: reel.id,
         })
       }
-      className="h-8 shrink-0 rounded-lg border border-white/60 px-3 text-sm font-semibold hover:bg-white/15 disabled:opacity-60"
+      className="h-8 shrink-0 rounded-lg border border-white/60 px-3 text-sm font-semibold hover:bg-white/15 disabled:opacity-60 beside:border-0 beside:px-1 beside:text-link beside:hover:bg-transparent beside:hover:opacity-70"
     >
       {status === "ACCEPTED"
         ? t.profile.followed
@@ -132,7 +140,7 @@ function Text({ text }: { text: string }) {
         <button
           type="button"
           aria-expanded={open}
-          className="min-h-6 text-white/80"
+          className="min-h-6 text-white/80 beside:text-muted"
           onClick={() => setOpen(!open)}
         >
           {open ? t.posts.less : t.posts.more}
