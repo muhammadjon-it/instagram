@@ -43,6 +43,8 @@
   - **Ба Ваҳоб гуфтан (023, вазифаи ӯ буд):** иваз шуд `features/direct/`, `features/settings/{sections,SettingsSection,messages}`, `features/profile/ProfileHeader.tsx`; сервер `services/{conversation,message,chatEvents,chatCards,chatRows,group,share,restriction,hiddenWords,dataExport}.js`, `config.js`, `server.js`. Нав: `services/{peopleLists,channel}.js`. Дар клиент emoji ва овозро бо `canReact(chat)` санҷед, на бо `chat.canSend`.
   - **026 (`changes/026-post-tools/`):** матни слайд, тартиби слайдҳо, муқоваи тӯр, таҳрири шарҳ, гирифтани бознашр, қатори «Ба қарибӣ тамом мешавад». Тестҳои сервер иҷро нашудаанд, e2e навишта нашудааст. Migration: `20261226210000_post_tools`. ADR-0042 тасдиқ мехоҳад.
   - **Ба Ваҳоб гуфтан (026):** дар файлҳои ӯ иваз шуд: `features/profile/useProfile.ts`, `services/{profileContent,notify}.js`.
+  - **032 (`changes/032-demo-ads/`):** холҳои виртуалӣ, «Продвигать», таблиғ дар Home, идора дар `/business`. Мондааст: Reels ва Explore. Тестҳои сервер иҷро нашудаанд. Migration: `20261226220000_demo_ads`.
+  - **Ба Ваҳоб гуфтан (032):** дар файлҳои ӯ иваз шуд: `features/business/Dashboard.tsx`, `services/scheduled.js`.
 - **013 ва 014 (2026-12-26):** ҳамаи код навишта шуд, typecheck ва build гузаштанд. **Тестҳо навишта, вале иҷро нашудаанд** (Муҳаммадҷон гуфт, то фармони ӯ тест накунем), пас ин ду вазифа ҳанӯз исбот нестанд. Тавсиф: `specs/{direct,notes,instants,calls}.md`, фарқ аз нақша дар Log-и `changes/{013-direct-extras,014-groups-calls}/plan.md`.
   - Қадами баъдӣ: «утверждаю 013 ва 014» аз Муҳаммадҷон, баъди фармони ӯ тестҳои 017, 013, 014, 042. Код аллакай push шудааст.
   - Занг: ҳолаташ дар хотираи сервер аст; байни шабакаҳои гуногун `ICE_SERVERS` ва HTTPS лозим (`docs/database-setup.md`).

@@ -1,6 +1,9 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    adExists: "Ин мавод аллакай таблиғ мешавад",
+    notEnoughPoints: "Хол намерасад",
+    adEnded: "Таблиғ аллакай тамом шудааст",
     commentTimeOver: "Шарҳро танҳо дар 15 дақиқаи аввал иваз кардан мумкин аст",
     listEmpty: "Дар ин рӯйхат касе нест",
     listLimit: "То 10 рӯйхат сохтан мумкин аст",
@@ -93,6 +96,9 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    adExists: "Эта публикация уже продвигается",
+    notEnoughPoints: "Не хватает баллов",
+    adEnded: "Реклама уже завершена",
     commentTimeOver: "Комментарий можно изменить только в первые 15 минут",
     listEmpty: "В этом списке никого нет",
     listLimit: "Можно создать до 10 списков",
@@ -182,6 +188,9 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    adExists: "This post is already promoted",
+    notEnoughPoints: "Not enough points",
+    adEnded: "The ad has already ended",
     commentTimeOver: "A comment can be edited only in the first 15 minutes",
     listEmpty: "There is nobody in this list",
     listLimit: "You can create up to 10 lists",

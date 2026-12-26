@@ -253,6 +253,9 @@ model Account {
   storyHiddenFrom    StoryHidden[]             @relation("storyHiddenOwner")
   storyHiddenBy      StoryHidden[]             @relation("storyHiddenTarget")
   adminOf            Conversation[]
+  ads                Ad[]
+  adViews            AdView[]
+  points             PointEntry[]
   noteComments       NoteComment[]
   highlights         Highlight[]
   // Аз кай боз Private аст: Remix-ҳои маводи он баъди 24 соат нест мешаванд (R-085)
@@ -413,6 +416,7 @@ model Media {
 
 model Post {
   id            String           @id @default(cuid())
+  ads           Ad[]
   // Муаллиф бознашрҳоро гирифт ва манъ кард (R-196)
   repostsOff    Boolean          @default(false)
   // Қисми намоёни муқова дар тӯр, 0–100 % (R-194)
@@ -1263,6 +1267,75 @@ model SavedAudio {
 }
 
 // Интихоби муаллиф, то 3 (R-067). Ҳештеги ҳамном низ мавзӯъ аст: services/topics.js
+// Таблиғи намоишӣ бо холҳои виртуалӣ (R-230 – R-233)
+enum AdGoal {
+  PROFILE
+  CONTACT
+  VIEWS
+}
+
+enum AdState {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum PointKind {
+  GRANT
+  BUDGET
+  REFUND
+}
+
+model Ad {
+  id        String    @id @default(cuid())
+  accountId String
+  // null: мавод ҳазф шуд, таблиғ қатъ мешавад
+  postId    String?
+  goal      AdGoal
+  topics    Topic[]
+  budget    Int
+  spent     Int       @default(0)
+  // Моҳе, ки холаш сарф мешавад: «2026-12»
+  month     String
+  state     AdState   @default(ACTIVE)
+  createdAt DateTime  @default(now())
+  endsAt    DateTime
+  endedAt   DateTime?
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post?     @relation(fields: [postId], references: [id], onDelete: SetNull)
+  views     AdView[]
+
+  @@index([state, endsAt])
+  @@index([accountId, createdAt])
+  @@index([postId])
+}
+
+model AdView {
+  id        String   @id @default(cuid())
+  adId      String
+  viewerId  String
+  createdAt DateTime @default(now())
+  ad        Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  viewer    Account  @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@index([adId, viewerId, createdAt])
+  @@index([viewerId])
+}
+
+// Таърихи холҳо: ҳар гирифтан, буҷа ва баргашт
+model PointEntry {
+  id        String    @id @default(cuid())
+  accountId String
+  month     String
+  kind      PointKind
+  amount    Int
+  adId      String?
+  createdAt DateTime  @default(now())
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, month])
+}
+
 model PostTopic {
   postId String
   topic  Topic

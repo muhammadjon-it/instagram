@@ -14,6 +14,7 @@ import calls from "@/features/calls/messages";
 import profile from "@/features/profile/messages";
 import chatCards from "@/features/direct/cardMessages";
 import reelExtras from "@/features/reels/extraMessages";
+import ads from "@/features/ads/messages";
 import lists from "@/features/lists/messages";
 import channels from "@/features/channels/messages";
 import profileExtras from "@/features/profile/extraMessages";
@@ -50,6 +51,7 @@ const parts = {
   profileExtras,
   chatCards,
   reelExtras,
+  ads,
   lists,
   postTools,
   channels,

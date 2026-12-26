@@ -3,6 +3,8 @@
 import { cn } from "cn";
 import { Heart, MessageCircle } from "lucide-react";
 import { useState } from "react";
+import { PromoteButton } from "@/features/ads/Promote";
+import { useMe } from "@/features/auth/session";
 import type { Post } from "@/features/posts/api";
 import { formatCount } from "@/features/profile/format";
 import { MessagesIcon } from "@/features/shell/NavIcons";
@@ -33,6 +35,11 @@ export function PostActions({
   const t = useT();
   const { locale } = useLocale();
   const like = useLikePost(post);
+  const me = useMe();
+  const canPromote =
+    post.authorId === me.id &&
+    me.accountType === "BUSINESS" &&
+    post.state === "PUBLISHED";
   const [dialog, setDialog] = useState<"likers" | "comments" | "share" | null>(
     null,
   );
@@ -48,6 +55,11 @@ export function PostActions({
   );
   return (
     <div className={cn("text-sm", beside ? "px-1 pt-1" : "px-4 md:px-1")}>
+      {canPromote && (
+        <div className="px-2 py-1">
+          <PromoteButton item={post} className="w-full" />
+        </div>
+      )}
       <div
         className={cn(
           "flex items-center",

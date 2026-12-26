@@ -1,8 +1,10 @@
 "use client";
 
+import { PromoteButton } from "@/features/ads/Promote";
+import { useMe } from "@/features/auth/session";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Copy, Heart, MessageCircle, Pin, Repeat2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { postPath, type Post } from "@/features/posts/api";
 import { Thumb } from "@/features/posts/Thumb";
@@ -29,6 +31,10 @@ export function PostGrid({
   onOpen?: (id: string) => void;
 }) {
   const router = useRouter();
+  const me = useMe();
+  // Танҳо дар профили худ ва танҳо Business (R-231).
+  const canPromote =
+    usePathname() === `/${me.username}` && me.accountType === "BUSINESS";
   const [openId, setOpenId] = useState<string | null>(null);
   const open = ({ id, isReel }: ContentItem) => {
     onOpen?.(id);
@@ -43,8 +49,14 @@ export function PostGrid({
     <>
       <ul className={PROFILE_GRID}>
         {items.map((item, index) => (
-          <li key={item.id}>
+          <li key={item.id} className="group/tile relative">
             <Tile item={item} index={index + 1} onOpen={() => open(item)} />
+            {canPromote && item.kind === "posts" && (
+              <PromoteButton
+                item={item}
+                className="absolute inset-x-2 bottom-2 z-10 opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100 max-md:hidden"
+              />
+            )}
           </li>
         ))}
       </ul>

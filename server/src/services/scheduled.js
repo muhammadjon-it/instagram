@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { AppError, forbidden, invalid } from "../utils/errors.js";
 import { createMessageService, openChat, readBody } from "./message.js";
+import { endAds } from "./ads.js";
 import { publishDue } from "./publishPlan.js";
 import { sendSaveReminders } from "./save.js";
 import { sendPlanReminders } from "./chatCards.js";
@@ -166,6 +167,7 @@ export function createScheduler({
     await sendReminders(db, now?.()).catch(log);
     await sendSaveReminders(db, now?.()).catch(log);
     await sendPlanReminders(db, now?.()).catch(log);
+    await endAds(db, now?.()).catch(log);
     const { ids = [], keys = [] } =
       (await sweepVanished(db, {
         now: now?.(),

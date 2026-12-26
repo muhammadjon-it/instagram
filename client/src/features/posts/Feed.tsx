@@ -1,5 +1,7 @@
 "use client";
 
+import { useNextAds } from "@/features/ads/api";
+import { FeedAd } from "@/features/ads/FeedAd";
 import { cn } from "cn";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -124,6 +126,11 @@ function Posts({ variant }: { variant: Variant }) {
           post.author.followStatus === "ACCEPTED" ||
           notes[post.id] === "noSuggest"),
     );
+  const next = useNextAds(variant === "for-you").data?.ads;
+  const ads =
+    variant === "for-you"
+      ? next?.filter((ad) => !posts?.some((post) => post.id === ad.post.id))
+      : undefined;
   const choose = () => setChoosing(true);
   return (
     <>
@@ -148,6 +155,10 @@ function Posts({ variant }: { variant: Variant }) {
               <Fragment key={post.id}>
                 <FeedPost post={post} forYou={variant === "for-you"} />
                 {index === Math.min(1, posts.length - 1) && <EndingStories />}
+                {/* Як таблиғ дар 8 мавод, танҳо For You (R-232). */}
+                {index % 8 === 3 && ads?.[(index - 3) / 8] && (
+                  <FeedAd ad={ads[(index - 3) / 8]} />
+                )}
                 {variant === "for-you" &&
                   index === BEFORE_PEOPLE - 1 &&
                   posts.length > BEFORE_PEOPLE && <SuggestionCards />}
