@@ -31,7 +31,7 @@ const press = async (page, target, key, times) => {
 const start = async (page, account) => {
   const me = account ?? (await addAccount("creator"));
   await signIn(page, me.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await page.getByRole("button", { name: "Create" }).first().click();
   await page.getByRole("menuitem", { name: "Reel", exact: true }).click();
   await expect(box(page)).toBeVisible();

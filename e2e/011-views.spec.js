@@ -36,9 +36,10 @@ test("[011-AC10] a photo counts after a second on the screen, once per appearanc
     where: { authorId: author.id },
     orderBy: { publishedAt: "asc" },
   });
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, fan.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(cards(page)).toHaveCount(5);
   await expect.poll(() => viewsOf(id)).toBe(1);
   await settle(page);
@@ -75,6 +76,7 @@ test("[011-AC11] a carousel is one view for all slides, a video counts every sta
   const single = await publish(page, author, [{ ...short, durationMs: 2000 }], {
     caption: "video",
   });
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, fan.username);
   await page.goto(`/p/${carousel}`);
@@ -119,6 +121,7 @@ test("[011-AC10] [011-AC13] the window over the profile grid counts too, the aut
   };
   await open();
   expect(await viewsOf(id)).toBe(0);
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, fan.username);
   await open();
@@ -130,6 +133,7 @@ test("[011-AC26] a failed view record does not disturb the feed", async ({
 }) => {
   const [author, fan] = await people();
   await publish(page, author, [await photo()], { caption: "calm" });
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, fan.username);
   let asked = 0;
@@ -137,7 +141,7 @@ test("[011-AC26] a failed view record does not disturb the feed", async ({
     asked += 1;
     return route.fulfill({ status: 500, json: { code: "INTERNAL" } });
   });
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect.poll(() => asked).toBe(1);
   await expect(cards(page)).toHaveCount(1);
   await expect(page.locator("p[role=alert]")).toHaveCount(0);
@@ -156,6 +160,7 @@ test("[011-AC19] every opening of a Business profile is a visit", async ({
   await signIn(page, me.username);
   await page.goto(`/${me.username}`);
   await expect(page.getByRole("tab").first()).toBeVisible();
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, fan.username);
   for (const count of [1, 2]) {
@@ -173,6 +178,7 @@ test("[011-AC12] every opening of a Story counts, the owner sees each viewer onc
 }) => {
   const [author, fan] = await people();
   const { id } = await addStory(page, author);
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, fan.username);
   for (const count of [1, 2]) {

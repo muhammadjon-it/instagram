@@ -28,7 +28,22 @@ async function readData(db, accountId) {
     where: { id: accountId },
     include: { profile: true, business: true },
   });
+  const chosen = {
+    where: { accountId },
+    select: { postId: true, createdAt: true },
+    ...order,
+  };
+  const listed = {
+    where: { ownerId: accountId, target: visibleAccount },
+    select: { createdAt: true, target: name },
+    ...order,
+  };
   const [
+    favorites,
+    notSuggested,
+    hiddenWords,
+    preferences,
+    hiddenPosts,
     closeFriends,
     highlights,
     storyAnswers,
@@ -40,6 +55,14 @@ async function readData(db, accountId) {
     likes,
     messages,
   ] = await Promise.all([
+    db.favorite.findMany(listed),
+    db.suggestionBlock.findMany(listed),
+    db.hiddenWord.findMany({ where: { ownerId: accountId }, ...order }),
+    db.postPreference.findMany({
+      ...chosen,
+      select: { ...chosen.select, kind: true },
+    }),
+    db.hiddenPost.findMany(chosen),
     db.closeFriend.findMany({
       where: { ownerId: accountId, friend: visibleAccount },
       select: { createdAt: true, friend: name },
@@ -107,6 +130,10 @@ async function readData(db, accountId) {
     status: row.status,
     createdAt: row.createdAt,
   });
+  const target = (row) => ({
+    username: row.target.username,
+    createdAt: row.createdAt,
+  });
   const item = (row) => ({
     id: row.id,
     state: row.state,
@@ -164,6 +191,14 @@ async function readData(db, accountId) {
       username: friend.username,
       createdAt,
     })),
+    favorites: favorites.map(target),
+    contentPreferences: {
+      posts: preferences,
+      hiddenPosts,
+      notSuggested: notSuggested.map(target),
+      hiddenWords: hiddenWords.map(({ word }) => word),
+      resetAt: account.tasteSince,
+    },
     storyAnswers: storyAnswers.map(({ element, ...row }) => ({
       ...element,
       ...row,

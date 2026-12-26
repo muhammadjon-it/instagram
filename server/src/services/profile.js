@@ -77,6 +77,7 @@ export function createProfileService(db) {
           select: { ownerId: true },
         },
         restrictedBy: { where: { ownerId: viewerId } },
+        favoriteOf: { where: { ownerId: viewerId }, select: { ownerId: true } },
       },
     });
     // Ҳисобе, ки бинандаро бастааст, аз номавҷуд фарқ надорад.
@@ -96,6 +97,7 @@ export function createProfileService(db) {
       isOwner,
       followStatus,
       followsMe: row.following.length > 0,
+      favorite: row.favoriteOf.length > 0,
       restriction,
     };
     // Ҳисоби бастаи худро танҳо барои Unblock мебинем.

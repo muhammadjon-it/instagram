@@ -25,7 +25,7 @@ export type Content =
   "TEXT" | "IMAGE" | "VIDEO" | "VOICE" | "POST" | "STORY" | "PROFILE";
 export type Chat = {
   id: string;
-  folder: "CHATS" | "REQUESTS";
+  folder: "CHATS" | "REQUESTS" | "HIDDEN";
   pending: boolean; // дархости ҳанӯз қабулнашуда
   restricted: boolean;
   blocked: boolean;
@@ -106,6 +106,7 @@ export type AnyMessage = Message | (Base & { unsent: true });
 type ListPage = {
   conversations: Chat[];
   requestCount: number;
+  hiddenCount: number;
   nextCursor: string | null;
 };
 type MessagesPage = { messages: AnyMessage[]; nextCursor: string | null };
@@ -118,7 +119,14 @@ export type ChatData = {
   synced: number;
 };
 
-export type Folder = "chats" | "requests";
+// hidden: дархостҳо бо калимаи Hidden Words (R-127)
+const FOLDERS = ["chats", "requests", "hidden"] as const;
+export type Folder = (typeof FOLDERS)[number];
+export const FOLDER_PATHS: Record<Chat["folder"], string> = {
+  CHATS: "/direct",
+  REQUESTS: "/direct/requests",
+  HIDDEN: "/direct/requests/hidden",
+};
 const LIST = ["direct"];
 export const chatKey = (id: string) => ["direct-chat", id];
 
@@ -183,9 +191,9 @@ export const patchChat = (
   change: (data: ChatData) => ChatData,
 ) => client.setQueryData<ChatData>(chatKey(id), (data) => data && change(data));
 
-// Сатри чат дар ҳарду рӯйхат аз рӯйи ҳолати нав.
+// Сатри чат дар ҳамаи рӯйхатҳо аз рӯйи ҳолати нав.
 export function patchList(client: QueryClient, chat: Chat) {
-  for (const folder of ["chats", "requests"] as const)
+  for (const folder of FOLDERS)
     client.setQueryData<InfiniteData<ListPage, string | null>>(
       [...LIST, folder],
       (data) => {

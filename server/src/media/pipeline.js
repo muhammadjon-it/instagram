@@ -21,7 +21,7 @@ export function createMediaPipeline({
   let closed = false;
   let sweeper;
   const waiting = new Set();
-  // Reel-ҳои кӯҳнае, ки Cover ва садояшон сохта нашуд: дар ин бозоғозӣ дигар кӯшиш намешавад.
+  // Видеоҳои кӯҳнае, ки Cover-ашон сохта нашуд: дар ин бозоғозӣ дигар кӯшиш намешавад.
   const skipped = new Set();
   const timers = new Set();
 
@@ -49,6 +49,7 @@ export function createMediaPipeline({
       },
     };
   }
+  const isVideo = (media) => media.mimeType.startsWith("video/");
   const displayOf = (displayKey, copy) => ({
     displayKey,
     displayMimeType: copy.mimeType,
@@ -75,9 +76,17 @@ export function createMediaPipeline({
     // Файли буридашуда ҳамеша нусха медиҳад, вагарна қисми пинҳонкарда дастрас мемонад (ADR-0032).
     const useCopy =
       copy.cropped || copy.required || copy.byteSize < Number(media.byteSize);
-    return {
-      data: useCopy ? displayOf(await outputs.commit(output), copy) : {},
-    };
+    const data = useCopy ? displayOf(await outputs.commit(output), copy) : {};
+    if (!media.post || !isVideo(media)) return { data };
+    const file = storage.pathOf(data.displayKey ?? media.objectKey);
+    return { data: { ...data, ...(await makePoster(file, outputs)) } };
+  }
+
+  // Акси пешнамоиши видеои пост: шабака пеш аз кушодан худи видеоро бор намекунад (R-073).
+  async function makePoster(video, outputs) {
+    const poster = await outputs.temp();
+    await renderPoster({ video, output: poster });
+    return { posterKey: await outputs.commit(poster) };
   }
 
   // Cover ва садои аслии Reel-и тайёр (ADR-0038).
@@ -179,19 +188,22 @@ export function createMediaPipeline({
     // Draft то нашр коркард намешавад (010-AC24).
     if (media?.post?.state === "DRAFT") return;
     const isReel = media?.post?.kind === "REEL";
-    // Reel-и пеш аз 010 ё намоишӣ: видео тайёр аст, танҳо Cover ва садо намерасанд.
-    const old = isReel && media.state === "PUBLISHED" && !media.posterKey;
+    // Видеои пеш аз 010, 012 ё намоишӣ: он тайёр аст, танҳо Cover (ва садои Reel) намерасад.
+    const old =
+      media?.post &&
+      isVideo(media) &&
+      media.state === "PUBLISHED" &&
+      !media.posterKey;
     if (!media?.objectKey || !(media.state === "PROCESSING" || old)) return;
     const outputs = createOutputs();
     try {
       const file = storage.pathOf(media.displayKey ?? media.objectKey);
+      const finish = async () =>
+        isReel
+          ? finishReel(media, outputs, file, (await probeMedia(file))?.hasAudio)
+          : { data: await makePoster(file, outputs) };
       const made = old
-        ? await finishReel(
-            media,
-            outputs,
-            file,
-            (await probeMedia(file))?.hasAudio,
-          )
+        ? await finish()
         : await (isReel ? makeReel : makeCopy)(media, outputs);
       await db.$transaction(async (tx) => {
         await lockPosts(tx, mediaId);
@@ -270,13 +282,14 @@ export function createMediaPipeline({
         orderBy: { queuedAt: "asc" },
         select: { id: true },
       });
-      // Reel-ҳои кӯҳна баъди корҳои нав.
+      // Видеоҳои кӯҳна баъди корҳои нав.
       const old = await db.media.findMany({
         where: {
           state: "PUBLISHED",
           posterKey: null,
           objectKey: { not: null },
-          post: { kind: "REEL" },
+          postId: { not: null },
+          mimeType: { startsWith: "video/" },
         },
         orderBy: { createdAt: "desc" },
         select: { id: true },

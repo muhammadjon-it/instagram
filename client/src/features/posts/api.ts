@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { SESSION_KEY, type Session } from "@/features/auth/session";
+import { dropPosts, patchPost } from "@/features/interactions/patchPost";
 import type { FollowStatus } from "@/features/profile/useProfile";
 import type { Ring } from "@/features/stories/api";
 import { api, toError, type ApiError } from "@/shared/api/client";
@@ -21,7 +22,7 @@ export type Media = {
   width: number | null;
   height: number | null;
   durationMs: number | null;
-  poster?: string; // Cover-и Reel
+  poster?: string; // Cover-и Reel ё кадри аввали видео
 };
 export type Audio = {
   id: string;
@@ -60,7 +61,7 @@ export type Post = {
     displayName: string | null;
     avatarMediaId: string | null;
     ring?: Ring; // ҳалқаи Story
-    followStatus?: FollowStatus; // танҳо дар Reel
+    followStatus: FollowStatus;
   };
   state: "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED" | "ARCHIVED";
   caption: string | null;
@@ -78,6 +79,8 @@ export type Post = {
   canRepost: boolean;
   pinned: boolean;
   viewer: { liked: boolean; saved: boolean; reposted: boolean };
+  // Танҳо дар For You: бознашри охирини обунаҳо (R-033)
+  repostedBy?: { username: string; note: string | null; count: number } | null;
 };
 // Reel дар плеери худ кушода мешавад.
 export const postPath = ({ id, kind }: Pick<Post, "id" | "kind">) =>
@@ -89,16 +92,22 @@ type FeedPage = {
   topCursor: string | null;
 };
 
-const FEED = ["feed"];
+export type Variant = "for-you" | "following" | "favorites";
 const PENDING = ["posts-pending"];
-const readFeed = (cursor: string | null) =>
-  api<FeedPage>(`/feed${cursor ? `?cursor=${cursor}` : ""}`);
+const readFeed = (variant: Variant, cursor: string | null) =>
+  api<FeedPage>(`/feed?variant=${variant}${cursor ? `&cursor=${cursor}` : ""}`);
+// Рӯйхати тавсия баъди бозоғозии сервер аз нав сохта мешавад: такрорҳо ин ҷо мераванд (ADR-0040).
+export const uniquePosts = <Item extends Post>(pages: { posts: Item[] }[]) => [
+  ...new Map(
+    pages.flatMap((page) => page.posts).map((post) => [post.id, post]),
+  ).values(),
+];
 
 // Лента худкор аз нав пурсида намешавад, вагарна матн зери чашми хонанда меҷаҳад.
-export const useFeed = () =>
+export const useFeed = (variant: Variant) =>
   useInfiniteQuery({
-    queryKey: FEED,
-    queryFn: ({ pageParam }) => readFeed(pageParam),
+    queryKey: ["feed", variant],
+    queryFn: ({ pageParam }) => readFeed(variant, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
     staleTime: Infinity,
@@ -108,21 +117,27 @@ export const useFeed = () =>
   });
 
 // Саҳифаи аввалро меорад ва танҳо баъди муваффақият ба ҷойи лентаи кӯҳна мегузорад.
-export async function reloadFeed(client: QueryClient) {
-  await client.cancelQueries({ queryKey: FEED });
-  const page = await readFeed(null);
-  client.setQueryData<InfiniteData<FeedPage, string | null>>(FEED, {
+export async function reloadFeed(client: QueryClient, variant: Variant) {
+  const queryKey = ["feed", variant];
+  await client.cancelQueries({ queryKey });
+  const page = await readFeed(variant, null);
+  client.setQueryData<InfiniteData<FeedPage, string | null>>(queryKey, {
     pages: [page],
     pageParams: [null],
   });
-  client.resetQueries({ queryKey: ["feed-new"] });
+  client.resetQueries({ queryKey: ["feed-new", variant] });
 }
 
-export const useHasNew = (topCursor: string | null | undefined) =>
+export const useHasNew = (
+  variant: Variant,
+  topCursor: string | null | undefined,
+) =>
   useQuery({
-    queryKey: ["feed-new", topCursor],
+    queryKey: ["feed-new", variant, topCursor],
     queryFn: () =>
-      api<{ hasNew: boolean }>(`/feed/new?after=${topCursor ?? ""}`),
+      api<{ hasNew: boolean }>(
+        `/feed/new?variant=${variant}&after=${topCursor ?? ""}`,
+      ),
     enabled: topCursor !== undefined,
     staleTime: 0,
     refetchInterval: ({ state }) => (state.data?.hasNew ? false : 30_000),
@@ -172,6 +187,7 @@ export function useEditPost(id: string) {
       api<Post>(`/posts/${id}`, { method: "PATCH", body: { caption } }),
     onSuccess(post) {
       client.setQueryData(["post", id], post);
+      patchPost(client, id, (old) => ({ ...old, ...post }));
       return refreshOwnPosts(client);
     },
   });
@@ -193,7 +209,10 @@ export function useDeletePost(id: string) {
         const reason = await readPost(id).catch((e: ApiError) => e);
         if (!("status" in reason) || reason.status !== 403) throw error;
       }),
-    onSuccess: () => refreshOwnPosts(client),
+    onSuccess() {
+      dropPosts(client, (post) => post.id === id);
+      return refreshOwnPosts(client);
+    },
   });
 }
 

@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 
 // Чатҳои дунафараи бинанда бо папка (ADR-0037). Ягона ҷое, ки қоидаи R-129 ҳисоб мешавад:
 // Restrict → REQUESTS; қабулшуда, навиштагӣ ё Follow → CHATS; паёми дигарон → REQUESTS.
+// Дархосте, ки калимаи Hidden Words дорад → HIDDEN (R-127).
 export const readChats = (
   db,
   viewerId,
@@ -33,6 +34,8 @@ export const readChats = (
             AND m."seq" > me."clearedSeq") AS "lastSeq",
         EXISTS (SELECT 1 FROM "Message" m
           WHERE ${incoming} AND m."seq" > me."clearedSeq") AS "hasIncoming",
+        EXISTS (SELECT 1 FROM "Message" m
+          WHERE ${incoming} AND m."seq" > me."clearedSeq" AND m."flagged") AS "flagged",
         (SELECT count(*)::int FROM "Message" m
           WHERE ${incoming} AND m."seq" > greatest(me."clearedSeq", me."seenSeq")) AS "unread"
       FROM "ConversationParticipant" me
@@ -46,7 +49,8 @@ export const readChats = (
       FROM chat
     ), x AS (
       SELECT sorted.*,
-        CASE WHEN "restricted" OR "pending" THEN 'REQUESTS' ELSE 'CHATS' END AS "folder"
+        CASE WHEN NOT ("restricted" OR "pending") THEN 'CHATS'
+          WHEN "flagged" THEN 'HIDDEN' ELSE 'REQUESTS' END AS "folder"
       FROM sorted
     )
     SELECT * FROM x WHERE ${where}

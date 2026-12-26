@@ -54,7 +54,7 @@ test("[011-AC2] [011-AC9] [011-AC15] [011-AC21] [011-AC23] [011-AC25] two people
   await two.keyboard.press("Escape");
   await button(two, "Follow").click();
   await expect(button(two, "Following")).toBeVisible();
-  await two.goto("/");
+  await two.goto("/?variant=following");
   const card = cards(two).first();
   await button(card, "Like").click();
   await button(card, "Save").click();

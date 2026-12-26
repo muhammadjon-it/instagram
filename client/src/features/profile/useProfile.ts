@@ -40,6 +40,7 @@ export type Profile = {
   canView: boolean;
   followStatus: FollowStatus;
   followsMe: boolean;
+  favorite: boolean; // дар рӯйхати Favorites-и бинанда
   restriction: Restriction;
   // null: ин ҳисобро худи бинанда бастааст
   counts: { posts: number; followers: number; following: number } | null;
@@ -135,7 +136,7 @@ const setPersonStatus = (
       items.map((item) => (item.id === id ? { ...item, followStatus } : item)),
     ),
   );
-// Ҳамон шахс дар огоҳиномаҳо (actor) ва натиҷаҳои ҷустуҷӯ (accounts) низ меояд.
+// Ҳамон шахс дар огоҳиномаҳо (actor), натиҷаҳои ҷустуҷӯ ва тавсияи ҳисобҳо (accounts) низ меояд.
 type Lists = {
   notifications?: { actor: { id: string; followStatus: FollowStatus } }[];
   accounts?: { id: string; followStatus: FollowStatus }[];
@@ -145,7 +146,7 @@ function setStatusElsewhere(
   id: string,
   followStatus: FollowStatus,
 ) {
-  for (const key of ["notifications", "search"])
+  for (const key of ["notifications", "search", "suggestions"])
     client.setQueriesData<InfiniteData<Lists>>(
       { queryKey: [key] },
       (data) =>

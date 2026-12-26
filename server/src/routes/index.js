@@ -9,6 +9,12 @@ import { closeFriendsRoutes } from "./closeFriends.routes.js";
 import { collectionRoutes } from "./collection.routes.js";
 import { commentRoutes } from "./comment.routes.js";
 import { conversationRoutes } from "./conversation.routes.js";
+import {
+  exploreRoutes,
+  favoriteRoutes,
+  hiddenWordRoutes,
+  recommendationRoutes,
+} from "./explore.routes.js";
 import { feedRoutes } from "./feed.routes.js";
 import { followRoutes } from "./follow.routes.js";
 import { hiddenPostRoutes } from "./hiddenPost.routes.js";
@@ -45,6 +51,10 @@ apiRoutes.use("/profiles", profileRoutes);
 apiRoutes.use("/follows", followRoutes);
 apiRoutes.use("/posts", postRoutes);
 apiRoutes.use("/feed", feedRoutes);
+apiRoutes.use("/explore", exploreRoutes);
+apiRoutes.use("/recommendations", recommendationRoutes);
+apiRoutes.use("/favorites", favoriteRoutes);
+apiRoutes.use("/hidden-words", hiddenWordRoutes);
 apiRoutes.use("/stories", storyRoutes);
 apiRoutes.use("/highlights", highlightRoutes);
 apiRoutes.use("/close-friends", closeFriendsRoutes);

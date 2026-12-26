@@ -63,9 +63,10 @@ async function sendItem(item: Item, signal: AbortSignal) {
 }
 
 async function createPost(): Promise<string> {
-  const { items, ratio, caption } = get();
+  const { items, ratio, caption, topics } = get();
   const body = {
     caption,
+    topics,
     aspect: chosenAspect(ratio, items),
     media: items.map((item) => ({ id: item.uploadId, ...item.crop })),
   };

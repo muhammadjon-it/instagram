@@ -7,6 +7,7 @@ import { usePost, type Post } from "@/features/posts/api";
 import { Caption } from "@/features/posts/Caption";
 import { Carousel } from "@/features/posts/Carousel";
 import { OwnPostMenu } from "@/features/posts/OwnPostMenu";
+import { HeaderFollow } from "@/features/profile/FollowButton";
 import { LoadError } from "@/features/profile/LoadError";
 import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
@@ -20,6 +21,7 @@ import { Comments } from "./Comments";
 import { DoubleTapLike } from "./DoubleTapLike";
 import { PostActions } from "./PostActions";
 import { PostMenu } from "./PostMenu";
+import { PostNote, useTasteNote } from "./PostNote";
 import { RowsSkeleton } from "./RowsSkeleton";
 
 // Баландии файл: то 852px, вале паҳнояш бо панел ва ду тирча дар экран меғунҷад.
@@ -129,6 +131,7 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
   const date = new Date(post.publishedAt ?? post.createdAt);
   const aspect = post.aspect ?? 1;
   const published = post.state === "PUBLISHED";
+  const note = useTasteNote(post);
   const hasVideo = post.media.some((m) => m.mimeType.startsWith("video/"));
   const time = (
     <time
@@ -140,6 +143,13 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
     </time>
   );
   const media = <Carousel post={post} />;
+  if (note.covers)
+    return (
+      <div className="flex min-h-60 w-[min(480px,calc(100vw-160px))] flex-col justify-center">
+        <DialogTitle className="sr-only">{t.posts.by(username)}</DialogTitle>
+        <PostNote post={post} />
+      </div>
+    );
   return (
     <div
       className="flex h-[max(var(--size),min(480px,100dvh-48px))]"
@@ -172,9 +182,13 @@ function Content({ post, onClose }: { post: Post; onClose: () => void }) {
           {post.authorId === me.id ? (
             <OwnPostMenu post={post} onDeleted={onClose} />
           ) : (
-            <PostMenu post={post} />
+            <>
+              <HeaderFollow post={post} />
+              <PostMenu post={post} />
+            </>
           )}
         </div>
+        <PostNote post={post} />
         <Comments
           post={post}
           onNavigate={onClose}

@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useFail } from "@/features/interactions/api";
+import { setRefused } from "@/features/interactions/hiddenStore";
 import { patchPost } from "@/features/interactions/patchPost";
 import type { Audio, Post, ReelInfo } from "@/features/posts/api";
 import { api } from "@/shared/api/client";
@@ -67,7 +68,7 @@ export const useReel = (id: string | null) =>
       state.data?.state === "PROCESSING" ? 2000 : false,
   });
 
-export function useNote({ id, authorId }: Reel) {
+export function useNote({ id, authorId }: Pick<Post, "id" | "authorId">) {
   const client = useQueryClient();
   const onError = useFail();
   const preference = useMutation({
@@ -96,8 +97,10 @@ export function useNote({ id, authorId }: Reel) {
       api(`/profiles/${authorId}/suggestions`, {
         method: suggested ? "PUT" : "DELETE",
       }),
-    onSuccess: (_, suggested) =>
-      setNote(id, suggested ? undefined : "noSuggest"),
+    onSuccess(_, suggested) {
+      setNote(id, suggested ? undefined : "noSuggest");
+      setRefused(authorId, !suggested);
+    },
     onError,
   });
   return { preference, suggest };

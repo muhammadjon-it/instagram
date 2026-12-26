@@ -1,10 +1,10 @@
 import { Suspense } from "react";
+import { ExploreSkeleton } from "@/features/explore/ExploreGrid";
 import { SearchPage } from "@/features/search/SearchPage";
-import { PageLoading } from "@/shared/ui/PageLoading";
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<ExploreSkeleton />}>
       <SearchPage />
     </Suspense>
   );

@@ -13,6 +13,24 @@ const THANKS = {
   ru: "Спасибо большое! ❤️",
   en: "Thank you so much! ❤️",
 };
+// Мавзӯи ҳисоб → мавзӯи маводаш, то филтрҳои Explore холӣ набошанд (R-067).
+const TOPICS = {
+  animals: "ANIMALS",
+  books: "EDUCATION",
+  cars: "CARS",
+  code: "TECHNOLOGY",
+  coffee: "FOOD",
+  craft: "ART",
+  flowers: "NATURE",
+  food: "FOOD",
+  mountains: "TRAVEL",
+  nature: "NATURE",
+  photo: "PHOTOGRAPHY",
+  sea: "NATURE",
+  sky: "PHOTOGRAPHY",
+  sport: "SPORTS",
+  travel: "TRAVEL",
+};
 // ID дар cursor-и саҳифабандӣ меравад: танҳо \w ва то 100 аломат (services/cursor.js).
 const slug = (username) => username.replaceAll(".", "_");
 const shortId = (text) =>
@@ -44,6 +62,7 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
     followEvent: [],
     post: [],
     postTag: [],
+    postTopic: [],
     like: [],
     comment: [],
     commentLike: [],
@@ -208,6 +227,10 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
     return text.split(" => ");
   };
 
+  const addTopic = (postId, theme) => {
+    const topic = TOPICS[theme];
+    if (topic) rows.postTopic.push({ postId, topic });
+  };
   const addComments = (post, theme) => {
     const people = shuffle(
       ids.filter((id) => id !== post.authorId && canSee(id, post.authorId)),
@@ -305,6 +328,7 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
           { postId: id, position },
         ),
       );
+      addTopic(id, item.theme);
       for (const tag of tagsIn(caption)) {
         rows.postTag.push({ postId: id, tag });
         tagTotals[tag] = (tagTotals[tag] ?? 0) + 1;
@@ -377,6 +401,7 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
         createdAt: publishedAt,
         publishedAt,
       });
+      addTopic(id, item.theme);
       addMedia(ref, authorId, "reel", publishedAt, { postId: id, position: 0 });
     });
     item.stories.forEach((ref, index) => {

@@ -219,6 +219,11 @@ model Account {
   followerEvents     FollowEvent[]             @relation("followEventTarget")
   profileViews       ProfileView[]             @relation("profileViewTarget")
   viewedProfiles     ProfileView[]             @relation("profileViewer")
+  // Reset Recommendations: амалҳои пеш аз ин лаҳза ба тавсия хол намедиҳанд (R-074)
+  tasteSince         DateTime?
+  favorites          Favorite[]                @relation("favoriteOwner")
+  favoriteOf         Favorite[]                @relation("favoriteTarget")
+  hiddenWords        HiddenWord[]
 
   @@index([state, deleteAt])
 }
@@ -386,6 +391,8 @@ model Comment {
   parentId  String?
   body      String
   state     CommentState  @default(VISIBLE)
+  // Калимаи Hidden Words-и соҳиби пост дорад: танҳо ӯ ва нависанда мебинанд (R-127)
+  hidden    Boolean       @default(false)
   pinnedAt  DateTime?
   createdAt DateTime      @default(now())
   post      Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -707,6 +714,8 @@ model Message {
   cardId          String?
   editedAt        DateTime?
   unsentAt        DateTime?
+  // Калимаи Hidden Words-и қабулкунанда дорад: дархосташ ба папкаи пинҳон меравад (R-127)
+  flagged         Boolean           @default(false)
   createdAt       DateTime          @default(now())
   replyTo         Message?          @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies         Message[]         @relation("replies")
@@ -934,6 +943,29 @@ model SuggestionBlock {
 }
 
 // Корбар ин маводро ақаллан як бор мубодила кардааст: +8 танҳо як бор (R-068)
+// Favorites: танҳо байни обунаҳои қабулшуда (R-034). Бо қатъи обуна нест мешавад, services/followLog.js
+model Favorite {
+  ownerId   String
+  targetId  String
+  createdAt DateTime @default(now())
+  owner     Account  @relation("favoriteOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target    Account  @relation("favoriteTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, targetId])
+  @@index([targetId])
+}
+
+// Калима бо ҳарфи хурд нигоҳ дошта мешавад
+model HiddenWord {
+  id        String   @id @default(cuid())
+  ownerId   String
+  word      String
+  createdAt DateTime @default(now())
+  owner     Account  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, word])
+}
+
 model ShareMark {
   accountId String
   postId    String

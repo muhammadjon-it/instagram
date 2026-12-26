@@ -33,7 +33,7 @@ test("[006-AC1] [006-AC7] two accounts: like, comment, answer, save, repost, arc
     await expect(page.getByText(text)).toBeVisible();
   };
 
-  await reader.goto("/");
+  await reader.goto("/?variant=following");
   await button(cards(reader), "Like").click();
   await expect(button(reader, "1 like")).toBeVisible();
   await reader.goto(`/p/${postId}`);

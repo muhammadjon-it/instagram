@@ -45,6 +45,10 @@ export default {
         title: "Таърихи тамошо",
         hint: "Reels, ки шумо дидед",
       },
+      content: {
+        title: "Танзими мундариҷа",
+        hint: "Баргузида, тавсияҳо, калимаҳои пинҳон",
+      },
       business: {
         title: "Навъ ва абзорҳои аккаунт",
         hint: "Business, категория, тамос ва омор",
@@ -222,6 +226,10 @@ export default {
         title: "История просмотров",
         hint: "Видео Reels, которые вы смотрели",
       },
+      content: {
+        title: "Настройки контента",
+        hint: "Избранное, рекомендации, скрытые слова",
+      },
       business: {
         title: "Тип аккаунта и инструменты",
         hint: "Business, категория, контакты и статистика",
@@ -398,6 +406,10 @@ export default {
       history: {
         title: "Watch history",
         hint: "Reels you have watched",
+      },
+      content: {
+        title: "Content preferences",
+        hint: "Favorites, suggestions, hidden words",
       },
       business: {
         title: "Account type and tools",

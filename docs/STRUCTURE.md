@@ -34,7 +34,7 @@ prisma/                     база (муштарак)
 | `interactions` | 006    | лайк, шарҳ, захира, бознашр              | `/api/likes, /api/comments, /api/saves, /api/collections, /api/reposts, /api/reports, /api/hidden-posts` | `saved, archive`                           |
 | `stories`      | 008    | Stories, Archive, Highlights             | `/api/stories, /api/highlights, /api/close-friends`                                                                          | `stories`                                  |
 | `reels`        | 010    | плеер, Create Reel, садо, таърихи тамошо | `/api/reels, /api/audio`                                                                                 | `reels, audio, saved/audio`                |
-| `explore`      | 012    | Explore, For You, тавсияҳо               | `/api/explore, /api/recommendations`                                                                     | `explore`                                  |
+| `explore`      | 012    | Explore, тавсияҳо, Favorites, Hidden Words | `/api/explore, /api/recommendations, /api/favorites, /api/hidden-words` | `explore, explore/people, about, help, privacy, terms` |
 | `groups`       | 014    | чатҳои гурӯҳӣ                            | `/api/groups`                                                                                            | `(дар дохили direct)`                      |
 | `calls`        | 014    | занги аудио ва видео                     | `/api/calls`                                                                                             | `calls`                                    |
 

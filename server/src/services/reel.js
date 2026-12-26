@@ -13,7 +13,7 @@ import {
   toPostDto,
 } from "./publication.js";
 import { canDownload } from "./reelExtras.js";
-import { readTopics } from "./topics.js";
+import { readTopics, saveTopics } from "./topics.js";
 
 const MIN_LENGTH_MS = 1000;
 const MAX_DRAFTS = 100;
@@ -184,13 +184,6 @@ const lockReel = async (tx, authorId, id) => {
   if (row.kind !== "REEL") throw forbidden();
   return row;
 };
-const saveTopics = async (tx, postId, topics) => {
-  await tx.postTopic.deleteMany({ where: { postId } });
-  await tx.postTopic.createMany({
-    data: topics.map((topic) => ({ postId, topic })),
-  });
-};
-
 export async function createReel(db, authorId, input) {
   const data = readFields(input);
   const topics = readTopics(input.topics);

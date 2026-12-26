@@ -64,6 +64,7 @@ for (const width of [360, 1440])
         where: { accountId: who.id },
         data: { language, theme },
       });
+      await page.goto("about:blank");
       await page.context().clearCookies();
       await signIn(page, who.username);
     };

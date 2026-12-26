@@ -18,7 +18,7 @@ const choose = (page, file) =>
 async function start(page, name = "maker") {
   const me = await addAccount(name);
   await signIn(page, me.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await button(bar(page), "New story").click();
   return me;
 }
@@ -239,7 +239,7 @@ test("[008-AC5] a Story that failed in processing shows Retry and Delete to its 
     },
   });
   await signIn(page, me.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   const row = page
     .getByRole("status")
     .filter({ hasText: "The story was not published" });
@@ -257,7 +257,7 @@ test("[008-AC7] an empty Close Friends list is filled without losing the Story",
   const friend = await addAccount("friend");
   await addFollow(friend, me);
   await signIn(page, me.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await button(bar(page), "New story").click();
   await choose(page, await photo(360, 640));
   await button(composer(page), "Question").click();

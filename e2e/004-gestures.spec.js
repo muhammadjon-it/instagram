@@ -135,7 +135,7 @@ test("[004-AC29] [004-AC30] [004-AC31] only the nearest video plays, sound and p
   await publish(page, author, [film], {});
   await publish(page, author, [film], {});
   await signIn(page, reader.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   const cards = page.getByRole("article");
   await expect(cards).toHaveCount(2);
   const playing = () =>

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { ArrowLeft, Search, SquarePen, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Search, SquarePen, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useMe } from "@/features/auth/session";
@@ -12,7 +12,13 @@ import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { useChats, useChatSearch, type Chat, type Folder } from "./api";
+import {
+  FOLDER_PATHS,
+  useChats,
+  useChatSearch,
+  type Chat,
+  type Folder,
+} from "./api";
 import { useTyping } from "./live";
 import { openNewMessage } from "./newMessageStore";
 import { PersonAvatar, UnreadDot, usePersonName, useSnippet } from "./people";
@@ -22,9 +28,11 @@ export function ChatList() {
   const t = useT();
   const { username } = useMe();
   const pathname = usePathname();
-  const folder: Folder = pathname.startsWith("/direct/requests")
-    ? "requests"
-    : "chats";
+  const folder: Folder = pathname.startsWith(FOLDER_PATHS.HIDDEN)
+    ? "hidden"
+    : pathname.startsWith(FOLDER_PATHS.REQUESTS)
+      ? "requests"
+      : "chats";
   const inChat = pathname.startsWith("/direct/t/");
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
@@ -42,14 +50,21 @@ export function ChatList() {
         inChat && "max-md:hidden",
       )}
     >
-      {folder === "requests" ? (
+      {folder !== "chats" ? (
         <header className="flex h-15 shrink-0 items-center gap-2 px-2 md:mt-3">
           <Button asChild variant="ghost" size="icon">
-            <SafeLink href="/direct" aria-label={t.common.back}>
+            <SafeLink
+              href={
+                folder === "hidden" ? FOLDER_PATHS.REQUESTS : FOLDER_PATHS.CHATS
+              }
+              aria-label={t.common.back}
+            >
               <ArrowLeft aria-hidden="true" />
             </SafeLink>
           </Button>
-          <h1 className="text-base font-bold">{t.direct.requests}</h1>
+          <h1 className="text-base font-bold">
+            {folder === "hidden" ? t.direct.hiddenTitle : t.direct.requests}
+          </h1>
         </header>
       ) : (
         <>
@@ -106,7 +121,8 @@ export function ChatList() {
 function Rows({ folder }: { folder: Folder }) {
   const t = useT();
   const query = useChats(folder);
-  const requests = query.data?.pages[0].requestCount ?? 0;
+  const { requestCount: requests = 0, hiddenCount = 0 } =
+    query.data?.pages[0] ?? {};
   const heading = folder === "chats" && (
     <div className="flex min-h-11 items-center justify-between px-4 lg:px-6">
       <h2 className="font-bold">{t.direct.title}</h2>
@@ -142,10 +158,19 @@ function Rows({ folder }: { folder: Folder }) {
   return (
     <>
       {heading}
-      {folder === "requests" && (
+      {folder !== "chats" && (
         <p className="px-4 pb-3 text-center text-xs text-muted lg:px-6">
-          {t.direct.requestsHint}
+          {folder === "hidden" ? t.direct.hiddenHint : t.direct.requestsHint}
         </p>
+      )}
+      {folder === "requests" && hiddenCount > 0 && (
+        <SafeLink
+          href={FOLDER_PATHS.HIDDEN}
+          className="flex min-h-11 items-center justify-between px-4 text-sm font-semibold -outline-offset-2 hover:bg-surface lg:px-6"
+        >
+          {t.direct.hiddenRequests(hiddenCount)}
+          <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+        </SafeLink>
       )}
       {chats.length ? (
         <ul>

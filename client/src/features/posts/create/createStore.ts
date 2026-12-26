@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Topic } from "@/shared/i18n/topics";
 import { CENTRE, originalAspect, type Crop } from "./crop";
 import { MAX_FILES, readFile, type FileInfo, type FileProblem } from "./files";
 import { PLAIN, type Look } from "./looks";
@@ -38,6 +39,7 @@ const empty = () => ({
   selected: 0,
   ratio: "original" as Ratio,
   caption: "",
+  topics: [] as Topic[],
   problems: [] as FileProblem[],
   tooMany: false,
   reading: false,

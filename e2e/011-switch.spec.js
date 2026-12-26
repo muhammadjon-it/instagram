@@ -82,6 +82,7 @@ test("[011-AC1] [011-AC2] [011-AC7] [011-AC8] [011-AC9] [011-AC15] a public acco
   ).toBeVisible();
   await shot(page, "011-AC15-own-profile");
 
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await signIn(page, viewer.username);
   await page.goto(`/${me.username}`);

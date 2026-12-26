@@ -1,6 +1,6 @@
 import { audioInclude, toAudio, usableAudio } from "./audioAccess.js";
 
-// Он чи танҳо Reel дорад: садо, асли Remix, иҷозатҳо ва ҳолати худи бинанда. Map(id → { reel, followStatus }).
+// Он чи танҳо Reel дорад: садо, асли Remix, иҷозатҳо ва ҳолати худи бинанда. Map(id → маълумоти Reel).
 export async function readReelExtras(db, viewerId, ids) {
   if (!ids.length) return new Map();
   const rows = await db.post.findMany({
@@ -12,15 +12,7 @@ export async function readReelExtras(db, viewerId, ids) {
       allowDownload: true,
       allowRemix: true,
       topics: { select: { topic: true } },
-      author: {
-        select: {
-          visibility: true,
-          followers: {
-            where: { followerId: viewerId },
-            select: { status: true },
-          },
-        },
-      },
+      author: { select: { visibility: true } },
       remixOf: {
         select: {
           id: true,
@@ -53,27 +45,24 @@ export async function readReelExtras(db, viewerId, ids) {
       return [
         row.id,
         {
-          followStatus: row.author.followers[0]?.status ?? null,
-          reel: {
-            inFeed: row.inFeed,
-            allowDownload: row.allowDownload,
-            allowRemix: row.allowRemix,
-            canDownload: canDownload(row),
-            canRemix:
-              row.state === "PUBLISHED" &&
-              row.author.visibility === "PUBLIC" &&
-              row.allowRemix &&
-              !row.remixOf,
-            remixOf: row.remixOf && {
-              id: row.remixOf.id,
-              author: row.remixOf.author,
-            },
-            // null бо audioLost: садо интихоб шуда буд, вале барои бинанда дастнорас аст.
-            audio: audio ? toAudio(audio) : null,
-            audioLost: !audio && Boolean(audioOf(row) || row.edit?.withAudio),
-            topics: row.topics.map(({ topic }) => topic),
-            preference: row.preferences[0]?.kind ?? null,
+          inFeed: row.inFeed,
+          allowDownload: row.allowDownload,
+          allowRemix: row.allowRemix,
+          canDownload: canDownload(row),
+          canRemix:
+            row.state === "PUBLISHED" &&
+            row.author.visibility === "PUBLIC" &&
+            row.allowRemix &&
+            !row.remixOf,
+          remixOf: row.remixOf && {
+            id: row.remixOf.id,
+            author: row.remixOf.author,
           },
+          // null бо audioLost: садо интихоб шуда буд, вале барои бинанда дастнорас аст.
+          audio: audio ? toAudio(audio) : null,
+          audioLost: !audio && Boolean(audioOf(row) || row.edit?.withAudio),
+          topics: row.topics.map(({ topic }) => topic),
+          preference: row.preferences[0]?.kind ?? null,
         },
       ];
     }),

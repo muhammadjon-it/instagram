@@ -51,7 +51,7 @@ test("[004-AC19] Skeleton, error and Retry on the feed and on the post page", as
   const id = await publish(page, author, [await photo()], { caption: "x" });
   await signIn(page, reader.username);
   for (const [url, api] of [
-    ["/", "**/api/feed"],
+    ["/?variant=following", "**/api/feed?*"],
     [`/p/${id}`, `**/api/posts/${id}`],
   ]) {
     let release;
@@ -62,9 +62,12 @@ test("[004-AC19] Skeleton, error and Retry on the feed and on the post page", as
     });
     await page.goto(url);
     await expect(skeleton(page).first()).toBeVisible();
-    // Home ҳангоми боркунии суст: Skeleton набояд абадӣ монад.
-    if (url === "/")
-      await page.getByRole("link", { name: "Home" }).first().click();
+    // Пахши такрорӣ ҳангоми боркунии суст: Skeleton набояд абадӣ монад.
+    if (url.includes("variant"))
+      await page
+        .getByRole("navigation", { name: "Feeds" })
+        .getByRole("link", { name: "Following" })
+        .click();
     release();
     await expect(button(page, "Try again")).toBeVisible();
     await expect(skeleton(page)).toHaveCount(0);
@@ -215,7 +218,7 @@ test("[004-AC34] feed and player work by keyboard, focus is not lost", async ({
     caption: "як\nду\nсе\nчор",
   });
   await signIn(page, reader.username);
-  await page.goto("/");
+  await page.goto("/?variant=following");
   await expect(cards(page)).toHaveCount(1);
   await expect(button(page, "Pause")).toBeVisible();
   const reach = async (target) => {

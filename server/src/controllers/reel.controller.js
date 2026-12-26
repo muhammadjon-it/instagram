@@ -16,8 +16,8 @@ import { sendFile } from "./media.controller.js";
 const enqueue = (reel, { pipeline, afterCommit }) =>
   afterCommit(() => reel.media.forEach((file) => pipeline.enqueue(file.id)));
 
-export const listReels = async ({ db, actorId, query, reelLists }) =>
-  ok(await createReelFeed(db, reelLists).list(actorId, query));
+export const listReels = async ({ db, actorId, query, rankedLists }) =>
+  ok(await createReelFeed(db, rankedLists).list(actorId, query));
 export const getReel = async ({ db, actorId, params }) =>
   ok(await readReel(db, params.id, actorId));
 export const getDrafts = async ({ db, actorId }) =>

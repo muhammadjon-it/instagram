@@ -23,7 +23,7 @@ test("[010-AC4] [010-AC10] [010-AC11] [010-AC19] [010-AC29] [010-AC30] [010-AC36
       await browser.newContext({ viewport: { width: 1280, height: 900 } })
     ).newPage();
     await signIn(page, account.username);
-    await page.goto("/");
+    await page.goto("/?variant=following");
     return page;
   };
   const [one, two] = [await open(author), await open(fan)];

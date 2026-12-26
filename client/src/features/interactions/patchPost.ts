@@ -10,15 +10,19 @@ const mapPages = <Page>(
   change: (page: Page) => Page,
 ) => data && { ...data, pages: data.pages.map(change) };
 
-// Як тағйир дар ҳамаи ҷойҳое, ки пост кушода аст: лента, саҳифаи пост, рӯйхатҳои Reels.
+// Се лентаи Home ва филтрҳои Explore.
+const LISTS = [["feed"], ["explore"]];
+
+// Як тағйир дар ҳамаи ҷойҳое, ки пост кушода аст: лента, Explore, саҳифаи пост, рӯйхатҳои Reels.
 function patchAll(client: QueryClient, change: Change) {
   client.setQueriesData<Post>(
     { queryKey: ["post"] },
     (post) => post && change(post),
   );
-  client.setQueryData<Pages<{ posts: Post[] }>>(["feed"], (data) =>
-    mapPages(data, (page) => ({ ...page, posts: page.posts.map(change) })),
-  );
+  for (const queryKey of LISTS)
+    client.setQueriesData<Pages<{ posts: Post[] }>>({ queryKey }, (data) =>
+      mapPages(data, (page) => ({ ...page, posts: page.posts.map(change) })),
+    );
   client.setQueriesData<Pages<{ reels: Post[] }>>(
     { queryKey: ["reels"] },
     (data) =>
@@ -31,14 +35,14 @@ export const patchPost = (client: QueryClient, id: string, change: Change) =>
     post.id === id ? { ...post, ...change(post) } : post,
   );
 
-// Тугмаи Follow дар ҳамаи Reel-ҳои ҳамон муаллиф якхела мемонад.
+// Тугмаи Follow дар ҳамаи нашрҳои ҳамон муаллиф якхела мемонад.
 export const patchFollow = (
   client: QueryClient,
   authorId: string,
   followStatus: FollowStatus,
 ) =>
   patchAll(client, (post) =>
-    post.authorId === authorId && post.reel
+    post.authorId === authorId
       ? { ...post, author: { ...post.author, followStatus } }
       : post,
   );
@@ -75,11 +79,18 @@ export function patchLike(
   );
 }
 
-// Қатъи обуна ё Mute: постҳои муаллиф аз лентаи кушода мераванд.
+export function dropPosts(
+  client: QueryClient,
+  isGone: (post: Post) => boolean,
+) {
+  for (const queryKey of LISTS)
+    client.setQueriesData<Pages<{ posts: Post[] }>>({ queryKey }, (data) =>
+      mapPages(data, (page) => ({
+        ...page,
+        posts: page.posts.filter((post) => !isGone(post)),
+      })),
+    );
+}
+// Қатъи обуна ё Mute: постҳои муаллиф аз рӯйхатҳои кушода мераванд.
 export const dropAuthor = (client: QueryClient, authorId: string) =>
-  client.setQueryData<Pages<{ posts: Post[] }>>(["feed"], (data) =>
-    mapPages(data, (page) => ({
-      ...page,
-      posts: page.posts.filter((post) => post.authorId !== authorId),
-    })),
-  );
+  dropPosts(client, (post) => post.authorId === authorId);

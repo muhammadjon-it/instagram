@@ -1,142 +1,50 @@
-import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { invalid } from "../utils/errors.js";
-import { viewablePosts } from "./access.js";
 import { afterCursor, toCursor } from "./cursor.js";
-import { postScores } from "./interest.js";
 import { withExtras } from "./postExtras.js";
 import { postInclude, toPostDto } from "./publication.js";
+import { readRanked } from "./rankedLists.js";
+import {
+  loadPosts,
+  newest,
+  others,
+  rankPersonal,
+  readCandidates,
+  suggested,
+} from "./recommend.js";
 
 const PAGE = 6;
 const MAX_LIST = 200;
-// Барои баҳодиҳӣ навтаринҳо кифоянд.
-const MAX_CANDIDATES = 2000;
-const LIST_TTL_MS = 30 * 60_000;
-const LISTS_PER_ACCOUNT = 5;
 const FRIEND_BATCH = 50;
 const FRIENDS_SHOWN = 3;
 
-const newest = [{ publishedAt: "desc" }, { id: "desc" }];
 // Ҳар рӯйхати Reels: бе Reel-и худи корбар, бе Hide ва бе муаллифи Mute (010-AC2).
-const listed = (viewerId) => ({
-  AND: [
-    { kind: "REEL", state: "PUBLISHED", publishedAt: { not: null } },
-    { authorId: { not: viewerId } },
-    { hiddenFor: { none: { accountId: viewerId } } },
-    {
-      author: {
-        restrictedBy: { none: { ownerId: viewerId, mutedPosts: true } },
-      },
-    },
-    viewablePosts(viewerId),
-  ],
-});
-// For You: танҳо Public ва бе Don't suggest (R-069, R-071).
-export const suggested = (viewerId) => ({
-  AND: [
-    listed(viewerId),
-    {
-      author: {
-        visibility: "PUBLIC",
-        notSuggestedBy: { none: { ownerId: viewerId } },
-      },
-    },
-  ],
-});
-
-// Рӯйхати For You дар хотира: тамошои нав тартиби саҳифаҳоро вайрон намекунад (ADR-0038).
-export function createReelLists({ now = () => new Date() } = {}) {
-  const lists = new Map();
-  return {
-    add(accountId, ids) {
-      for (const [key, list] of lists)
-        if (list.until <= now()) lists.delete(key);
-      const own = [...lists].filter(([, list]) => list.accountId === accountId);
-      const extra = Math.max(0, own.length - LISTS_PER_ACCOUNT + 1);
-      for (const [key] of own.slice(0, extra)) lists.delete(key);
-      const key = crypto.randomUUID();
-      lists.set(key, {
-        accountId,
-        ids,
-        until: new Date(now().getTime() + LIST_TTL_MS),
-      });
-      return key;
-    },
-    get(accountId, key) {
-      const list = lists.get(key);
-      return list?.accountId === accountId && list.until > now()
-        ? list.ids
-        : null;
-    },
-  };
-}
+const REEL = { kind: "REEL" };
+const listed = (viewerId) => ({ AND: [REEL, others(viewerId)] });
 
 export function createReelFeed(db, lists) {
-  const load = async (viewerId, where, ids) => {
-    const rows = await db.post.findMany({
-      where: { AND: [{ id: { in: ids } }, where] },
-      include: postInclude,
-    });
-    const reels = await withExtras(db, viewerId, rows.map(toPostDto));
-    return ids
-      .map((id) => reels.find((reel) => reel.id === id))
-      .filter(Boolean);
-  };
+  const load = (viewerId, where, ids) => loadPosts(db, viewerId, where, ids);
 
   // Аввал нодида, баъд холи мавзӯъ, баъд навтар (010-AC31).
-  async function rank(viewerId) {
-    const rows = await db.post.findMany({
-      where: suggested(viewerId),
-      orderBy: newest,
-      take: MAX_CANDIDATES,
-      select: {
-        id: true,
-        views: {
-          where: { accountId: viewerId, historyHidden: false },
-          select: { id: true },
-          take: 1,
-        },
-      },
-    });
-    const scores = await postScores(
-      db,
-      viewerId,
-      rows.map((row) => row.id),
-    );
-    // toSorted устувор аст: дар холи баробар тартиби аз нав ба кӯҳна мемонад.
-    return rows
-      .toSorted(
-        (a, b) =>
-          a.views.length - b.views.length ||
-          scores.get(b.id) - scores.get(a.id),
-      )
-      .slice(0, MAX_LIST)
-      .map((row) => row.id);
-  }
-
   async function forYou(viewerId, cursor) {
-    const [, key, at] = /^([\w-]{36})\.(\d{1,3})$/.exec(cursor ?? "") ?? [];
-    if (cursor && !key) throw invalid("cursor");
-    let list = key ? lists.get(viewerId, key) : null;
-    let id = key;
-    let offset = Number(at ?? 0);
-    // Рӯйхат гум шуд (бозоғозии сервер): нав сохта мешавад, такрорҳоро браузер мепартояд.
-    if (!list) {
-      list = await rank(viewerId);
-      id = lists.add(viewerId, list);
-      offset = 0;
-    }
-    // Ҳуқуқ барои ҳар саҳифа аз нав санҷида мешавад, пас саҳифа метавонад кӯтоҳтар бошад.
-    const reels = [];
-    while (reels.length < PAGE && offset < list.length) {
-      const ids = list.slice(offset, offset + PAGE - reels.length);
-      offset += ids.length;
-      reels.push(...(await load(viewerId, suggested(viewerId), ids)));
-    }
-    return {
-      reels,
-      nextCursor: offset < list.length ? `${id}.${offset}` : null,
-    };
+    const { items, nextCursor } = await readRanked(lists, {
+      viewerId,
+      name: "reels",
+      cursor,
+      size: PAGE,
+      build: async () =>
+        (
+          await rankPersonal(
+            db,
+            viewerId,
+            await readCandidates(db, viewerId, REEL),
+          )
+        )
+          .slice(0, MAX_LIST)
+          .map((row) => row.id),
+      load: (ids) => load(viewerId, suggested(viewerId), ids),
+    });
+    return { reels: items, nextCursor };
   }
 
   async function following(viewerId, cursor) {
@@ -182,7 +90,7 @@ export function createReelFeed(db, lists) {
     acts AS (
       SELECT "postId", "accountId", "createdAt" FROM "Like"
       UNION ALL SELECT "postId", "accountId", "createdAt" FROM "Repost"
-      UNION ALL SELECT "postId", "authorId", "createdAt" FROM "Comment" WHERE "state" = 'VISIBLE'
+      UNION ALL SELECT "postId", "authorId", "createdAt" FROM "Comment" WHERE "state" = 'VISIBLE' AND NOT "hidden"
     ),
     people AS (
       SELECT x."postId", x."accountId", max(x."createdAt") AS at

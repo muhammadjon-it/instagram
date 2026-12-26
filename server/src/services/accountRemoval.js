@@ -52,6 +52,10 @@ export function createAccountRemoval({
       await tx.closeFriend.deleteMany({
         where: { OR: [{ ownerId: id }, { friendId: id }] },
       });
+      await tx.favorite.deleteMany({
+        where: { OR: [{ ownerId: id }, { targetId: id }] },
+      });
+      await tx.hiddenWord.deleteMany({ where: { ownerId: id } });
       await tx.like.deleteMany({ where: { accountId } });
       await tx.media.deleteMany({
         where: { id: { in: media.map((m) => m.id) } },
@@ -85,6 +89,7 @@ export function createAccountRemoval({
         "postShare",
         "business",
         "postPreference",
+        "hiddenPost",
         "shareMark",
         "savedAudio",
         "idempotencyRecord",

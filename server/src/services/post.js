@@ -13,6 +13,7 @@ import {
   postInclude,
   toPostDto,
 } from "./publication.js";
+import { readTopics, saveTopics } from "./topics.js";
 
 const KINDS = ["post-image", "post-video"];
 const MAX_FILES = 20;
@@ -68,6 +69,7 @@ export async function createPost(db, authorId, input) {
   const files = readFiles(input.media);
   const chosen = readAspect(input.aspect);
   const caption = readCaption(input.caption);
+  const topics = readTopics(input.topics);
   const ids = files.map((file) => file.id);
   return withTransaction(db, async (tx) => {
     // Қулф намегузорад, ки ду пост якбора ҳамон файлро гирад.
@@ -93,6 +95,7 @@ export async function createPost(db, authorId, input) {
       },
     });
     await saveTags(tx, id, caption);
+    await saveTopics(tx, id, topics);
     // Файлҳо дар ҳамин транзаксия ба навбати коркард мегузаранд.
     for (const [position, { id: mediaId, ...crop }] of files.entries())
       await tx.media.update({

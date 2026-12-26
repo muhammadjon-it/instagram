@@ -1,6 +1,8 @@
 "use client";
 
 import { useMe } from "@/features/auth/session";
+import { TopicPicker } from "@/features/explore/TopicPicker";
+import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { CaptionField } from "../CaptionField";
 import { setCaption, useCreate } from "./createStore";
@@ -8,7 +10,7 @@ import { LookPreview } from "./LookPreview";
 
 export function CaptionStep() {
   const { username, avatarMediaId } = useMe();
-  const caption = useCreate((state) => state.caption);
+  const { caption, topics } = useCreate();
   return (
     <div className="flex min-h-0 flex-1 flex-col md:h-[480px] md:flex-none md:flex-row">
       <LookPreview />
@@ -22,6 +24,11 @@ export function CaptionStep() {
           <span className="truncate">{username}</span>
         </p>
         <CaptionField value={caption} onChange={setCaption} plain />
+        <TopicPicker
+          title={useT().explore.topics}
+          topics={topics}
+          onChange={(topics) => useCreate.setState({ topics })}
+        />
       </div>
     </div>
   );

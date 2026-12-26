@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Ellipsis } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSetFavorite } from "@/features/explore/api";
 import { postPath, type Post } from "@/features/posts/api";
 import {
   useFollow,
@@ -24,7 +25,7 @@ import {
 import { showToast } from "@/shared/ui/toast";
 import { startProgress } from "@/shared/ui/NavProgress";
 import { AboutDialog } from "./AboutDialog";
-import { useHidePost, useSavePost } from "./api";
+import { useFail, useHidePost, useSavePost } from "./api";
 import { useCopyLink } from "./copyLink";
 import { dropAuthor } from "./patchPost";
 import { ReportDialog } from "./ReportDialog";
@@ -41,6 +42,8 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
   );
   const follow = useFollow();
   const restrict = useRestrict();
+  const favorite = useSetFavorite();
+  const fail = useFail();
   const hide = useHidePost(post.id);
   const save = useSavePost(post);
   const link = useCopyLink(postPath(post));
@@ -54,6 +57,17 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
         client.invalidateQueries({ queryKey: ["stories", "bar"] });
       },
       () => {},
+    );
+  const setFavorite = (on: boolean) =>
+    favorite.mutate(
+      { id: authorId, on },
+      {
+        onSuccess: () =>
+          showToast(
+            on ? t.explore.favorites.added : t.explore.favorites.removed,
+          ),
+        onError: fail,
+      },
     );
   const mute = (mutedPosts: boolean) =>
     restrict.mutateAsync({ id: authorId, mutedPosts }).then(
@@ -84,22 +98,14 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
           >
             {t.interactions.report}
           </MenuItem>
-          {post.reel && <TasteItems reel={post as Reel} />}
+          <TasteItems post={post} />
           <AuthorItems
             post={post}
-            inFeed={inFeed}
             onUnfollow={unfollow}
             onMute={mute}
+            onFavorite={setFavorite}
           />
-          <MenuItem
-            onSelect={() =>
-              hide.mutate(true, {
-                // Дар плеери Reels ҷавобро ReelNote медиҳад.
-                onSuccess: () =>
-                  !inFeed && !post.reel && showToast(t.interactions.hidden),
-              })
-            }
-          >
+          <MenuItem onSelect={() => hide.mutate(true)}>
             {t.interactions.hide}
           </MenuItem>
           {inFeed && <GoToPost post={post} />}
@@ -147,10 +153,10 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
   );
 }
 
-// Interested, Not Interested ва Don't suggest (010-AC15).
-function TasteItems({ reel }: { reel: Reel }) {
+// Interested, Not Interested ва Don't suggest (010-AC15, 012-AC30). Ҷавобро PostNote ё ReelNote медиҳад.
+function TasteItems({ post }: { post: Post }) {
   const t = useT();
-  const { preference, suggest } = useNote(reel);
+  const { preference, suggest } = useNote(post);
   return (
     <>
       <MenuItem onSelect={() => preference.mutate("INTERESTED")}>
@@ -182,22 +188,35 @@ function GoToPost({ post }: { post: Post }) {
   );
 }
 
-// Профил танҳо ҳангоми кушодани меню пурсида мешавад. Дар лента муаллиф ҳамеша обуна аст.
+// Профил танҳо ҳангоми кушодани меню пурсида мешавад.
 function AuthorItems({
   post,
-  inFeed,
   onUnfollow,
   onMute,
-}: Props & { onUnfollow: () => void; onMute: (muted: boolean) => void }) {
+  onFavorite,
+}: {
+  post: Post;
+  onUnfollow: () => void;
+  onMute: (muted: boolean) => void;
+  onFavorite: (on: boolean) => void;
+}) {
   const t = useT();
   const { data: profile } = useProfile(post.author.username);
-  const following = profile ? profile.followStatus === "ACCEPTED" : inFeed;
+  const { followStatus } = profile ?? post.author;
+  const following = followStatus === "ACCEPTED";
   const muted = profile?.restriction?.mutedPosts ?? false;
   return (
     <>
       {following && (
         <MenuItem className="text-danger-ink" onSelect={onUnfollow}>
           {t.interactions.unfollow}
+        </MenuItem>
+      )}
+      {following && profile && (
+        <MenuItem onSelect={() => onFavorite(!profile.favorite)}>
+          {profile.favorite
+            ? t.explore.favorites.menuRemove
+            : t.explore.favorites.menuAdd}
         </MenuItem>
       )}
       {(following || muted) && (

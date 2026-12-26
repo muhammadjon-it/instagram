@@ -92,6 +92,7 @@ for (const width of [360, 1440])
         expect(await problems(page), name).toEqual([]);
       const name = (page, locale) => `${page}-${theme}-${width}-${locale}`;
       for (const locale of ["tg", "ru", "en"]) {
+        await page.goto("about:blank");
         await context.clearCookies();
         await signIn(page, me.username);
         await page.request.patch("/api/settings", {

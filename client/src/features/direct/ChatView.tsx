@@ -14,6 +14,7 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import {
+  FOLDER_PATHS,
   loadAround,
   refreshChats,
   seeChat,
@@ -186,10 +187,7 @@ function Header({
   return (
     <header className="flex h-15 shrink-0 items-center gap-1 border-b border-line px-1 md:h-19 md:px-4">
       <Button asChild variant="ghost" size="icon" className="md:hidden">
-        <SafeLink
-          href={chat.folder === "REQUESTS" ? "/direct/requests" : "/direct"}
-          aria-label={t.common.back}
-        >
+        <SafeLink href={FOLDER_PATHS[chat.folder]} aria-label={t.common.back}>
           <ArrowLeft aria-hidden="true" />
         </SafeLink>
       </Button>
