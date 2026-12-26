@@ -31,13 +31,13 @@ test("[005-AC35] [005-AC36] More on a computer and a phone, report a problem", a
   await more(page);
   for (const name of [
     "Settings",
+    "Your activity",
     "Dark mode",
     "Report a problem",
     "Switch accounts",
     "Log out",
   ])
     await expect(item(page, name)).toBeVisible();
-  await expect(item(page, "Your activity")).toHaveCount(0);
   await shot(page, info, "more-375");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1280, height: 900 });

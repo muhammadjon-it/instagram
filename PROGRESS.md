@@ -59,11 +59,12 @@
 
 ## Ваҳоб · branch `vahob`
 
-- **Вазифа:** 005 — T1–T17 тайёр: 2FA, барқарорсозии парол, Settings, More, чанд ҳисоб, архив, хомӯшкунӣ ва ҳазф. Тавсиф: `specs/settings.md`, `specs/account-security.md`, исбот: `changes/005-security-settings/evidence.md`.
-- **Мондааст дар 005:** T18 (006 тайёр шуд, ҳоло мумкин аст). T19 бо 007, T20 бо 009 тайёр шуд.
+- **Вазифа:** 005 тайёр (T1–T20): 2FA, барқарорсозии парол, Settings, More, чанд ҳисоб, архив, хомӯшкунӣ ва ҳазф. Тавсиф: `specs/settings.md`, `specs/account-security.md`, исбот: `changes/005-security-settings/evidence.md`.
+- **2026-12-26, T18-и 005 тайёр:** «Фаъолияти шумо» (`/settings/activity`, дар More низ), ҳазфи ниҳоӣ шарҳ, бознашр, захира, маҷмӯа ва шикоятҳоро мебарад, архиви ZIP онҳоро дорад. Migration нест. **Ба Муҳаммадҷон гуфтан:** дар More як банди нав ҳаст, тестҳое, ки бандҳоро мешуморанд, 8-то мебинанд.
 - **007 тайёр** (T1–T11): огоҳиномаҳо, ҷустуҷӯ, таърих, саҳифаи ҳештег, навъҳо дар Settings. Тавсиф: `specs/notifications.md`, `specs/search.md`, исбот: `changes/007-notifications-search/evidence.md`. Аз T12 филтри Reels бо 010 тайёр шуд, ҷой ва аудио баъди 017.
 - **`[006-AC5]`** (`e2e/006-likes.spec.js:120`) як вақт ду бор афтод, баъд 9 бор гузашт. Сабабаш ёфт нашудааст.
 - **Қадами баъдӣ:** `TOTP_KEY`-ро ба `.env` гузоштан (`docs/database-setup.md`), QR-ро бо телефон санҷидан, баъд баррасии 005 ва 007 ва Pull Request ба `main`. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **2026-12-26, Direct:** «Нест кардани чат» акнун дар худи рӯйхати чатҳо ҳам ҳаст («•••» дар сатр, `direct/ChatList.tsx`). **Ба Муҳаммадҷон гуфтан:** Pin, Mute ва Archive-и 013-ро ба ҳамин меню (`RowMenu`) илова кунад.
 - **009 тайёр** (T1–T17, `changes/009-direct-sharing/`): исбот `evidence.md`. Мондааст: Voice Message-ро бо микрофони воқеӣ санҷидан, баррасӣ, Pull Request.
 - **010 ва баъд:** Ваҳоб 2026-12-25 гуфт, ки аз 010 сар карда вазифаҳои Муҳаммадҷонро низ дар branch-и `vahob` мекунад. Spec ва нақшаи 010 (`changes/010-reels/`) тасдиқ шуданд. **Ба Муҳаммадҷон гуфтан:** 010-ро сар накунад.
 - **010 тайёр** (T1–T14): плеери Reels, Create Reel, садо, Remix, Watch History, For You. Тавсиф: `specs/reels.md`, исбот: `changes/010-reels/evidence.md`. Мондааст: `[ASSUMPTION]`-ҳои `specs/reels.md`-ро аз назар гузаронидан, баррасӣ, Pull Request.
@@ -71,6 +72,7 @@
 - **012 тайёр** (T1–T12, `changes/012-explore-recommendations/`): тавсиф `specs/explore.md`, қарорҳо ADR-0040, исбот `evidence.md`. Мондааст: `[ASSUMPTION]`-ҳои spec-ро аз назар гузаронидан, баррасӣ, Pull Request.
 - **2026-12-26, кори Муҳаммадҷон (`5384ea2`) ба `vahob` якҷоя шуд.** Барои 012 коди `vahob` асос аст: `FollowText.tsx`, `useSuggestions.ts`, `GET /api/follows/suggestions` ва омехтани тавсияҳо дар Following бардошта шуданд. Аз ӯ гирифта шуд: сервери Notes ва `viewCount`, намуди нави карточка, карусел, видео ва навори Stories. Дар Following тавсия нест (R-007).
   - Аз 013 мондааст: экрани Notes ва намуди телефон (R-031). `e2e/013-*.spec.js` тайёранд, баъди сохтани экран сатри `test.fixme`-ро бардоред. `viewCount`, `hasReposts` ва `note` дар API ҳастанд, дар экран ҳанӯз не.
+- **015, эфири зинда** (`changes/015-live-stream/`): Ваҳоб spec, нақша ва `mediasoup`-ро тасдиқ кард, код нест. Баъди тайёр шудани 013 ва 014 аз T0 сар мешавад. Мондааст: розигии Муҳаммадҷон ба `mediasoup` ва `mediasoup-client`. **Ба Муҳаммадҷон гуфтан:** коди камера ва микрофонро дар 014 тавре созад, ки 015 низ истифода барад, ва тағйири `server/src/live.js`-ро хабар диҳад.
 - **042, тасдиқ бо SMS** (`changes/042-sms-verification/`, ТЗ 1.6, CR-006): код ва тестҳо тайёр. Дар сабти ном як майдони «Рақами телефон ё почта»: рамзи 6-рақама ба почта ё 4-рақама бо Zud SMS. Вуруд бо ном, рақам ё почта, барқарорсозии парол низ бо SMS. SMS-и воқеии якум фиристода шуд. Мондааст: як сабти номи пурра бо рамзи воқеӣ, тасдиқи spec, розигии Муҳаммадҷон.
 - **Ба Муҳаммадҷон гуфтан (042):** migration-и нав `20261226120000_sms_verification`: баъди merge `npm run db:local` ва `npx prisma generate`.
   - Дар файлҳои ӯ иваз шуд: client `auth/{SignupForm,CodeForm}.tsx`, `auth/{session,signupSchema,messages}.ts`, `shared/i18n/errors.ts`; сервер `services/{signup,challenges,authRules,account,throttle,login}.js`, `config.js`, `server.js`, `utils/logger.js`; `prisma/schema.prisma`, `e2e/api.js`.

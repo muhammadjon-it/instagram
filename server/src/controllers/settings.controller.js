@@ -1,3 +1,4 @@
+import { createActivityService } from "../services/activity.js";
 import { createExportService } from "../services/dataExport.js";
 import { createSecurityService } from "../services/security.js";
 import { createSettingsService } from "../services/settings.js";
@@ -6,6 +7,9 @@ import { ok, withCookies } from "../utils/respond.js";
 
 export const getSettings = async ({ db, actorId }) =>
   ok(await createSettingsService(db).read(actorId));
+
+export const getActivity = async ({ db, actorId, params, query }) =>
+  ok(await createActivityService(db).list(actorId, params.kind, query.cursor));
 
 export async function updateSettings(ctx) {
   const settings = await createSettingsService(ctx.db).update(

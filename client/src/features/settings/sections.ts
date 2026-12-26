@@ -1,4 +1,5 @@
 import {
+  Activity,
   Bell,
   BriefcaseBusiness,
   CircleUserRound,
@@ -26,6 +27,7 @@ export const sections = [
   { id: "close-friends", icon: Star },
   { id: "content", icon: SlidersHorizontal },
   { id: "notifications", icon: Bell },
+  { id: "activity", icon: Activity },
   { id: "history", icon: History },
   { id: "language", icon: Globe },
   { id: "appearance", icon: SunMoon },

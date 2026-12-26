@@ -1,7 +1,15 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Flag, LogOut, Moon, Settings, Sun, Users } from "lucide-react";
+import {
+  Activity,
+  Flag,
+  LogOut,
+  Moon,
+  Settings,
+  Sun,
+  Users,
+} from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useLogout, useMe } from "@/features/auth/session";
 import { errorText } from "@/shared/i18n/errorText";
@@ -11,6 +19,7 @@ import { SafeLink } from "@/shared/ui/SafeLink";
 import { showToast } from "@/shared/ui/toast";
 import { LogoutDialog } from "./LogoutDialog";
 import { ReportDialog } from "./ReportDialog";
+import { sectionPath } from "./sections";
 import { SwitchDialog } from "./SwitchDialog";
 import { accountsQuery, useSaveSettings } from "./useSettings";
 
@@ -66,6 +75,12 @@ export function MoreItems({
         <SafeLink href="/settings">
           <Settings className="size-5" aria-hidden="true" />
           {t.settings.title}
+        </SafeLink>
+      </MenuItem>
+      <MenuItem asChild>
+        <SafeLink href={sectionPath("activity")}>
+          <Activity className="size-5" aria-hidden="true" />
+          {t.settings.sections.activity.title}
         </SafeLink>
       </MenuItem>
       <MenuItem

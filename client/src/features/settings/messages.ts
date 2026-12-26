@@ -41,6 +41,10 @@ export default {
         title: "Намуд",
         hint: "Равшан, торик ё мисли дастгоҳ",
       },
+      activity: {
+        title: "Фаъолияти шумо",
+        hint: "Лайкҳо ва шарҳҳои шумо",
+      },
       history: {
         title: "Таърихи тамошо",
         hint: "Reels, ки шумо дидед",
@@ -170,6 +174,12 @@ export default {
       deleteText: (date: string) =>
         `Ҳисоб ${date} барнагардонданӣ нест мешавад: профил, нашрҳо, обунаҳо ва файлҳо. Паёмҳои шумо дар чати дигарон мемонанд.`,
     },
+    activity: {
+      likes: "Лайкҳо",
+      comments: "Шарҳҳо",
+      noLikes: "Шумо ҳанӯз чизеро лайк накардаед",
+      noComments: "Шумо ҳанӯз шарҳ нанавиштаед",
+    },
     more: {
       toDark: "Намуди торик",
       toLight: "Намуди равшан",
@@ -228,6 +238,10 @@ export default {
       appearance: {
         title: "Оформление",
         hint: "Светлое, тёмное или как в системе",
+      },
+      activity: {
+        title: "Ваши действия",
+        hint: "Ваши отметки «Нравится» и комментарии",
       },
       history: {
         title: "История просмотров",
@@ -358,6 +372,12 @@ export default {
       deleteText: (date: string) =>
         `Аккаунт безвозвратно удалится ${date}: профиль, публикации, подписки и файлы. Ваши сообщения останутся в чатах у других.`,
     },
+    activity: {
+      likes: "Нравится",
+      comments: "Комментарии",
+      noLikes: "Вы пока ничего не отметили",
+      noComments: "Вы пока не оставляли комментариев",
+    },
     more: {
       toDark: "Тёмная тема",
       toLight: "Светлая тема",
@@ -416,6 +436,10 @@ export default {
       appearance: {
         title: "Appearance",
         hint: "Light, dark or same as device",
+      },
+      activity: {
+        title: "Your activity",
+        hint: "Your likes and comments",
       },
       history: {
         title: "Watch history",
@@ -545,6 +569,12 @@ export default {
       deleteTitle: "Delete your account?",
       deleteText: (date: string) =>
         `The account is deleted for good on ${date}: profile, posts, follows and files. Your messages stay in other people's chats.`,
+    },
+    activity: {
+      likes: "Likes",
+      comments: "Comments",
+      noLikes: "You haven't liked anything yet",
+      noComments: "You haven't commented yet",
     },
     more: {
       toDark: "Dark mode",

@@ -7,6 +7,7 @@ import { EditProfile } from "@/features/profile/EditProfile";
 import { WatchHistory } from "@/features/reels/WatchHistory";
 import { CloseFriends } from "@/features/stories/CloseFriends";
 import { AccountSection } from "./AccountSection";
+import { ActivitySection } from "./ActivitySection";
 import { AppearanceSection } from "./AppearanceSection";
 import { DataSection } from "./DataSection";
 import { DevicesSection } from "./DevicesSection";
@@ -26,6 +27,7 @@ const screens: Record<SectionId, ComponentType> = {
   "close-friends": CloseFriends,
   content: ContentSection,
   notifications: NotificationsSection,
+  activity: ActivitySection,
   history: WatchHistory,
   language: LanguageSection,
   appearance: AppearanceSection,

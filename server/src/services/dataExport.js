@@ -54,6 +54,9 @@ async function readData(db, accountId) {
     stories,
     reels,
     likes,
+    comments,
+    reposts,
+    saves,
     messages,
     note,
   ] = await Promise.all([
@@ -119,6 +122,25 @@ async function readData(db, accountId) {
     db.like.findMany({
       where: { accountId },
       select: { postId: true, createdAt: true },
+      ...order,
+    }),
+    db.comment.findMany({
+      where: own,
+      select: { postId: true, parentId: true, body: true, createdAt: true },
+      ...order,
+    }),
+    db.repost.findMany({
+      where: { accountId },
+      select: { postId: true, note: true, createdAt: true },
+      ...order,
+    }),
+    db.save.findMany({
+      where: { accountId },
+      select: {
+        postId: true,
+        createdAt: true,
+        items: { select: { collection: { select: { name: true } } } },
+      },
       ...order,
     }),
     db.message.findMany({
@@ -214,6 +236,12 @@ async function readData(db, accountId) {
     })),
     reels: reels.map(item),
     likes,
+    comments: comments.map(({ body, ...row }) => ({ ...row, text: body })),
+    reposts,
+    saved: saves.map(({ items, ...row }) => ({
+      ...row,
+      collections: items.map(({ collection }) => collection.name),
+    })),
     messages: messages.map((row) => ({
       conversationId: row.conversationId,
       createdAt: row.createdAt,

@@ -58,6 +58,13 @@ export function createAccountRemoval({
       await tx.hiddenWord.deleteMany({ where: { ownerId: id } });
       await tx.note.deleteMany({ where: { accountId } });
       await tx.like.deleteMany({ where: { accountId } });
+      // Ҷавобҳои дигарон зери шарҳи ӯ низ мераванд, мисли ҳазфи худи шарҳ (006).
+      await tx.commentLike.deleteMany({ where: { accountId } });
+      await tx.comment.deleteMany({ where: { authorId: id } });
+      await tx.repost.deleteMany({ where: { accountId } });
+      await tx.collection.deleteMany({ where: { accountId } });
+      await tx.save.deleteMany({ where: { accountId } });
+      await tx.report.deleteMany({ where: { reporterId: id } });
       await tx.media.deleteMany({
         where: { id: { in: media.map((m) => m.id) } },
       });
