@@ -71,6 +71,7 @@
 - **012 тайёр** (T1–T12, `changes/012-explore-recommendations/`): тавсиф `specs/explore.md`, қарорҳо ADR-0040, исбот `evidence.md`. Мондааст: `[ASSUMPTION]`-ҳои spec-ро аз назар гузаронидан, баррасӣ, Pull Request.
 - **2026-12-26, кори Муҳаммадҷон (`5384ea2`) ба `vahob` якҷоя шуд.** Барои 012 коди `vahob` асос аст: `FollowText.tsx`, `useSuggestions.ts`, `GET /api/follows/suggestions` ва омехтани тавсияҳо дар Following бардошта шуданд. Аз ӯ гирифта шуд: сервери Notes ва `viewCount`, намуди нави карточка, карусел, видео ва навори Stories. Дар Following тавсия нест (R-007).
   - Аз 013 мондааст: экрани Notes ва намуди телефон (R-031). `e2e/013-*.spec.js` тайёранд, баъди сохтани экран сатри `test.fixme`-ро бардоред. `viewCount`, `hasReposts` ва `note` дар API ҳастанд, дар экран ҳанӯз не.
+- **ТЗ 1.6 (CR-006, `draft`):** SMS ҳамчун роҳи дуюми тасдиқ, R-283, вазифаи 042 [v2]. Код нест. Мондааст: розигии Муҳаммадҷон, дидани API ва нархи Zud SMS, ҷавоби саволҳои `tz/changes/CR-006.md`.
 - **Ба Муҳаммадҷон гуфтан (012):** `vahob`-ро ба `muhammadjon` гирад ва 012-ро давом надиҳад. Migration-и нав `20261226010000_recommendations`: баъди merge `npm run db:local` ва `npx prisma generate`.
   - Home акнун бо For You кушода мешавад. Тестҳое, ки ба тартиби лента такя мекунанд, `/?variant=following`-ро кушоянд. Дар Home ду `navigation` ҳаст: «Main menu» ва «Feeds».
   - Рӯйхати нави маводи умумӣ танҳо бо `suggested` (`services/recommend.js`), шумораи шарҳ танҳо бо `countedComments` (`services/relations.js`).
