@@ -1,4 +1,10 @@
 # Барои Render: як хидмат, сайт ва API якҷоя (docs/deploy.md). Калидҳо ин ҷо навишта намешаванд.
+databases:
+  # Бепул, вале баъди 30 рӯз баста мешавад. Барои муддати дароз Neon (docs/deploy.md).
+  - name: insta-db
+    plan: free
+    region: frankfurt
+
 services:
   - type: web
     name: insta-study
@@ -11,9 +17,11 @@ services:
     healthCheckPath: /login
     autoDeployTrigger: "off"
     envVars:
-      # Суроғаи Neon, бе -pooler
+      # Render суроғаро худаш мегузорад
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: insta-db
+          property: connectionString
       - key: SMTP_URL
         sync: false
       - key: MAIL_FROM
@@ -29,3 +37,6 @@ services:
         generateValue: true
       - key: ICE_SERVERS
         value: '[{"urls":"stun:stun.l.google.com:19302"}]'
+      # Дар Render-и бепул UDP нест, эфири зинда кор намекунад. Бе ин сатр mediasoup аз код сохта мешавад ва хотира (8 ГБ) намерасад.
+      - key: MEDIASOUP_WORKER_BIN
+        value: /nonexistent/mediasoup-worker
