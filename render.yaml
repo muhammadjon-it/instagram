@@ -1,0 +1,31 @@
+# Барои Render: як хидмат, сайт ва API якҷоя (docs/deploy.md). Калидҳо ин ҷо навишта намешаванд.
+services:
+  - type: web
+    name: insta-study
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm run deploy:build
+    startCommand: npm run deploy:start
+    healthCheckPath: /login
+    autoDeployTrigger: "off"
+    envVars:
+      # Суроғаи Neon, бе -pooler
+      - key: DATABASE_URL
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: ZUDSMS_LOGIN
+        sync: false
+      - key: ZUDSMS_HASH
+        sync: false
+      - key: ZUDSMS_SENDER
+        sync: false
+      # 32 байт дар base64. Баъд иваз накунед: 2FA-и ҳамаи ҳисобҳо вайрон мешавад.
+      - key: TOTP_KEY
+        generateValue: true
+      - key: ICE_SERVERS
+        value: '[{"urls":"stun:stun.l.google.com:19302"}]'

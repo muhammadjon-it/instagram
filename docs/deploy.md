@@ -17,6 +17,8 @@ Render сайт ва серверро нигоҳ медорад, Neon базар
 
 ## Render
 
+Роҳи осон: https://render.com/deploy?repo=https://github.com/muhammadjon-it/instagram — `render.yaml` ҳамаро худаш пур мекунад, танҳо калидҳо мемонанд. Дастӣ:
+
 New → Web Service → **Public Git Repository** → `https://github.com/muhammadjon-it/instagram`
 
 | Майдон            | Қимат                  |
