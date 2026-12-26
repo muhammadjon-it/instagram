@@ -127,15 +127,12 @@ function Posts({ variant }: { variant: Variant }) {
           notes[post.id] === "noSuggest"),
     );
   const next = useNextAds(variant === "for-you").data?.ads;
-  const ads =
-    variant === "for-you"
-      ? next?.filter((ad) => !posts?.some((post) => post.id === ad.post.id))
-      : undefined;
+  const ads = variant === "for-you" ? next : undefined;
   const choose = () => setChoosing(true);
   return (
     <>
       {hasNew && (
-        <div className="sticky top-16 z-20 flex h-0 justify-center md:top-4">
+        <div className="sticky top-14 z-20 flex h-0 justify-center md:top-4">
           <Button className="shadow-lg" onClick={reload}>
             {t.posts.new}
           </Button>
