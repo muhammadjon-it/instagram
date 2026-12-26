@@ -14,16 +14,13 @@ import {
   DialogFrame,
   DialogTitle,
 } from "@/shared/ui/dialog";
+import { addClips, clipsLength, MAX_TOTAL_MS } from "./clips";
+import { ClipsStep } from "./ClipsStep";
 import { CutStep } from "./CutStep";
 import { DetailsStep } from "./DetailsStep";
-import { PickStep } from "./PickStep";
+import { chooseFiles, PickStep } from "./PickStep";
 import { ReelPreview } from "./ReelPreview";
-import {
-  chooseVideo,
-  resetReel,
-  useReelCreate,
-  type ReelPhase,
-} from "./reelStore";
+import { resetReel, useReelCreate, type ReelPhase } from "./reelStore";
 import { SaveStep } from "./SaveStep";
 import { timeProblem } from "@/features/posts/options/values";
 import { cancelReel } from "./saveReel";
@@ -40,7 +37,8 @@ const STEPS: Partial<Record<ReelPhase, () => React.ReactNode>> = {
 export function CreateReel() {
   const { open, closing, phase, dirty, reading, problem } = useReelCreate();
   const t = useT();
-  const Step = STEPS[phase];
+  const many = useReelCreate((state) => state.clips.length > 0);
+  const Step = phase === "cut" && many ? ClipsStep : STEPS[phase];
   const unsaved = dirty && phase !== "processing";
   const changed = useRef(0);
   useLayoutEffect(() => {
@@ -65,7 +63,9 @@ export function CreateReel() {
       if (!hasFiles(event)) return;
       event.preventDefault();
       if (useReelCreate.getState().phase === "pick")
-        chooseVideo(event.dataTransfer?.files[0]);
+        chooseFiles([...(event.dataTransfer?.files ?? [])]);
+      else if (useReelCreate.getState().clips.length)
+        addClips([...(event.dataTransfer?.files ?? [])]);
     };
     window.addEventListener("dragover", over);
     window.addEventListener("drop", drop);
@@ -132,7 +132,8 @@ export function CreateReel() {
 function Header() {
   const t = useT();
   const words = t.reels.create;
-  const { phase, caption, options, remixOf, reelId, dirty } = useReelCreate();
+  const { phase, caption, options, remixOf, reelId, dirty, clips } =
+    useReelCreate();
   const save = useSaveReel();
   const go = (next: ReelPhase) => () => useReelCreate.setState({ phase: next });
   const start = reelId
@@ -177,9 +178,10 @@ function Header() {
           data-next
           className="h-11 justify-self-end rounded-lg px-3 text-sm font-semibold text-primary hover:text-primary-hover disabled:opacity-50"
           disabled={
-            phase === "details" &&
-            (countCharacters(caption) > MAX_CAPTION ||
-              Boolean(timeProblem(options.publishAt)))
+            clipsLength(clips) > MAX_TOTAL_MS ||
+            (phase === "details" &&
+              (countCharacters(caption) > MAX_CAPTION ||
+                Boolean(timeProblem(options.publishAt))))
           }
           // Пахши дукарата ё нигоҳ доштани Enter набояд аз қадам гузарад ва худ нашр кунад.
           onKeyDown={(event) => event.repeat && event.preventDefault()}

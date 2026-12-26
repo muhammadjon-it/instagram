@@ -1,6 +1,9 @@
 "use client";
 
 import { useT } from "@/shared/i18n/LocaleProvider";
+import { splitToClips } from "./clips";
+import { AddClip } from "./ClipsStep";
+import { Button } from "@/shared/ui/button";
 import { CoverPicker, seconds } from "./CoverPicker";
 import { change, chooseCover, setTrim, useReelCreate } from "./reelStore";
 import { Film, Track } from "./Track";
@@ -24,6 +27,8 @@ export function CutStep() {
   const middle = Math.floor(
     ((trim.startMs + length / 2) / duration) * frames.length,
   );
+  // Draft-и якклипа файли худро дар сервер дорад, онро ба клип табдил намедиҳем.
+  const canSplit = Boolean(source?.file) && duration > 0;
   return (
     <div className="flex flex-col gap-6 p-4">
       {duration > 0 ? (
@@ -55,6 +60,14 @@ export function CutStep() {
         </section>
       ) : (
         <p className="text-sm text-muted">{words.noPreview}</p>
+      )}
+      {canSplit && (
+        <div className="flex flex-wrap gap-2">
+          <AddClip />
+          <Button variant="secondary" onClick={splitToClips}>
+            {t.reelExtras.speed}
+          </Button>
+        </div>
       )}
       <section>
         <h3 className="pb-2 text-sm font-semibold">{words.cover}</h3>

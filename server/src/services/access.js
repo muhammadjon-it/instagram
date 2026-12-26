@@ -30,6 +30,20 @@ export const viewablePosts = (viewerId) => ({
   AND: [
     { state: { not: "DRAFT" } },
     remixOpen(viewerId),
+    // Trial Reel-ро обуначиён намебинанд, то муаллиф онро ба ҳама кушояд (R-170).
+    {
+      OR: [
+        { trial: false },
+        { authorId: viewerId },
+        {
+          author: {
+            followers: {
+              none: { followerId: viewerId, status: "ACCEPTED" },
+            },
+          },
+        },
+      ],
+    },
     {
       OR: [
         { authorId: viewerId },

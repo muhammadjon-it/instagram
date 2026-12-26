@@ -9,6 +9,8 @@ import { setPaused, usePlayer } from "@/features/posts/playerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import type { Reel } from "./api";
+import { closeMini } from "./MiniReel";
+import { SubtitleLine } from "./Subtitles";
 import { useReelCreate } from "./create/reelStore";
 import { usePageVisible } from "./useMedia";
 import { useWatch } from "./useWatch";
@@ -35,6 +37,8 @@ export function ReelVideo({
   const { id } = reel;
   const like = useLikePost(reel);
   const muted = usePlayer((state) => state.muted);
+  const rate = usePlayer((state) => state.rate);
+  const captions = usePlayer((state) => state.captions);
   const paused = usePlayer((state) => state.paused[id] ?? false);
   const visible = usePageVisible();
   const creating = useReelCreate((state) => state.open);
@@ -56,6 +60,10 @@ export function ReelVideo({
   useEffect(() => {
     if (video.current) video.current.muted = muted;
   }, [muted, attempt, video]);
+  // Браузер баландии овозро худаш нигоҳ медорад (preservesPitch).
+  useEffect(() => {
+    if (video.current) video.current.playbackRate = rate;
+  }, [rate, attempt, video]);
   useEffect(() => {
     const element = video.current;
     if (!element) return;
@@ -136,6 +144,7 @@ export function ReelVideo({
         className={`size-full ${tall ? "object-cover" : "object-contain"}`}
         onPlaying={(event) => {
           setWaiting(false);
+          closeMini();
           watch.start(event.currentTarget.currentTime);
         }}
         onWaiting={() => setWaiting(true)}
@@ -180,6 +189,11 @@ export function ReelVideo({
         )}
         {heart > 0 && <BigHeart key={heart} />}
       </button>
+      <SubtitleLine
+        id={id}
+        time={time}
+        enabled={reel.reel.hasSubtitles && captions && active}
+      />
       <div className="group/time absolute inset-x-0 bottom-0 z-20 flex h-6 items-end has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-white">
         <div
           className="h-0.5 w-full bg-white/35 group-hover/time:h-1"

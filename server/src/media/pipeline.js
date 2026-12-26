@@ -1,3 +1,5 @@
+import { stat } from "node:fs/promises";
+import { joinClips } from "./clips.js";
 import { optimizeMedia } from "./optimize.js";
 import { libraryPath } from "./library.js";
 import { probeMedia } from "./probe.js";
@@ -160,6 +162,23 @@ export function createMediaPipeline({
     };
   }
 
+  // Клипҳо аввал як видеои асосӣ мешаванд, баъд роҳи муқаррарии Reel меравад (R-165).
+  async function joinReel(media, outputs) {
+    const output = await outputs.temp();
+    const joined = await joinClips({
+      clips: media.post.clips.map(({ media: file, ...clip }) => ({
+        ...clip,
+        file: storage.pathOf(file.objectKey),
+        isImage: !isVideo(file),
+      })),
+      temp: () => outputs.temp(),
+      output,
+    });
+    const { size } = await stat(output);
+    const objectKey = await outputs.commit(output);
+    return { objectKey, byteSize: size, durationMs: joined.durationMs };
+  }
+
   async function makeReel(media, outputs) {
     const { edit, audio, remixOf } = media.post;
     if (edit?.withAudio && !audio)
@@ -267,6 +286,7 @@ export function createMediaPipeline({
 
   const reelParts = {
     include: {
+      clips: { orderBy: { position: "asc" }, include: { media: true } },
       edit: { include: { cover: true } },
       audio: { include: { media: true } },
       ownAudio: { select: { id: true } },
@@ -290,23 +310,32 @@ export function createMediaPipeline({
       isVideo(media) &&
       media.state === "PUBLISHED" &&
       !media.posterKey;
-    if (!media?.objectKey || !(media.state === "PROCESSING" || old)) return;
+    const clips = isReel && !media.objectKey && media.post.clips.length > 0;
+    if (!(media?.objectKey || clips) || !(media.state === "PROCESSING" || old))
+      return;
     const outputs = createOutputs();
     try {
-      const file = storage.pathOf(media.displayKey ?? media.objectKey);
+      const joined = clips ? await joinReel(media, outputs) : null;
+      const source = { ...media, ...joined };
+      const file = storage.pathOf(media.displayKey ?? source.objectKey);
       const finish = async () =>
         isReel
           ? finishReel(media, outputs, file, (await probeMedia(file))?.hasAudio)
           : { data: await makePoster(file, outputs, media) };
       const made = old
         ? await finish()
-        : await (isReel ? makeReel : makeCopy)(media, outputs);
+        : await (isReel ? makeReel : makeCopy)(source, outputs);
       await db.$transaction(async (tx) => {
         await lockPosts(tx, mediaId);
         // Сатр набошад, муаллиф постро дар вақти коркард ҳазф кардааст.
         const { count } = await tx.media.updateMany({
           where: { id: mediaId },
-          data: { state: "PUBLISHED", failureCode: null, ...made.data },
+          data: {
+            state: "PUBLISHED",
+            failureCode: null,
+            ...joined,
+            ...made.data,
+          },
         });
         if (!count) return;
         await made.save?.(tx);

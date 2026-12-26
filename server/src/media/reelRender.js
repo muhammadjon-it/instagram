@@ -1,33 +1,11 @@
-import { execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
-import { promisify } from "node:util";
-import ffmpeg from "@ffmpeg-installer/ffmpeg";
+import { encode, seconds } from "./encode.js";
 import { optimizeImage, SCALE } from "./optimize.js";
-import { probeMedia, SAFE_ENV, SAFE_INPUT } from "./probe.js";
+import { probeMedia, SAFE_INPUT } from "./probe.js";
 
-const run = promisify(execFile);
 // Remix: ду нимаи баробари экрани 9:16, асл дар чап (010-AC29).
 const HALF = { width: 360, height: 1280 };
 const half = `scale=${HALF.width}:${HALF.height}:force_original_aspect_ratio=increase,crop=${HALF.width}:${HALF.height},setsar=1,fps=30`;
-const seconds = (ms) => (ms / 1000).toFixed(3);
-
-const encode = (args, output, timeout) =>
-  run(
-    ffmpeg.path,
-    [
-      "-y",
-      "-nostdin",
-      "-v",
-      "error",
-      ...args,
-      "-map_metadata",
-      "-1",
-      "-threads",
-      "2",
-      output,
-    ],
-    { env: SAFE_ENV, timeout, maxBuffer: 16_000_000, windowsHide: true },
-  );
 
 // Як гузариши FFmpeg аз рӯйи дастури ReelEdit: буридан, Remix ва омехтани садо.
 // remix: файли асл ё null. audio: { file, startMs } ё null. Баландии садо 0–100.

@@ -1,6 +1,9 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    subtitleLine: "Дар файли субтитр хато ҳаст",
+    templateUnavailable: "Ин Reel-ро ҳамчун шаблон истифода бурдан мумкин нест",
+    trialPublicOnly: "Reel-и санҷишӣ танҳо барои ҳисоби кушода аст",
     vanishNotAllowed: "Ин реҷа танҳо дар чати қабулшудаи дунафара кор мекунад",
     messagePinLimit: "Дар чат то 3 паём маҳкам мешавад",
     pollClosed: "Пурсиш баста шудааст",
@@ -83,6 +86,9 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    subtitleLine: "В файле субтитров есть ошибка",
+    templateUnavailable: "Это видео нельзя использовать как шаблон",
+    trialPublicOnly: "Пробное видео доступно только открытому аккаунту",
     vanishNotAllowed: "Режим доступен только в принятом чате на двоих",
     messagePinLimit: "В чате можно закрепить до 3 сообщений",
     pollClosed: "Опрос завершён",
@@ -162,6 +168,9 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    subtitleLine: "There is an error in the subtitle file",
+    templateUnavailable: "This reel can't be used as a template",
+    trialPublicOnly: "A trial reel needs a public account",
     vanishNotAllowed: "This mode works only in an accepted one-to-one chat",
     messagePinLimit: "You can pin up to 3 messages in a chat",
     pollClosed: "The poll is closed",

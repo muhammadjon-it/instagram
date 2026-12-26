@@ -7,7 +7,11 @@ import {
   editReel,
   publishReel,
   readReel,
+  reelSubtitles,
 } from "../services/reel.js";
+import { readTemplate } from "../services/reelClips.js";
+import { parseSubtitles } from "../services/subtitles.js";
+import { openTrial } from "../services/trial.js";
 import { createReelFeed } from "../services/reelFeed.js";
 import { createViewService } from "../services/view.js";
 import { ok } from "../utils/respond.js";
@@ -20,6 +24,15 @@ export const listReels = async ({ db, actorId, query, rankedLists }) =>
   ok(await createReelFeed(db, rankedLists).list(actorId, query));
 export const getReel = async ({ db, actorId, params }) =>
   ok(await readReel(db, params.id, actorId));
+export const getTemplate = async ({ db, actorId, params }) =>
+  ok(await readTemplate(db, params.id, actorId));
+export const getSubtitles = async ({ db, actorId, params }) =>
+  ok(await reelSubtitles(db, params.id, actorId));
+export const checkSubtitles = async ({ body }) => ok(parseSubtitles(body.text));
+export const postTrialOpen = async ({ db, actorId, params }) => {
+  await openTrial(db, actorId, params.id);
+  return ok(await readReel(db, params.id, actorId));
+};
 export const getDrafts = async ({ db, actorId }) =>
   ok(await draftReels(db, actorId));
 

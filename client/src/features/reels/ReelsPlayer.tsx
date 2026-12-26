@@ -2,10 +2,13 @@
 
 import { cn } from "cn";
 import {
+  Captions,
+  CaptionsOff,
   ChevronDown,
   ChevronUp,
   Maximize,
   Minimize,
+  PictureInPicture2,
   Volume2,
   VolumeX,
   X,
@@ -22,8 +25,10 @@ import { setPaused, usePlayer } from "@/features/posts/playerStore";
 import { LoadError } from "@/features/profile/LoadError";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
+import { showToast } from "@/shared/ui/toast";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { TABS, useReel, useReelList, type Reel, type Tab } from "./api";
+import { canMini, openMini } from "./MiniReel";
 import { BOX, ReelSkeleton, ReelSlide, SLIDE } from "./ReelSlide";
 import { useReels } from "./store";
 import { useMedia } from "./useMedia";
@@ -59,6 +64,11 @@ export function ReelsPlayer({
   const [comments, setComments] = useState(false);
   const [full, setFull] = useState(false);
   const muted = usePlayer((state) => state.muted);
+  const rate = usePlayer((state) => state.rate);
+  const captions = usePlayer((state) => state.captions);
+  // Firefox равзанаи хурдро бо фармон намекушояд, он ҷо тугма нест (R-169).
+  const [mini, setMini] = useState(false);
+  useEffect(() => setMini(canMini()), []);
 
   const listed = query.data?.pages.flatMap((page) => page.reels) ?? [];
   const reels = [
@@ -271,6 +281,51 @@ export function ReelsPlayer({
             </div>
             {current && (
               <div className="flex">
+                {current.reel.hasSubtitles && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-white hover:bg-white/20"
+                    aria-label={
+                      captions
+                        ? t.reelExtras.subtitles.off
+                        : t.reelExtras.subtitles.on
+                    }
+                    onClick={() => usePlayer.setState({ captions: !captions })}
+                  >
+                    {captions ? (
+                      <Captions className="size-5" aria-hidden="true" />
+                    ) : (
+                      <CaptionsOff className="size-5" aria-hidden="true" />
+                    )}
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-sm font-bold text-white hover:bg-white/20"
+                  aria-label={t.reelExtras.playSpeed(rate)}
+                  onClick={() =>
+                    usePlayer.setState({ rate: rate === 1 ? 2 : 1 })
+                  }
+                >
+                  {rate}x
+                </Button>
+                {mini && ["PUBLISHED", "ARCHIVED"].includes(current.state) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-white hover:bg-white/20"
+                    aria-label={t.reelExtras.mini}
+                    onClick={() =>
+                      openMini(current, video.current?.currentTime ?? 0).catch(
+                        () => showToast(t.reelExtras.miniFailed),
+                      )
+                    }
+                  >
+                    <PictureInPicture2 className="size-5" aria-hidden="true" />
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="icon"

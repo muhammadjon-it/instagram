@@ -10,9 +10,11 @@ const MAX_COLLABORATORS = 5;
 // Пости ҳаммуаллифӣ танҳо ба касе меояд, ки онро аз рӯйи муаллифаш дида метавонад.
 export const inProfile = (accountId, viewerId) => ({
   OR: [
-    { authorId: accountId },
+    // Trial Reel дар профил танҳо ба худи муаллиф намоён аст (R-170).
+    { authorId: accountId, ...(accountId !== viewerId && { trial: false }) },
     {
       AND: [
+        { trial: false },
         { collaborators: { some: { accountId, status: "ACCEPTED" } } },
         viewablePosts(viewerId),
       ],
@@ -20,6 +22,7 @@ export const inProfile = (accountId, viewerId) => ({
     // Пости қайдшуда, ки соҳиби профил ба тӯри худ гузошт (R-156).
     {
       AND: [
+        { trial: false },
         { people: { some: { accountId, approved: true, onGrid: true } } },
         viewablePosts(viewerId),
       ],

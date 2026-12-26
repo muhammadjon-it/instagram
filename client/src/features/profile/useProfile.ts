@@ -67,6 +67,7 @@ export type ContentItem = {
   id: string;
   kind: ContentKind;
   isReel?: boolean;
+  trial?: boolean;
   createdAt: string;
   pinned: boolean;
   caption?: string | null;

@@ -12,6 +12,7 @@ import { usePin } from "@/features/profile/useProfile";
 import type { Reel } from "@/features/reels/api";
 import { CoverDialog } from "@/features/reels/CoverDialog";
 import { OwnReelItems } from "@/features/reels/OwnReelItems";
+import { ReelSubtitlesDialog } from "@/features/reels/Subtitles";
 import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -47,7 +48,7 @@ export function OwnPostMenu({
   const router = useRouter();
   const client = useQueryClient();
   const [dialog, setDialog] = useState<
-    "edit" | "options" | "delete" | "share" | "cover" | null
+    "edit" | "options" | "delete" | "share" | "cover" | "subtitles" | null
   >(null);
   const settings = usePostSettings(post.id);
   const publish = usePublishNow(post.id);
@@ -160,7 +161,12 @@ export function OwnPostMenu({
                   ? t.interactions.turnCommentsOn
                   : t.interactions.turnCommentsOff}
               </MenuItem>
-              {post.reel && <OwnReelItems reel={post as Reel} />}
+              {post.reel && (
+                <OwnReelItems
+                  reel={post as Reel}
+                  onSubtitles={() => setDialog("subtitles")}
+                />
+              )}
               <MenuItem
                 onSelect={() =>
                   archive.mutate(true, {
@@ -190,6 +196,9 @@ export function OwnPostMenu({
       {dialog === "share" && <ShareDialog post={post} onClose={close} />}
       {dialog === "cover" && (
         <CoverDialog reel={post as Reel} onClose={close} />
+      )}
+      {dialog === "subtitles" && (
+        <ReelSubtitlesDialog reel={post as Reel} onClose={close} />
       )}
       {dialog === "options" && <OptionsDialog post={post} onClose={close} />}
       {dialog === "edit" && <EditCaption post={post} onClose={close} />}

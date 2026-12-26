@@ -5,10 +5,17 @@ import { MenuItem } from "@/shared/ui/action-menu";
 import { downloadReel, useReelSettings, type Reel } from "./api";
 
 // Бандҳои менюи Reel-и худам: Share to Feed, Remix ва Download (010-AC23, AC27, AC28).
-export function OwnReelItems({ reel }: { reel: Reel }) {
+export function OwnReelItems({
+  reel,
+  onSubtitles,
+}: {
+  reel: Reel;
+  onSubtitles: () => void;
+}) {
   const t = useT();
   const { mutate } = useReelSettings(reel.id);
-  const { inFeed, allowDownload, allowRemix, canDownload } = reel.reel;
+  const { inFeed, allowDownload, allowRemix, allowTemplate, canDownload } =
+    reel.reel;
   return (
     <>
       <MenuItem onSelect={() => mutate({ inFeed: !inFeed })}>
@@ -17,6 +24,10 @@ export function OwnReelItems({ reel }: { reel: Reel }) {
       <MenuItem onSelect={() => mutate({ allowRemix: !allowRemix })}>
         {allowRemix ? t.reels.remixOff : t.reels.remixOn}
       </MenuItem>
+      <MenuItem onSelect={() => mutate({ allowTemplate: !allowTemplate })}>
+        {allowTemplate ? t.reelExtras.template.off : t.reelExtras.template.on}
+      </MenuItem>
+      <MenuItem onSelect={onSubtitles}>{t.reelExtras.subtitles.title}</MenuItem>
       <MenuItem onSelect={() => mutate({ allowDownload: !allowDownload })}>
         {allowDownload ? t.reels.downloadOff : t.reels.downloadOn}
       </MenuItem>

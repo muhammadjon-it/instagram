@@ -12,7 +12,7 @@ import {
   useRestrict,
 } from "@/features/profile/useProfile";
 import { downloadReel, useNote, type Reel } from "@/features/reels/api";
-import { remixReel } from "@/features/reels/create/reelStore";
+import { openTemplate, remixReel } from "@/features/reels/create/reelStore";
 import { openComposer } from "@/features/stories/composerStore";
 import { useCollabAnswer, useOwnCollab } from "@/features/posts/options/Collab";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -122,6 +122,11 @@ export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
               {post.reel.canRemix && (
                 <MenuItem onSelect={() => remixReel(post as Reel)}>
                   {t.reels.remix}
+                </MenuItem>
+              )}
+              {post.reel.canTemplate && (
+                <MenuItem onSelect={() => openTemplate(post.id).catch(fail)}>
+                  {t.reelExtras.template.use}
                 </MenuItem>
               )}
               {post.reel.canDownload && (

@@ -15,6 +15,7 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { Reel } from "./api";
 import { audioTitle } from "./audioTitle";
+import { TrialPanel } from "./TrialPanel";
 
 // Поёни видео: аватар, Follow, тавсиф, садо (DESIGN-TZ). Ҳама болои сояи торик, матн сафед.
 export function ReelDetails({ reel }: { reel: Reel }) {
@@ -49,6 +50,7 @@ export function ReelDetails({ reel }: { reel: Reel }) {
       <div className="text-ink empty:hidden">
         <CollabInvite post={reel} />
       </div>
+      <TrialPanel reel={reel} />
       {reel.aiLabel && <AiLabel className="self-start text-xs" />}
       {caption && <Text key={reel.id} text={caption} />}
       {remixOf && (

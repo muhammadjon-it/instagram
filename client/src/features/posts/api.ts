@@ -45,6 +45,11 @@ export type ReelInfo = {
   inFeed: boolean;
   allowDownload: boolean;
   allowRemix: boolean;
+  allowTemplate: boolean;
+  canTemplate: boolean;
+  hasSubtitles: boolean;
+  // Омори Reel-и санҷишӣ, танҳо ба муаллиф
+  trial: { views: number; people: number; averageMs: number } | null;
   canDownload: boolean;
   canRemix: boolean;
   remixOf: { id: string; author: { id: string; username: string } } | null;

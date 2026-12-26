@@ -4,10 +4,16 @@ import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { stopAudio } from "../audioPlayer";
+import { ClipsPreview } from "./ClipsPreview";
 import { useReelCreate } from "./reelStore";
 
-// Натиҷа пеш аз нашр: қисми буридашуда, ду садо бо баландии худ, Remix паҳлу ба паҳлу (010-AC20, AC21, AC29).
 export function ReelPreview() {
+  const many = useReelCreate((state) => state.clips.length > 0);
+  return many ? <ClipsPreview /> : <VideoPreview />;
+}
+
+// Натиҷа пеш аз нашр: қисми буридашуда, ду садо бо баландии худ, Remix паҳлу ба паҳлу (010-AC20, AC21, AC29).
+function VideoPreview() {
   const t = useT();
   const s = useReelCreate();
   const { source, trim, look, audio, remixOf, coverFile, phase } = s;

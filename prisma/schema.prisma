@@ -378,6 +378,7 @@ model Media {
   stories         Story[]
   messages        Message[]
   coverOfReels    ReelEdit[]
+  reelClip        ReelClip?
   audio           Audio?
   instant         Instant?
   groupPhotos     Conversation[]
@@ -423,6 +424,10 @@ model Post {
   inFeed        Boolean          @default(true)
   allowDownload Boolean          @default(false)
   allowRemix    Boolean          @default(true)
+  // Дигарон дарозии клипҳо ва аудиоро гирифта метавонанд (R-168)
+  allowTemplate Boolean          @default(true)
+  // Trial Reel: обуначиён ва профил онро намебинанд (R-170)
+  trial         Boolean          @default(false)
   // Remix бе асл намемонад (R-085)
   remixOfId     String?
   remixOf       Post?            @relation("remixes", fields: [remixOfId], references: [id], onDelete: Cascade)
@@ -431,6 +436,7 @@ model Post {
   audio         Audio?           @relation("usedAudio", fields: [audioId], references: [id], onDelete: SetNull)
   ownAudio      Audio?           @relation("sourcePost")
   edit          ReelEdit?
+  clips         ReelClip[]
   topics        PostTopic[]
   views         PostView[]
   preferences   PostPreference[]
@@ -1115,10 +1121,29 @@ model ReelEdit {
   // Баландии садо, 0–100
   videoVolume  Int     @default(100)
   audioVolume  Int     @default(100)
+  // Субтитр: [{ startMs, endMs, text }] аз оғози видеои тайёр (R-167)
+  subtitles    Json?
   post         Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
   cover        Media?  @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
 
   @@index([coverMediaId])
+}
+
+// Клипи Reel (R-165): видео ё акс бо қисм, суръат ва гузариши худ. Аз онҳо як видеои асосӣ сохта мешавад
+model ReelClip {
+  id         String @id @default(cuid())
+  postId     String
+  position   Int
+  mediaId    String @unique
+  startMs    Int
+  endMs      Int
+  speed      Float  @default(1)
+  // CUT, BLACK ё WHITE: гузариш пеш аз ин клип
+  transition String @default("CUT")
+  post       Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media      Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
 }
 
 // ORIGINAL: садои худи Reel, title холӣ. UPLOAD: файли худи корбар

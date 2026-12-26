@@ -15,12 +15,21 @@ import {
   postInclude,
   toPostDto,
 } from "./publication.js";
+import {
+  clipsInclude,
+  clipsLength,
+  readClips,
+  saveClips,
+  toClip,
+} from "./reelClips.js";
 import { canDownload } from "./reelExtras.js";
+import { readSubtitles } from "./subtitles.js";
 import { readTopics, saveTopics } from "./topics.js";
+import { readTrial } from "./trial.js";
 
 const MIN_LENGTH_MS = 1000;
 const MAX_DRAFTS = 100;
-const FLAGS = ["allowDownload", "allowRemix", "inFeed"];
+const FLAGS = ["allowDownload", "allowRemix", "allowTemplate", "inFeed"];
 // То нашр муаллиф ҳама чизро иваз карда метавонад.
 const OPEN = ["DRAFT", "FAILED"];
 
@@ -145,6 +154,8 @@ async function readEdit(tx, authorId, input, durationMs, current = {}) {
     audioId = audio.audioId;
     Object.assign(edit, audio.edit);
   }
+  if (input.subtitles !== undefined)
+    edit.subtitles = readSubtitles(input.subtitles);
   return { edit, audioId };
 }
 
@@ -164,14 +175,22 @@ const toEdit = (row) => ({
     audioVolume: row.edit?.audioVolume ?? 100,
   },
   remixOfId: row.remixOfId,
+  clips: row.clips.map(toClip),
+  subtitles: row.edit?.subtitles ?? [],
+  trial: row.trial,
 });
-const include = { ...postInclude, edit: true };
+const include = { ...postInclude, edit: true, clips: clipsInclude };
+// Видеои асосии Reel-и чандклипа то нашр нест: дар рӯйхати Draft клипи аввал намоён аст.
+const withFirstClip = (row) =>
+  OPEN.includes(row.state) && row.clips.length && !row.media[0].objectKey
+    ? { ...row, media: [row.clips[0].media] }
+    : row;
 
 // Ҳар Reel-и худи муаллиф, аз ҷумла Draft.
 const findOwn = async (db, id) => {
   const row = await db.post.findUniqueOrThrow({ where: { id }, include });
   return {
-    ...(await withExtra(db, row.authorId, toPostDto(row))),
+    ...(await withExtra(db, row.authorId, toPostDto(withFirstClip(row)))),
     ...(OPEN.includes(row.state) && { edit: toEdit(row) }),
   };
 };
@@ -181,27 +200,47 @@ const lockReel = async (tx, authorId, id) => {
   if (row.kind !== "REEL") throw forbidden();
   return row;
 };
+// Файли Reel: видеои боршуда ё ҷои холӣ барои видеое, ки сервер аз клипҳо месозад (R-165).
+async function takeFile(tx, authorId, { mediaId, clips }) {
+  if (clips !== undefined) {
+    const rows = await readClips(tx, authorId, clips);
+    const media = await tx.media.create({
+      data: {
+        ownerId: authorId,
+        kind: "reel",
+        mimeType: "video/mp4",
+        byteSize: 0,
+        durationMs: clipsLength(rows),
+      },
+    });
+    return { media, clips: rows };
+  }
+  if (typeof mediaId !== "string" || !mediaId)
+    throw invalid("mediaId", "REQUIRED");
+  // Қулф намегузорад, ки ду Reel якбора ҳамон файлро гирад.
+  await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ${mediaId} FOR UPDATE`;
+  const media = await tx.media.findUnique({
+    where: { id: mediaId },
+    include: { reelClip: { select: { postId: true } } },
+  });
+  if (media?.ownerId !== authorId) throw forbidden();
+  if (media.kind !== "reel") throw invalid("mediaId", "WRONG_KIND");
+  const postId = media.postId ?? media.reelClip?.postId;
+  if (postId || media.queuedAt)
+    throw appError(409, "MEDIA_ALREADY_USED", {
+      mediaId: { code: "USED", ...(postId && { postId }) },
+    });
+  if (!media.objectKey) throw appError(409, "UPLOAD_INCOMPLETE");
+  return { media };
+}
+
 export async function createReel(db, authorId, input) {
   const data = readFields(input);
   const topics = readTopics(input.topics);
-  const { mediaId, remixOfId = null, draft = false } = input;
+  const { remixOfId = null, draft = false } = input;
   if (typeof draft !== "boolean") throw invalid("draft");
-  if (typeof mediaId !== "string" || !mediaId)
-    throw invalid("mediaId", "REQUIRED");
   return withTransaction(db, async (tx) => {
-    // Қулф намегузорад, ки ду Reel якбора ҳамон файлро гирад.
-    await tx.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ${mediaId} FOR UPDATE`;
-    const media = await tx.media.findUnique({ where: { id: mediaId } });
-    if (media?.ownerId !== authorId) throw forbidden();
-    if (media.kind !== "reel") throw invalid("mediaId", "WRONG_KIND");
-    if (media.postId || media.queuedAt)
-      throw appError(409, "MEDIA_ALREADY_USED", {
-        mediaId: {
-          code: "USED",
-          ...(media.postId && { postId: media.postId }),
-        },
-      });
-    if (!media.objectKey) throw appError(409, "UPLOAD_INCOMPLETE");
+    const { media, clips } = await takeFile(tx, authorId, input);
     if (remixOfId !== null) await requireOriginal(tx, authorId, remixOfId);
     const { edit, audioId } = await readEdit(
       tx,
@@ -217,6 +256,7 @@ export async function createReel(db, authorId, input) {
         state: draft ? "DRAFT" : "PROCESSING",
         remixOfId,
         audioId,
+        trial: await readTrial(tx, authorId, input.trial ?? false),
         publishAt: await readPublishAt(tx, authorId, input.publishAt),
         edit: { create: edit },
       },
@@ -227,10 +267,11 @@ export async function createReel(db, authorId, input) {
         { id, authorId, state: "PROCESSING" },
         input.collaborators,
       );
+    if (clips) await saveClips(tx, id, clips);
     await saveTags(tx, id, data.caption);
     await saveTopics(tx, id, topics);
     await tx.media.update({
-      where: { id: mediaId },
+      where: { id: media.id },
       data: {
         postId: id,
         position: 0,
@@ -249,14 +290,35 @@ export async function editReel(db, authorId, id, input) {
   const topics = input.topics === undefined ? null : readTopics(input.topics);
   return withTransaction(db, async (tx) => {
     const before = await lockReel(tx, authorId, id);
-    const deep = ["trim", "cover", "audio"].some((key) => key in input);
-    if (deep) {
-      if (!OPEN.includes(before.state)) throw appError(409, "CONFLICT");
+    const open = OPEN.includes(before.state);
+    const deep = ["trim", "cover", "audio", "clips"].some(
+      (key) => key in input,
+    );
+    if (deep && !open) throw appError(409, "CONFLICT");
+    let { durationMs } = before.media[0];
+    if (input.clips !== undefined) {
+      if (!before.clips.length) throw appError(409, "CONFLICT");
+      const clips = await readClips(tx, authorId, input.clips, id);
+      durationMs = clipsLength(clips);
+      await saveClips(tx, id, clips);
+      // Видеои пештара (баъди хато) аз клипҳои нав аз сар сохта мешавад.
+      await tx.media.update({
+        where: { id: before.media[0].id },
+        data: { objectKey: null, durationMs },
+      });
+      await tx.reelEdit.updateMany({
+        where: { postId: id },
+        data: { trimStartMs: 0, trimEndMs: null },
+      });
+      Object.assign(before.edit ?? {}, { trimStartMs: 0, trimEndMs: null });
+    }
+    // Субтитр видеоро аз нав намесозад, пас баъди нашр ҳам иваз мешавад (R-167).
+    if (deep || input.subtitles !== undefined) {
       const { edit, audioId } = await readEdit(
         tx,
         authorId,
         input,
-        before.media[0].durationMs,
+        durationMs,
         before.edit ?? {},
       );
       if (audioId !== undefined) data.audioId = audioId;
@@ -266,13 +328,22 @@ export async function editReel(db, authorId, id, input) {
         update: edit,
       });
     }
+    if (input.trial !== undefined) {
+      if (!open) throw appError(409, "CONFLICT");
+      data.trial = await readTrial(tx, authorId, input.trial);
+    }
     if (input.publishAt !== undefined) {
       if (!OPEN.includes(before.state)) throw appError(409, "CONFLICT");
       data.publishAt = await readPublishAt(tx, authorId, input.publishAt, id);
     }
     if (input.collaborators !== undefined)
       await saveCollaborators(tx, before, input.collaborators);
-    else if (!deep && !topics && !Object.keys(data).length)
+    else if (
+      !deep &&
+      !topics &&
+      input.subtitles === undefined &&
+      !Object.keys(data).length
+    )
       throw invalid("caption", "REQUIRED");
     const post = await tx.post.update({ where: { id }, data });
     if (topics) await saveTopics(tx, id, topics);
@@ -289,6 +360,8 @@ export async function publishReel(db, authorId, id) {
   return withTransaction(db, async (tx) => {
     const post = await lockReel(tx, authorId, id);
     if (post.state !== "DRAFT") throw appError(409, "CONFLICT");
+    // Дар ин миён ҳисоб Private шуда метавонад.
+    await readTrial(tx, authorId, post.trial);
     if (post.remixOfId) await requireOriginal(tx, authorId, post.remixOfId);
     await recheckAudio(tx, post);
     // Вақти дар Draft навишташуда то нашр гузашта метавонад.
@@ -324,14 +397,29 @@ export async function readReel(db, id, viewerId) {
     : withExtra(db, viewerId, toPostDto(row));
 }
 
+export async function reelSubtitles(db, id, viewerId) {
+  const row = await db.post.findFirst({
+    where: { AND: [{ id, kind: "REEL" }, viewablePosts(viewerId)] },
+    select: { edit: { select: { subtitles: true } } },
+  });
+  if (!row) throw forbidden();
+  return { subtitles: row.edit?.subtitles ?? [] };
+}
+
 export async function draftReels(db, authorId) {
   const rows = await db.post.findMany({
     where: { authorId, kind: "REEL", state: "DRAFT" },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: MAX_DRAFTS,
-    include: postInclude,
+    include,
   });
-  return { reels: await withExtras(db, authorId, rows.map(toPostDto)) };
+  return {
+    reels: await withExtras(
+      db,
+      authorId,
+      rows.map((row) => toPostDto(withFirstClip(row))),
+    ),
+  };
 }
 
 // Cover-и Reel-и нашршуда: танҳо акс аз нав сохта мешавад, видео не (010-AC27).

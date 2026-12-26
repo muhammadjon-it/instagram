@@ -106,7 +106,7 @@ test("[010-AC20] [010-AC21] [010-AC22] [010-AC23] [010-AC25] trim, cover, own au
     .toBeGreaterThan(1);
   await button(page, "Pause result").click();
   await box(page)
-    .locator("input[type=file][accept*=image]")
+    .locator("input[type=file][accept*=image]:not([multiple])")
     .setInputFiles(await photo(360, 640, "cover.jpg"));
   await expect(page.getByRole("img", { name: "Selected cover" })).toBeVisible();
   await button(page, "From video").click();

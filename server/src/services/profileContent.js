@@ -33,6 +33,7 @@ const toItem = (kind, row, viewerId, accountId) => ({
   id: row.id,
   kind,
   isReel: row.kind === "REEL",
+  trial: row.trial,
   createdAt: row.createdAt,
   // Пости ҳаммуаллифӣ танҳо дар профили муаллифаш маҳкам аст.
   pinned: Boolean(row.pinnedAt) && row.authorId === accountId,
