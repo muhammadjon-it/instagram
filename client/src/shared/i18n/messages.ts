@@ -5,6 +5,7 @@ import extras from "@/features/posts/extraMessages";
 import options from "@/features/posts/options/messages";
 import interactions from "@/features/interactions/messages";
 import stories from "@/features/stories/messages";
+import storyExtras from "@/features/stories/extraMessages";
 import reels from "@/features/reels/messages";
 import explore from "@/features/explore/messages";
 import groups from "@/features/groups/messages";
@@ -34,6 +35,7 @@ const parts = {
   options,
   interactions,
   stories,
+  storyExtras,
   reels,
   explore,
   groups,

@@ -31,6 +31,20 @@ import {
 } from "./storyElements.js";
 import { markShare } from "./shareMark.js";
 
+export const EDIT_MS = 15 * 60_000;
+const canEdit = (story) =>
+  story.state === "PUBLISHED" &&
+  isActive(story) &&
+  Date.now() - story.publishedAt < EDIT_MS;
+// Таҳрири Poll ва Quiz баъди ҷавоби аввал манъ аст (R-162).
+const LOCKED = ["POLL", "QUIZ"];
+const same = (a, b) =>
+  a.x === b.x &&
+  a.y === b.y &&
+  Object.keys({ ...a.data, ...b.data }).every(
+    (key) => JSON.stringify(a.data[key]) === JSON.stringify(b.data[key]),
+  );
+
 const ARCHIVE_PAGE = 24;
 const ANSWER_PAGE = 30;
 const AUDIENCES = ["ALL", "CLOSE_FRIENDS"];
@@ -112,6 +126,9 @@ export async function toStories(db, viewerId, rows) {
       ...(isOwn && {
         viewerCount:
           counts.find((item) => item.storyId === row.id)?._count._all ?? 0,
+        editableUntil: canEdit(row)
+          ? new Date(row.publishedAt.getTime() + EDIT_MS)
+          : null,
       }),
     };
   });
@@ -138,6 +155,56 @@ async function readSource(tx, authorId, { mediaId, postId }) {
   // Як файл як Story: вагарна ҳазфи яке файли дигареро мебардорад.
   if (media.stories.length) throw appError(409, "CONFLICT");
   return { mediaId, state: media.state };
+}
+
+// Элементи мавҷуд бо id-и худ мемонад, пас ҷавобҳо гум намешаванд.
+async function saveElements(tx, story, input) {
+  const storyId = story.id;
+  await tx.$queryRaw`SELECT "id" FROM "StoryElement" WHERE "storyId" = ${storyId} ORDER BY "id" FOR UPDATE`;
+  const old = await tx.storyElement.findMany({
+    where: { storyId },
+    include: { _count: { select: { answers: true } } },
+  });
+  const next = await readElements(tx, story.authorId, input, old);
+  const kept = new Map(next.filter((e) => e.id).map((e) => [e.id, e]));
+  for (const element of old) {
+    const now = kept.get(element.id);
+    if (
+      LOCKED.includes(element.kind) &&
+      element._count.answers &&
+      !(now && same(now, element))
+    )
+      throw appError(409, "ELEMENT_ANSWERED");
+  }
+  const gone = old.filter((element) => !kept.has(element.id));
+  await tx.storyElement.deleteMany({
+    where: { id: { in: gone.map((element) => element.id) } },
+  });
+  for (const { id, x, y, data, accountId } of kept.values()) {
+    await tx.storyElement.update({
+      where: { id },
+      data: { x, y, data, accountId },
+    });
+    if (data.endsAt)
+      await tx.storyReminder.updateMany({
+        where: { elementId: id },
+        data: { at: new Date(data.endsAt) },
+      });
+  }
+  await tx.storyElement.createMany({
+    data: next.filter((e) => !e.id).map((e) => ({ ...e, storyId })),
+  });
+  // Номи хориҷшуда огоҳиномаи худро гум мекунад, номи нав мегирад.
+  const people = next.map((e) => e.accountId).filter(Boolean);
+  await tx.notification.updateMany({
+    where: {
+      kind: "STORY_MENTION",
+      targetKey: storyId,
+      recipientId: { notIn: people },
+    },
+    data: { active: false },
+  });
+  await notifyStory(tx, story);
 }
 
 export function createStoryService(db) {
@@ -199,6 +266,33 @@ export function createStoryService(db) {
         if (from.postId) await markShare(tx, authorId, from.postId);
         return one(tx, authorId, story.id);
       });
+    },
+    // 15 дақиқаи аввал: матн, стикер ва мусиқӣ. Тамошо, лайк, ҷавоб ва муҳлат мемонанд (R-162).
+    async edit(authorId, id, { elements, audio }) {
+      return withTransaction(db, async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Story" WHERE "id" = ${id} FOR UPDATE`;
+        const story = await requireOwnStory(tx, id, authorId);
+        if (!canEdit(story)) throw appError(409, "EDIT_TIME_OVER");
+        if (audio !== undefined)
+          await tx.story.update({
+            where: { id },
+            data: audio
+              ? await readMusic(tx, authorId, audio)
+              : { audioId: null, audioStartMs: 0 },
+          });
+        if (elements !== undefined) await saveElements(tx, story, elements);
+        return one(tx, authorId, id);
+      });
+    },
+    // Ҳиссаи дидашуда, танҳо барои муаллиф (R-164).
+    async watch(viewerId, id, percent) {
+      if (!Number.isInteger(percent) || percent < 0 || percent > 100)
+        throw invalid("percent");
+      await db.storyView.updateMany({
+        where: { storyId: id, accountId: viewerId, watched: { lt: percent } },
+        data: { watched: percent },
+      });
+      return { id };
     },
     get: (viewerId, id) => one(db, viewerId, id),
     async ofAccount(viewerId, accountId) {
@@ -310,17 +404,20 @@ export function createStoryService(db) {
         viewerId: accountId,
         query: { cursor },
       });
-      const likes = await db.storyView.findMany({
+      const views = await db.storyView.findMany({
         where: {
           storyId: id,
-          likedAt: { not: null },
           accountId: { in: items.map((item) => item.id) },
         },
-        select: { accountId: true },
+        select: { accountId: true, likedAt: true, watched: true },
       });
-      const liked = new Set(likes.map((row) => row.accountId));
+      const viewOf = new Map(views.map((row) => [row.accountId, row]));
       return {
-        viewers: items.map((item) => ({ ...item, liked: liked.has(item.id) })),
+        viewers: items.map((item) => ({
+          ...item,
+          liked: Boolean(viewOf.get(item.id)?.likedAt),
+          watched: viewOf.get(item.id)?.watched ?? 0,
+        })),
         nextCursor,
       };
     },

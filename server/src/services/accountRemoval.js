@@ -50,6 +50,7 @@ export function createAccountRemoval({
       await tx.highlight.deleteMany({ where: { accountId } });
       await tx.storyView.deleteMany({ where: { accountId } });
       await tx.storyAnswer.deleteMany({ where: { accountId } });
+      await tx.storyReminder.deleteMany({ where: { accountId } });
       await tx.storyElement.deleteMany({ where: { accountId } });
       await tx.closeFriend.deleteMany({
         where: { OR: [{ ownerId: id }, { friendId: id }] },

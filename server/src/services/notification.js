@@ -84,6 +84,17 @@ export function createNotificationService(db) {
           media: { orderBy: { position: "asc" }, take: 1 },
         },
       });
+      const timers = await db.storyElement.findMany({
+        where: {
+          kind: "COUNTDOWN",
+          id: {
+            in: page
+              .filter((row) => row.kind === "COUNTDOWN")
+              .map((row) => row.targetKey),
+          },
+        },
+        select: { id: true, data: true },
+      });
       return {
         notifications: page.map((row) => {
           const { actor, comment, story } = row;
@@ -114,7 +125,8 @@ export function createNotificationService(db) {
               comment?.state === "VISIBLE" &&
               !comment.hidden
                 ? comment.body
-                : null,
+                : (timers.find(({ id }) => id === row.targetKey)?.data.name ??
+                  null),
             conversationId: ["MESSAGE", "STORY_REPLY"].includes(row.kind)
               ? row.targetKey
               : null,

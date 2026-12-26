@@ -1,7 +1,12 @@
 import { optimizeMedia } from "./optimize.js";
 import { libraryPath } from "./library.js";
 import { probeMedia } from "./probe.js";
-import { extractSound, renderPoster, renderReel } from "./reelRender.js";
+import {
+  extractSound,
+  renderBoomerang,
+  renderPoster,
+  renderReel,
+} from "./reelRender.js";
 import { requireAudio } from "../services/audioAccess.js";
 import {
   failPublications,
@@ -62,6 +67,16 @@ export function createMediaPipeline({
 
   async function makeCopy(media, outputs) {
     const output = await outputs.temp();
+    if (media.effect === "BOOMERANG") {
+      const copy = await renderBoomerang({
+        input: storage.pathOf(media.objectKey),
+        once: await outputs.temp(),
+        output,
+      });
+      const { durationMs } = copy;
+      const key = await outputs.commit(output);
+      return { data: { ...displayOf(key, copy), durationMs } };
+    }
     const copy = await optimize({
       input: storage.pathOf(media.objectKey),
       output,

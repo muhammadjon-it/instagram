@@ -1,6 +1,11 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    editTimeOver:
+      "Story-ро танҳо дар 15 дақиқаи аввал таҳрир кардан мумкин аст",
+    elementAnswered:
+      "Ба ин стикер аллакай ҷавоб доданд, онро иваз кардан мумкин нест",
+    countdownEnded: "Вақти ин рӯйдод аллакай расидааст",
     commentsLimited: "Шарҳ навиштанро муаллиф маҳдуд кардааст",
     scheduleLimit: "Дар як рӯз то 25 нашрро ба нақша гирифтан мумкин аст",
     collabUnavailable: "Ин ҳисобро ҳаммуаллиф даъват кардан мумкин нест",
@@ -71,6 +76,9 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    editTimeOver: "Историю можно изменить только в первые 15 минут",
+    elementAnswered: "На этот стикер уже ответили, его нельзя изменить",
+    countdownEnded: "Время этого события уже пришло",
     commentsLimited: "Автор ограничил комментарии",
     scheduleLimit: "В один день можно запланировать до 25 публикаций",
     collabUnavailable: "Этот аккаунт нельзя пригласить в соавторы",
@@ -140,6 +148,10 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    editTimeOver: "A story can be edited only in the first 15 minutes",
+    elementAnswered:
+      "People have already answered this sticker, it can't be changed",
+    countdownEnded: "This countdown has already ended",
     commentsLimited: "The author limited who can comment",
     scheduleLimit: "You can schedule up to 25 posts for one day",
     collabUnavailable: "This account cannot be invited as a collaborator",

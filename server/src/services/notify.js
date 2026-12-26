@@ -19,10 +19,11 @@ export const NOTIFICATION_KINDS = [
   "COLLAB_INVITE",
   "COLLAB_ACCEPTED",
   "COLLECTION_INVITE",
+  "COUNTDOWN",
 ];
 
-const keyOf = ({ commentId, postId, storyId, collectionId }) =>
-  commentId ?? postId ?? storyId ?? collectionId ?? "";
+const keyOf = ({ targetKey, commentId, postId, storyId, collectionId }) =>
+  targetKey ?? commentId ?? postId ?? storyId ?? collectionId ?? "";
 
 // Дар ҳамон транзаксияи худи амал даъват мешавад. Такрори амал сатри нав намесозад, танҳо пинҳоншударо бармегардонад.
 export async function notify(tx, recipients, { kind, actorId, ...target }) {

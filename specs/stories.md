@@ -63,3 +63,11 @@
 - Story мусиқӣ (`audio: {id, startMs}`) ва то 10 стикер (элементи `STICKER`: ном ва андоза 0,5–3) мегирад. Расмҳо: `client/public/stickers/`.
 - Стикер ё оҳанги дастнорас нашрро сар намекунад (`409 STICKER_UNAVAILABLE`).
 - Draft-и Story ҳамон API-и Draft-и постро истифода мебарад (`kind: STORY`).
+
+## Иловаҳо (020)
+
+- Навъҳои нави элемент: `QUIZ`, `COUNTDOWN`, `ADD_YOURS`, `TEXT`, `DRAW`. `correct`-и Quiz танҳо ба муаллиф ва ба касе, ки ҷавоб додааст, меравад.
+- Занҷири Add Yours: `StoryChain`; ҳар рӯйхат аз `activeStories` мегузарад.
+- Ёдраскунии Countdown: `services/storyReminder.js`, аз таймери `scheduled.js`.
+- Таҳрир дар 15 дақиқа: `PATCH /api/stories/:id`. Poll ё Quiz-и ҷавобдор қулф аст.
+- `StoryView.watched` — фоизи тамошо, танҳо дар `/viewers`-и муаллиф.

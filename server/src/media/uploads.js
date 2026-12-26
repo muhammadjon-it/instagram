@@ -1,5 +1,5 @@
 import { withTransaction } from "../db/transaction.js";
-import { appError, forbidden } from "../utils/errors.js";
+import { appError, forbidden, invalid } from "../utils/errors.js";
 import { lockPosts, retryPublications } from "../services/publication.js";
 import { probeMedia } from "./probe.js";
 import { mediaRules, validateMedia } from "./validate.js";
@@ -30,13 +30,28 @@ export function createUploadService({ db, storage }) {
     if (!result.ok) throw appError(400, result.code, result.fieldErrors);
   };
   return {
-    async init(client, accountId, { kind, mimeType, byteSize, durationMs }) {
+    async init(
+      client,
+      accountId,
+      { kind, mimeType, byteSize, durationMs, effect = null },
+    ) {
       check({ kind, mimeType, byteSize, durationMs });
+      // Boomerang танҳо барои видеои Story аст (R-161).
+      if (
+        effect !== null &&
+        !(
+          effect === "BOOMERANG" &&
+          kind === "story" &&
+          mimeType.startsWith("video/")
+        )
+      )
+        throw invalid("effect");
       return toUpload(
         await client.media.create({
           data: {
             ownerId: accountId,
             kind,
+            effect,
             mimeType,
             byteSize,
             durationMs: mimeType.startsWith("image/") ? null : durationMs,

@@ -33,6 +33,7 @@ export const KINDS = [
   "COLLAB_INVITE",
   "COLLAB_ACCEPTED",
   "COLLECTION_INVITE",
+  "COUNTDOWN",
   "MESSAGE",
   "STORY_REPLY",
 ] as const;

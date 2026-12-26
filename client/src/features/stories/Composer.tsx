@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ImagePlus, LoaderCircle, Pencil, X } from "lucide-react";
+import { ImagePlus, LoaderCircle, Pencil, Redo2, Undo2, X } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -32,14 +32,20 @@ import {
 import { CloseFriendsDialog } from "./CloseFriends";
 import {
   chooseFile,
+  chooseLayout,
   moveElement,
   publishStory,
+  redo,
   removeElement,
   resetComposer,
   saveElement,
+  saveStoryEdit,
+  setBoomerang,
+  undo,
   useComposer,
   type Placed,
 } from "./composerStore";
+import { DrawBoard, drawOf, Strokes } from "./Drawing";
 import { ElementEditor } from "./ElementEditor";
 import { ElementPreview } from "./ElementView";
 import { FailedActions } from "./StoryBar";
@@ -50,19 +56,20 @@ import {
   StoryFrame,
 } from "./StoryFrame";
 import { StickerPicker } from "./Stickers";
+import { ColorRow } from "./TextStyle";
 import { deleteDraft, openStoryDraft, saveStoryDraft } from "./storyDraft";
 
 const MAX_MENTIONS = 10;
 export type Editing = {
   key: string | null;
-  kind: Exclude<ElementInput["kind"], "STICKER">;
+  kind: Exclude<ElementInput["kind"], "STICKER" | "DRAW">;
 };
 
 // Дар AppShell меистад: гузариш ба саҳифаи дигар файл ва элементҳоро гум намекунад.
 export function Composer() {
   const t = useT();
   const words = t.stories.create;
-  const { open, closing, phase, file, post, elements } = useComposer();
+  const { open, closing, phase, file, post, elements, editId } = useComposer();
   const setClosing = (value: boolean) =>
     useComposer.setState({ closing: value });
   const client = useQueryClient();
@@ -100,14 +107,16 @@ export function Composer() {
       }}
     >
       <DialogContent
-        title={words.title}
+        title={editId ? t.storyExtras.editTitle : words.title}
         className={
-          file || post ? "md:w-[min(820px,calc(100vw-48px))]" : "md:w-[440px]"
+          file || post || editId
+            ? "md:w-[min(820px,calc(100vw-48px))]"
+            : "md:w-[440px]"
         }
       >
         {phase === "processing" ? (
           <Processing />
-        ) : file || post ? (
+        ) : file || post || editId ? (
           <Workspace />
         ) : (
           <Choose />
@@ -122,7 +131,8 @@ export function Composer() {
             onClose={() => setClosing(false)}
             onConfirm={resetComposer}
             extra={
-              Boolean(file) && {
+              Boolean(file) &&
+              !editId && {
                 label: t.extras.saveDraft,
                 pending: saving,
                 run: saveDraft,
@@ -139,6 +149,11 @@ function Choose() {
   const t = useT();
   const words = t.stories.create;
   const input = useRef<HTMLInputElement>(null);
+  const photos = useRef<HTMLInputElement>(null);
+  const layout = async (files: File[]) => {
+    if (files.length && !(await chooseLayout(files)))
+      showToast(t.storyExtras.layoutError, "error");
+  };
   const { reading, problem } = useComposer();
   return (
     <div
@@ -146,7 +161,9 @@ function Choose() {
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
-        chooseFile(event.dataTransfer.files[0]);
+        const files = [...event.dataTransfer.files];
+        if (files.length > 1) layout(files);
+        else chooseFile(files[0]);
       }}
     >
       <input
@@ -178,6 +195,25 @@ function Choose() {
       >
         {words.choose}
       </Button>
+      <input
+        ref={photos}
+        type="file"
+        hidden
+        multiple
+        data-layout
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(event) => {
+          layout([...(event.target.files ?? [])]);
+          event.target.value = "";
+        }}
+      />
+      <Button
+        variant="secondary"
+        disabled={reading}
+        onClick={() => photos.current?.click()}
+      >
+        {t.storyExtras.layout}
+      </Button>
       <StoryDrafts />
     </div>
   );
@@ -197,7 +233,13 @@ function Workspace() {
     audience,
     aiLabel,
     music,
+    past,
+    future,
+    boomerang,
+    editId,
   } = useComposer();
+  const [pen, setPen] = useState<{ color: string; width: number } | null>(null);
+  const drawing = drawOf(elements);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [filling, setFilling] = useState(false);
   const friends = useCloseFriends("members");
@@ -208,8 +250,7 @@ function Workspace() {
   const has = (kind: ElementInput["kind"]) =>
     elements.filter(({ element }) => element.kind === kind).length;
   const percent = Math.floor(progress * 100);
-  const labelOf = (kind: ElementInput["kind"]) =>
-    kind === "STICKER" ? t.extras.sticker : words[kind];
+  const labelOf = (kind: ElementInput["kind"]) => labelText(t, kind);
   return (
     <div className="flex flex-col items-center gap-5 p-4 md:flex-row md:items-start md:p-6">
       <section
@@ -246,21 +287,25 @@ function Workspace() {
               />
             </div>
           )}
+          {drawing && <Strokes strokes={drawing.element.strokes} />}
+          {pen && <DrawBoard {...pen} />}
           <ElementArea ref={area}>
-            {elements.map((item) => (
-              <Movable
-                key={item.key}
-                item={item}
-                area={area}
-                disabled={busy}
-                onOpen={() =>
-                  setEditing({
-                    key: item.key,
-                    kind: item.element.kind as Editing["kind"],
-                  })
-                }
-              />
-            ))}
+            {elements
+              .filter(({ element }) => element.kind !== "DRAW")
+              .map((item) => (
+                <Movable
+                  key={item.key}
+                  item={item}
+                  area={area}
+                  disabled={busy}
+                  onOpen={() =>
+                    setEditing({
+                      key: item.key,
+                      kind: item.element.kind as Editing["kind"],
+                    })
+                  }
+                />
+              ))}
           </ElementArea>
         </StoryFrame>
       </section>
@@ -278,20 +323,50 @@ function Workspace() {
               <legend className="pb-2 font-semibold">{words.elements}</legend>
               <div className="flex flex-wrap gap-2">
                 {(
-                  ["POLL", "QUESTION", "SLIDER", "LINK", "MENTION"] as const
+                  [
+                    "TEXT",
+                    "POLL",
+                    "QUIZ",
+                    "QUESTION",
+                    "SLIDER",
+                    "COUNTDOWN",
+                    "ADD_YOURS",
+                    "LINK",
+                    "MENTION",
+                  ] as const
                 ).map((kind) => (
                   <Button
                     key={kind}
                     variant="secondary"
                     className="h-11"
                     disabled={
-                      has(kind) >= (kind === "MENTION" ? MAX_MENTIONS : 1)
+                      has(kind) >=
+                      (kind === "MENTION" || kind === "TEXT" ? MAX_MENTIONS : 1)
                     }
                     onClick={() => setEditing({ key: null, kind })}
                   >
-                    {words[kind]}
+                    {labelOf(kind)}
                   </Button>
                 ))}
+              </div>
+              <DrawTools pen={pen} onChange={setPen} />
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  disabled={!past.length}
+                  onClick={undo}
+                >
+                  <Undo2 className="size-4" aria-hidden="true" />
+                  {t.storyExtras.undo}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!future.length}
+                  onClick={redo}
+                >
+                  <Redo2 className="size-4" aria-hidden="true" />
+                  {t.storyExtras.redo}
+                </Button>
               </div>
               {has("MENTION") >= MAX_MENTIONS && (
                 <p className="text-sm text-muted">{words.mentionLimit}</p>
@@ -327,19 +402,21 @@ function Workspace() {
                             }
                           />
                         )}
-                        {element.kind !== "MENTION" &&
-                          element.kind !== "STICKER" && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`${words.edit}: ${labelOf(element.kind)}`}
-                              onClick={() =>
-                                setEditing({ key, kind: element.kind })
-                              }
-                            >
-                              <Pencil className="size-5" aria-hidden="true" />
-                            </Button>
-                          )}
+                        {canEdit(element) && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${words.edit}: ${labelOf(element.kind)}`}
+                            onClick={() =>
+                              setEditing({
+                                key,
+                                kind: element.kind as Editing["kind"],
+                              })
+                            }
+                          >
+                            <Pencil className="size-5" aria-hidden="true" />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"
@@ -371,14 +448,34 @@ function Workspace() {
               />
             </fieldset>
 
-            <Toggle
-              label={t.options.ai}
-              checked={aiLabel}
-              disabled={busy}
-              onChange={(aiLabel) => useComposer.setState({ aiLabel })}
-            />
+            {file?.isVideo && !editId && (
+              <div>
+                <Toggle
+                  label={t.storyExtras.boomerang}
+                  checked={boomerang}
+                  disabled={busy}
+                  onChange={setBoomerang}
+                />
+                <p className="text-xs text-muted">
+                  {t.storyExtras.boomerangHint}
+                </p>
+              </div>
+            )}
 
-            <fieldset disabled={busy} className="flex min-w-0 flex-col">
+            {!editId && (
+              <Toggle
+                label={t.options.ai}
+                checked={aiLabel}
+                disabled={busy}
+                onChange={(aiLabel) => useComposer.setState({ aiLabel })}
+              />
+            )}
+
+            <fieldset
+              disabled={busy}
+              hidden={Boolean(editId)}
+              className="flex min-w-0 flex-col [&[hidden]]:hidden"
+            >
               <legend className="pb-1 font-semibold">{words.audience}</legend>
               {(
                 [
@@ -438,12 +535,20 @@ function Workspace() {
                 )}
                 <Button
                   size="profile"
-                  disabled={noFriends}
+                  disabled={noFriends && !editId}
                   onClick={() =>
-                    publishStory(client, () => showToast(words.done))
+                    editId
+                      ? saveStoryEdit(client, () =>
+                          showToast(t.storyExtras.edited),
+                        )
+                      : publishStory(client, () => showToast(words.done))
                   }
                 >
-                  {error ? t.common.retry : words.publish}
+                  {error
+                    ? t.common.retry
+                    : editId
+                      ? t.storyExtras.saveEdit
+                      : words.publish}
                 </Button>
               </>
             )}
@@ -451,6 +556,52 @@ function Workspace() {
         )}
       </div>
       {filling && <CloseFriendsDialog onClose={() => setFilling(false)} />}
+    </div>
+  );
+}
+
+function DrawTools({
+  pen,
+  onChange,
+}: {
+  pen: { color: string; width: number } | null;
+  onChange: (pen: { color: string; width: number } | null) => void;
+}) {
+  const words = useT().storyExtras;
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        variant={pen ? "primary" : "secondary"}
+        className="h-11 self-start"
+        aria-pressed={Boolean(pen)}
+        onClick={() => onChange(pen ? null : { color: "#ffffff", width: 0.02 })}
+      >
+        {pen ? words.drawDone : words.draw}
+      </Button>
+      {pen && (
+        <>
+          <p className="text-sm text-muted">{words.drawHint}</p>
+          <ColorRow
+            label={words.color}
+            value={pen.color}
+            onChange={(color) => color && onChange({ ...pen, color })}
+          />
+          <label className="flex items-center gap-3 text-sm">
+            {words.pen}
+            <input
+              type="range"
+              min={0.005}
+              max={0.08}
+              step={0.005}
+              value={pen.width}
+              className="h-11 flex-1"
+              onChange={(event) =>
+                onChange({ ...pen, width: Number(event.target.value) })
+              }
+            />
+          </label>
+        </>
+      )}
     </div>
   );
 }
@@ -490,16 +641,49 @@ function StoryDrafts() {
   );
 }
 
-const nameOf = (element: ElementInput) =>
-  element.kind === "STICKER"
-    ? element.sticker
-    : element.kind === "MENTION"
-      ? `@${element.username}`
-      : element.kind === "LINK"
-        ? (element.text ?? element.url)
-        : element.kind === "SLIDER"
-          ? `${element.emoji} ${element.question ?? ""}`
-          : (element.question ?? "");
+function nameOf(element: ElementInput) {
+  switch (element.kind) {
+    case "STICKER":
+      return element.sticker;
+    case "MENTION":
+      return `@${element.username}`;
+    case "LINK":
+      return element.text ?? element.url;
+    case "SLIDER":
+      return `${element.emoji} ${element.question ?? ""}`;
+    case "TEXT":
+      return element.text;
+    case "COUNTDOWN":
+      return element.name;
+    case "ADD_YOURS":
+      return element.prompt;
+    case "DRAW":
+      return "";
+    default:
+      return element.question ?? "";
+  }
+}
+const labelText = (
+  t: ReturnType<typeof useT>,
+  kind: ElementInput["kind"],
+): string => {
+  switch (kind) {
+    case "STICKER":
+      return t.extras.sticker;
+    case "QUIZ":
+    case "COUNTDOWN":
+    case "ADD_YOURS":
+    case "TEXT":
+    case "DRAW":
+      return t.storyExtras.kinds[kind];
+    default:
+      return t.stories.create[kind];
+  }
+};
+// Мавзӯи занҷири мавҷуд иваз намешавад.
+const canEdit = (element: ElementInput) =>
+  !["MENTION", "STICKER", "DRAW"].includes(element.kind) &&
+  !(element.kind === "ADD_YOURS" && element.chainId);
 
 const STEP = 0.05;
 // Элементро бо муш ё ангушт мекашанд, бо тирчаҳо мегузаронанд; Enter таҳрир, Delete хориҷ (008-AC11).
@@ -515,7 +699,6 @@ function Movable({
   onOpen: () => void;
 }) {
   const t = useT();
-  const words = t.stories.create;
   const from = useRef<{
     pointerX: number;
     pointerY: number;
@@ -523,8 +706,7 @@ function Movable({
     y: number;
     moved: boolean;
   } | null>(null);
-  const edit = () =>
-    element.kind !== "MENTION" && element.kind !== "STICKER" && onOpen();
+  const edit = () => canEdit(element) && onOpen();
   const move = (event: PointerEvent<HTMLElement>) => {
     const start = from.current;
     const box = area.current?.getBoundingClientRect();
@@ -562,7 +744,7 @@ function Movable({
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled}
-      aria-label={`${element.kind === "STICKER" ? t.extras.sticker : words[element.kind]} ${nameOf(element)}`}
+      aria-label={`${labelText(t, element.kind)} ${nameOf(element)}`}
       aria-describedby="story-move"
       data-element={element.kind}
       className={cn(

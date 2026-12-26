@@ -121,6 +121,65 @@ export async function renderReel({
   };
 }
 
+const BOOMERANG_MS = 2000;
+const BOOMERANG_LOOPS = 3;
+// Boomerang (R-161): то 2 сонияи аввал пешу қафо, бе садо. Такрор бе рамзгузории дуюм мешавад.
+export async function renderBoomerang({ input, once, output }) {
+  await encode(
+    [
+      ...SAFE_INPUT,
+      "-t",
+      seconds(BOOMERANG_MS),
+      "-i",
+      input,
+      "-filter_complex",
+      `[0:v:0]${SCALE},fps=30,setsar=1,split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1[v]`,
+      "-map",
+      "[v]",
+      "-an",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-crf",
+      "26",
+      "-pix_fmt",
+      "yuv420p",
+      "-f",
+      "mp4",
+    ],
+    once,
+    5 * 60_000,
+  );
+  await encode(
+    [
+      "-stream_loop",
+      String(BOOMERANG_LOOPS - 1),
+      ...SAFE_INPUT,
+      "-i",
+      once,
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4",
+    ],
+    output,
+    60_000,
+  );
+  const made = await probeMedia(output);
+  if (!made?.width || made.hasAudio)
+    throw new Error("OPTIMIZED_MEDIA_MISMATCH");
+  return {
+    mimeType: "video/mp4",
+    byteSize: (await stat(output)).size,
+    durationMs: made.durationMs,
+    width: made.width,
+    height: made.height,
+  };
+}
+
 // Cover: акси муаллиф дар таносуби видео ё кадри худи видео.
 export async function renderPoster({ video, output, atMs = 0, image = null }) {
   const size = await probeMedia(video);

@@ -122,6 +122,7 @@ enum NotificationKind {
   COLLAB_INVITE
   COLLAB_ACCEPTED
   COLLECTION_INVITE
+  COUNTDOWN
 }
 
 enum StoryAudience {
@@ -142,6 +143,12 @@ enum StoryElementKind {
   LINK
   MENTION
   STICKER
+  // 020
+  QUIZ
+  COUNTDOWN
+  ADD_YOURS
+  TEXT
+  DRAW
 }
 
 enum SearchKind {
@@ -226,6 +233,7 @@ model Account {
   searchHistory      SearchHistory[]
   storyViews         StoryView[]
   storyAnswers       StoryAnswer[]
+  storyReminders     StoryReminder[]
   storyMentions      StoryElement[]
   messageReactions   MessageReaction[]
   // Лаҳзаи охирини дар шабака будан (R-102)
@@ -356,6 +364,8 @@ model Media {
   // Муқоваи интихобшудаи видеои пост: лаҳзаи кадр ё акси худи муаллиф
   coverAtMs       Int?
   coverImageId    String?
+  // BOOMERANG: видеои Story пешу қафо такрор мешавад (R-161)
+  effect          String?
   // Тавсифи акс барои экранхон (R-144)
   alt             String?
   draft           Draft?           @relation(fields: [draftId], references: [id], onDelete: SetNull)
@@ -678,9 +688,35 @@ model StoryElement {
   accountId String?
   story     Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
   account   Account?         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Танҳо барои ADD_YOURS
+  chainId   String?
+  chain     StoryChain?      @relation(fields: [chainId], references: [id], onDelete: SetNull)
   answers   StoryAnswer[]
+  reminders StoryReminder[]
 
+  @@index([chainId])
   @@index([storyId])
+  @@index([accountId])
+}
+
+// Мавзӯи «Add Yours»: ҳамаи Stories-и як занҷир ба ҳамин сатр ишора мекунанд (R-159)
+model StoryChain {
+  id        String         @id @default(cuid())
+  prompt    String
+  createdAt DateTime       @default(now())
+  elements  StoryElement[]
+}
+
+// Кӣ ёдраскунии Countdown-ро фаъол кард. Баъди фиристодан сатр меравад (R-158)
+model StoryReminder {
+  elementId String
+  accountId String
+  at        DateTime
+  element   StoryElement @relation(fields: [elementId], references: [id], onDelete: Cascade)
+  account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([elementId, accountId])
+  @@index([at])
   @@index([accountId])
 }
 
@@ -707,6 +743,8 @@ model StoryView {
   accountId String
   createdAt DateTime  @default(now())
   likedAt   DateTime?
+  // Чанд фоизи Story дида шуд, калонтаринаш (R-164)
+  watched   Int       @default(0)
   story     Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
   account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
