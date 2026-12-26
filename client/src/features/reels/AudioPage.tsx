@@ -124,6 +124,7 @@ function Uses({ id }: { id: string }) {
           <li key={reel.id}>
             <ReelTile
               id={reel.id}
+              kind={reel.kind}
               username={reel.author.username}
               media={reel.media[0]}
             />

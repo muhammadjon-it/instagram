@@ -51,6 +51,13 @@ export type ReelInfo = {
   topics: Topic[];
   preference: "INTERESTED" | "NOT_INTERESTED" | null;
 };
+export type TaggedPerson = {
+  accountId: string;
+  username: string;
+  mediaId: string | null;
+  x: number | null;
+  y: number | null;
+};
 export type Post = {
   id: string;
   kind: "POST" | "REEL";
@@ -62,10 +69,16 @@ export type Post = {
     displayName: string | null;
     avatarMediaId: string | null;
     ring?: Ring; // ҳалқаи Story
+    verified?: boolean;
     followStatus: FollowStatus;
   };
   state: "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED" | "ARCHIVED";
   caption: string | null;
+  place?: string | null;
+  topics?: string[];
+  people?: TaggedPerson[];
+  audio?: (Audio & { startMs: number }) | null;
+  translatable?: boolean;
   aspect: number | null;
   createdAt: string;
   publishedAt: string | null;

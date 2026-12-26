@@ -36,6 +36,8 @@ export type Profile = {
   ring?: Ring; // ҳалқаи Story
   links: string[];
   business: PublicBusiness | null; // null: Personal
+  verified?: boolean;
+  hasTagged?: boolean;
   isOwner: boolean;
   canView: boolean;
   followStatus: FollowStatus;
@@ -48,6 +50,7 @@ export type Profile = {
 };
 export type Person = {
   id: string;
+  verified?: boolean;
   username: string;
   displayName: string | null;
   avatarMediaId: string | null;

@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import type { Post } from "./api";
+import { PostTags } from "./PostTags";
 import { useSeen } from "./useSeen";
 import { VideoPlayer } from "./VideoPlayer";
 
@@ -89,8 +90,9 @@ export function Carousel({
             <div
               key={file.id}
               inert={i !== index}
-              className="h-full w-full shrink-0 snap-center snap-always"
+              className="relative h-full w-full shrink-0 snap-center snap-always"
             >
+              <PostTags post={post} mediaId={file.id} />
               {file.mimeType.startsWith("video/") ? (
                 <VideoPlayer
                   id={file.id}

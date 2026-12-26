@@ -48,7 +48,9 @@ import {
   type StoryElement,
 } from "./api";
 import { AddToHighlight, EditHighlight } from "./HighlightDialog";
+import { audioTitle } from "@/features/reels/audioTitle";
 import { ElementView } from "./ElementView";
+import { StoryMusic } from "./StoryMusic";
 import { Insights } from "./Insights";
 import {
   ElementArea,
@@ -330,6 +332,14 @@ export function StoryScreen(props: Props) {
           }
           onBlur={() => pause("focus", false)}
         >
+          {story.audio && (
+            <StoryMusic
+              audio={story.audio}
+              title={audioTitle(t, story.audio)}
+              running={running}
+              muted={muted}
+            />
+          )}
           <ElementArea>
             {story.elements.map((element) => (
               <div
@@ -451,7 +461,7 @@ export function StoryScreen(props: Props) {
             >
               {manual ? <Play aria-hidden /> : <Pause aria-hidden />}
             </Button>
-            {isVideo && (
+            {(isVideo || story.audio) && (
               <Button
                 variant="ghost"
                 size="icon"

@@ -70,7 +70,7 @@ function Form({
   id,
   onClose,
 }: {
-  kind: Exclude<ElementInput["kind"], "MENTION">;
+  kind: Exclude<ElementInput["kind"], "MENTION" | "STICKER">;
   id: string | null;
   onClose: () => void;
 }) {

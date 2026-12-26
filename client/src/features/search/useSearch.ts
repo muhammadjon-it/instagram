@@ -6,15 +6,22 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { Media, Post } from "@/features/posts/api";
+import type { Audio, Media, Post } from "@/features/posts/api";
 import type { ContentItem, Person } from "@/features/profile/useProfile";
 import { api } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { showToast } from "@/shared/ui/toast";
 
-// Ҷой ва аудио бо 017 илова мешаванд (007-AC20).
-export const TYPES = ["top", "accounts", "posts", "reels", "tags"] as const;
+export const TYPES = [
+  "top",
+  "accounts",
+  "posts",
+  "reels",
+  "tags",
+  "places",
+  "audio",
+] as const;
 export type SearchType = (typeof TYPES)[number];
 export const isType = (value: string | null): value is SearchType =>
   TYPES.includes(value as SearchType);
@@ -29,6 +36,8 @@ type SearchPage = {
   accounts?: FoundPerson[];
   posts?: Post[];
   tags?: FoundTag[];
+  places?: { name: string; postCount: number }[];
+  audio?: Audio[];
   nextCursor: string | null;
 };
 

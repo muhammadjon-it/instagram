@@ -88,6 +88,8 @@ export function createAccountRemoval({
         "postView",
         "storyOpen",
         "postShare",
+        "draft",
+        "postPerson",
         "business",
         "postPreference",
         "hiddenPost",

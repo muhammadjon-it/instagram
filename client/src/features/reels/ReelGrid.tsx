@@ -1,5 +1,6 @@
 "use client";
 
+import { postPath } from "@/features/posts/api";
 import { Heart } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Media } from "@/features/posts/api";
@@ -17,8 +18,10 @@ export function ReelTile({
   media,
   likes,
   children,
+  kind = "REEL",
 }: {
   id: string;
+  kind?: "POST" | "REEL";
   username: string;
   media?: Pick<Media, "url" | "mimeType" | "poster">;
   likes?: string | null;
@@ -28,7 +31,7 @@ export function ReelTile({
   return (
     <div className="group relative">
       <SafeLink
-        href={`/reels/${id}`}
+        href={postPath({ id, kind })}
         aria-label={t.reels.openReel(username)}
         className="block aspect-9/16 overflow-hidden bg-surface focus-visible:relative focus-visible:z-10"
       >

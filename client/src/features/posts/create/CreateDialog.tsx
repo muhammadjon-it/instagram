@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { sessionEnded } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -10,6 +10,10 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogFrame, DialogTitle } from "@/shared/ui/dialog";
 import { countCharacters, MAX_CAPTION } from "../captionText";
 import { usePublishedRefresh } from "../PendingPosts";
+import { useQueryClient } from "@tanstack/react-query";
+import { useFail } from "@/features/interactions/api";
+import { showToast } from "@/shared/ui/toast";
+import { DraftList, DRAFTS, savePostDraft } from "./drafts";
 import { CaptionStep } from "./CaptionStep";
 import {
   addFiles,
@@ -30,6 +34,22 @@ export function CreateDialog() {
   const t = useT();
   const { open, closing, phase, items } = useCreate();
   usePublishedRefresh();
+  const client = useQueryClient();
+  const fail = useFail();
+  const [saving, setSaving] = useState(false);
+  const saveDraft = async () => {
+    setSaving(true);
+    try {
+      await savePostDraft();
+      forgetCaption();
+      resetCreate();
+      showToast(t.extras.draftSaved);
+      client.invalidateQueries({ queryKey: DRAFTS });
+    } catch (error) {
+      fail(error as never);
+    }
+    setSaving(false);
+  };
   // Баъди иваз шудани қадам равзана хурд мешавад: пахши дуюми зуд ба фон меафтад ва набояд онро пӯшад.
   const changed = useRef(0);
   useLayoutEffect(() => {
@@ -108,6 +128,15 @@ export function CreateDialog() {
             danger
             pending={false}
             onClose={() => setClosing(false)}
+            extra={
+              (phase === "edit" ||
+                phase === "filter" ||
+                phase === "caption") && {
+                label: t.extras.saveDraft,
+                pending: saving,
+                run: saveDraft,
+              }
+            }
             onConfirm={() => {
               cancelUpload();
               forgetCaption();
@@ -201,10 +230,13 @@ function EditStep() {
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
           <MediaArt />
-          <p className="text-xl font-bold max-md:hidden">{t.posts.create.drop}</p>
+          <p className="text-xl font-bold max-md:hidden">
+            {t.posts.create.drop}
+          </p>
           <Button pending={reading} onClick={choose}>
             {t.posts.create.choose}
           </Button>
+          <DraftList />
         </div>
       )}
     </div>

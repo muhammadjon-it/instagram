@@ -29,6 +29,7 @@ export const KINDS = [
   "FOLLOW_ACCEPTED",
   "STORY_LIKE",
   "STORY_MENTION",
+  "POST_TAG",
   "MESSAGE",
   "STORY_REPLY",
 ] as const;

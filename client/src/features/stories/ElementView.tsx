@@ -7,6 +7,7 @@ import { api, type ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import type { ElementInput, StoryElement } from "./api";
+import { StickerImage } from "./Stickers";
 
 export const siteOf = (url: string) => {
   try {
@@ -66,6 +67,8 @@ export function ElementPreview({ element }: { element: ElementInput }) {
           </span>
         </span>
       );
+    case "STICKER":
+      return <StickerImage sticker={element.sticker} scale={element.scale} />;
     case "MENTION":
       return (
         <span className={pill}>
@@ -143,6 +146,8 @@ export function ElementView(props: Props) {
           </span>
         </a>
       );
+    case "STICKER":
+      return <StickerImage sticker={element.sticker} scale={element.scale} />;
     case "MENTION":
       return (
         <SafeLink

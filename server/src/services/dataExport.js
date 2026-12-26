@@ -55,6 +55,8 @@ async function readData(db, accountId) {
     likes,
     messages,
     note,
+    drafts,
+    taggedIn,
   ] = await Promise.all([
     db.favorite.findMany(listed),
     db.suggestionBlock.findMany(listed),
@@ -97,7 +99,11 @@ async function readData(db, accountId) {
     }),
     db.post.findMany({
       where: { ...own, kind: "POST" },
-      include: { media: files },
+      include: {
+        media: files,
+        topics: { select: { topic: true } },
+        people: { select: { account: { select: { username: true } } } },
+      },
       ...order,
     }),
     db.story.findMany({
@@ -128,6 +134,15 @@ async function readData(db, accountId) {
     db.note.findUnique({
       where: { accountId },
       select: { body: true, audience: true, createdAt: true },
+    }),
+    db.draft.findMany({
+      where: { accountId },
+      select: { kind: true, data: true, createdAt: true },
+      ...order,
+    }),
+    db.postPerson.findMany({
+      where: { accountId },
+      select: { postId: true },
     }),
   ]);
   const person = (key) => (row) => ({
@@ -173,7 +188,14 @@ async function readData(db, accountId) {
     },
     followers: followers.map(person("follower")),
     following: following.map(person("following")),
-    posts: posts.map(item),
+    posts: posts.map((row) => ({
+      ...item(row),
+      place: row.place,
+      topics: row.topics.map(({ topic }) => topic),
+      tagged: row.people.map(({ account }) => account.username),
+    })),
+    drafts,
+    taggedIn: taggedIn.map(({ postId }) => postId),
     stories: stories.map((row) => ({
       ...item(row),
       audience: row.audience,

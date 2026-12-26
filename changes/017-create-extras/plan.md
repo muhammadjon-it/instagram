@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "017"
 spec: changes/017-create-extras/spec.md
 created: 2026-12-26
@@ -43,19 +43,19 @@ Modify (Vahob's areas, tell Vahob first): `client/src/features/{search,profile,n
 ## Tasks
 
 - [x] T1 — Migration for drafts, place, people, library audio, post and story music, sticker kind, verified mark, notification kind · AC: 017-AC4, 017-AC10 · files: prisma/schema.prisma, prisma/migrations/
-- [ ] T2 — Cover of a post video: frame or own photo, shown in grid and before Play · AC: 017-AC1 · files: server/src/services/post.js, server/src/media/pipeline.js, client/src/features/posts/create/CoverPicker.tsx
-- [ ] T3 — Draft API with owner-only access, limit 20 and cleanup on delete and account removal · AC: 017-AC3, 017-AC4 · files: server/src/services/draft.js, server/src/routes/draft.routes.js, server/src/services/accountRemoval.js
-- [ ] T4 — Create and Story composer: Save draft, Discard or Back, list of drafts, restore everything · AC: 017-AC2, 017-AC3 · files: client/src/features/posts/create/, client/src/features/stories/Composer.tsx
-- [ ] T5 — Place when creating, topics (already done by 012) covered by a test, both returned with the post; place suggestions, place page and Places tab · AC: 017-AC5, 017-AC8, 017-AC9 · files: server/src/services/place.js, server/src/services/post.js, client/src/features/posts/, client/src/features/search/
-- [ ] T6 — People tags on server: check, notification, Tagged list, removing one's own tag · AC: 017-AC6, 017-AC7 · files: server/src/services/postPeople.js, server/src/services/profile.js, server/src/services/notification.js
-- [ ] T7 — People tags on screen: tap on photo or list for video, shown on tap, Tagged tab · AC: 017-AC6, 017-AC7 · files: client/src/features/posts/create/TagPeople.tsx, client/src/features/posts/, client/src/features/profile/ProfileTabs.tsx
-- [ ] T8 — Own library: generated tracks, loader in db:local, search of library and own uploads · AC: 017-AC10, 017-AC11 · files: prisma/library/, server/src/services/library.js, server/src/services/audioAccess.js
-- [ ] T9 — Music picker for post and story: search, listen, choose the part, check again before publishing · AC: 017-AC11, 017-AC15 · files: client/src/features/posts/create/MusicPicker.tsx, server/src/services/post.js, server/src/services/story.js
-- [ ] T10 — Track name and sound button on post and story; audio page with all uses; Audio tab · AC: 017-AC12, 017-AC13 · files: client/src/features/posts/PostCard.tsx, client/src/features/stories/, client/src/features/reels/AudioPage.tsx, server/src/services/audio.js
-- [ ] T11 — Stickers: add, resize, remove, show in the same place; refuse a missing sticker · AC: 017-AC14, 017-AC15 · files: server/src/services/storyElements.js, client/src/features/stories/, client/public/stickers/
-- [ ] T12 — Translation of a caption with stub in tests, private accounts excluded · AC: 017-AC16, 017-AC17 · files: server/src/services/translation.js, server/src/routes/post.routes.js, client/src/features/posts/Caption.tsx
-- [ ] T13 — Verified mark in post header, profile and search · AC: 017-AC18 · files: server/src/services/, client/src/shared/ui/, client/src/features/
-- [ ] T14 — Data export, seed data, specs, technologies, screenshots · AC: 017-AC4 · files: server/src/services/dataExport.js, specs/, docs/TECHNOLOGIES.md, changes/017-create-extras/evidence.md
+- [x] T2 — Cover of a post video: frame or own photo, shown in grid and before Play · AC: 017-AC1 · files: server/src/services/post.js, server/src/media/pipeline.js, client/src/features/posts/create/CoverPicker.tsx
+- [x] T3 — Draft API with owner-only access, limit 20 and cleanup on delete and account removal · AC: 017-AC3, 017-AC4 · files: server/src/services/draft.js, server/src/routes/draft.routes.js, server/src/services/accountRemoval.js
+- [x] T4 — Create and Story composer: Save draft, Discard or Back, list of drafts, restore everything · AC: 017-AC2, 017-AC3 · files: client/src/features/posts/create/, client/src/features/stories/Composer.tsx
+- [x] T5 — Place when creating, topics (already done by 012) covered by a test, both returned with the post; place suggestions, place page and Places tab · AC: 017-AC5, 017-AC8, 017-AC9 · files: server/src/services/place.js, server/src/services/post.js, client/src/features/posts/, client/src/features/search/
+- [x] T6 — People tags on server: check, notification, Tagged list, removing one's own tag · AC: 017-AC6, 017-AC7 · files: server/src/services/postPeople.js, server/src/services/profile.js, server/src/services/notification.js
+- [x] T7 — People tags on screen: tap on photo or list for video, shown on tap, Tagged tab · AC: 017-AC6, 017-AC7 · files: client/src/features/posts/create/TagPeople.tsx, client/src/features/posts/, client/src/features/profile/ProfileTabs.tsx
+- [x] T8 — Own library: generated tracks, loader in db:local, search of library and own uploads · AC: 017-AC10, 017-AC11 · files: prisma/library/, server/src/services/library.js, server/src/services/audioAccess.js
+- [x] T9 — Music picker for post and story: search, listen, choose the part, check again before publishing · AC: 017-AC11, 017-AC15 · files: client/src/features/posts/create/MusicPicker.tsx, server/src/services/post.js, server/src/services/story.js
+- [x] T10 — Track name and sound button on post and story; audio page with all uses; Audio tab · AC: 017-AC12, 017-AC13 · files: client/src/features/posts/PostCard.tsx, client/src/features/stories/, client/src/features/reels/AudioPage.tsx, server/src/services/audio.js
+- [x] T11 — Stickers: add, resize, remove, show in the same place; refuse a missing sticker · AC: 017-AC14, 017-AC15 · files: server/src/services/storyElements.js, client/src/features/stories/, client/public/stickers/
+- [x] T12 — Translation of a caption with stub in tests, private accounts excluded · AC: 017-AC16, 017-AC17 · files: server/src/services/translation.js, server/src/routes/post.routes.js, client/src/features/posts/Caption.tsx
+- [x] T13 — Verified mark in post header, profile and search · AC: 017-AC18 · files: server/src/services/, client/src/shared/ui/, client/src/features/
+- [x] T14 — Data export, seed data, specs, technologies, screenshots · AC: 017-AC4 · files: server/src/services/dataExport.js, specs/, docs/TECHNOLOGIES.md, changes/017-create-extras/evidence.md
 
 ## Coverage matrix
 
@@ -93,3 +93,4 @@ Modify (Vahob's areas, tell Vahob first): `client/src/features/{search,profile,n
 - 2026-12-26 — created.
 - 2026-12-26 — 012 of Vahob already built the topic picker and saving of topics; the ADR moved to 0041.
 - 2026-12-26 — T1: migrations, own library, GET /api/audio.
+- 2026-12-26 — T2–T14: интерфейс, тестҳо `[017-ACn]`, ҳуҷҷатҳо; исбот `evidence.md`.

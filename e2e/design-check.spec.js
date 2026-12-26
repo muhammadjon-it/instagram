@@ -36,27 +36,6 @@ const box = (target) =>
     return { x, y, width, height };
   });
 
-const shot = (page, name) =>
-  process.env.EVIDENCE &&
-  page.screenshot({ path: `design/evidence/${name}.png` });
-const love = async (postId) => {
-  const fans = await Promise.all(
-    Array.from({ length: 8 }, () => addAccount("lover")),
-  );
-  await db.like.createMany({
-    data: fans.map(({ id }) => ({ postId, accountId: id })),
-  });
-  await db.comment.createMany({
-    data: fans.map(({ id }) => ({ postId, authorId: id, body: "Салом" })),
-  });
-};
-const makePost = async (browser, author, files, caption) => {
-  const page = await browser.newPage({ baseURL: WEB });
-  const id = await publish(page, author, files, { caption });
-  await page.close();
-  return id;
-};
-
 test("[008-AC19] Stories row: 87px rings, 17px gap, nothing cut, no scrollbar, arrows only where there is more", async ({
   page,
 }) => {

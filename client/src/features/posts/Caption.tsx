@@ -5,16 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { splitCaption } from "./captionText";
+import { Translation } from "./Translation";
 
 // short: дар лента 2 сатр ва «бештар», дар саҳифаи пост матни пурра.
 export function Caption({
   username,
   text,
   short,
+  translate,
 }: {
   username: string;
   text: string;
   short: boolean;
+  translate?: string; // id-и пост, агар тарҷума мумкин бошад
 }) {
   const t = useT();
   const ref = useRef<HTMLParagraphElement>(null);
@@ -65,6 +68,7 @@ export function Caption({
           {open ? t.posts.less : `… ${t.posts.more}`}
         </button>
       )}
+      {translate && <Translation postId={translate} text={text} />}
     </div>
   );
 }

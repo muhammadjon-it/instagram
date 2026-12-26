@@ -13,6 +13,8 @@ import { SafeLink } from "@/shared/ui/SafeLink";
 import { postPath, type Post } from "./api";
 import { Caption } from "./Caption";
 import { Carousel } from "./Carousel";
+import { PostMeta } from "./PostMeta";
+import { Verified } from "@/shared/ui/Verified";
 
 const FRAME = "md:rounded-md md:border md:border-line";
 
@@ -65,6 +67,11 @@ export function PostCard({
     post.state === "PUBLISHED" &&
     post.media[0]?.mimeType.startsWith("video/") === true;
   const quiet = over ? "text-white" : "text-muted";
+  const dot = (
+    <span aria-hidden="true" className={quiet}>
+      •
+    </span>
+  );
   return (
     <article
       data-post={post.id}
@@ -99,6 +106,7 @@ export function PostCard({
               >
                 {username}
               </SafeLink>
+              <Verified on={post.author.verified} />
               {dot}
               <SafeLink
                 href={postPath(post)}
@@ -128,6 +136,7 @@ export function PostCard({
             {header}
           </div>
         </div>
+        {!over && <PostMeta post={post} />}
         {post.state === "ARCHIVED" && (
           <p role="status" className="px-3 pb-2 text-sm text-muted">
             {t.interactions.archivedNote}
@@ -145,11 +154,17 @@ export function PostCard({
           </p>
         )}
       </div>
+      {over && <PostMeta post={post} />}
       {post.state === "PUBLISHED" && (
         <PostActions post={post} onComments={onComments} beside />
       )}
       {post.caption && (
-        <Caption username={username} text={post.caption} short={short} />
+        <Caption
+          username={username}
+          text={post.caption}
+          short={short}
+          translate={post.translatable ? post.id : undefined}
+        />
       )}
     </article>
   );

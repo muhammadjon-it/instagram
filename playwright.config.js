@@ -13,7 +13,12 @@ export default defineConfig({
     {
       command: "node --env-file-if-exists=.env e2e/api.js",
       url: `${API}/health`,
-      env: { PORT: String(API_PORT), APP_ORIGIN: WEB },
+      env: {
+        PORT: String(API_PORT),
+        APP_ORIGIN: WEB,
+        // Санҷишҳо ба хизмати тарҷумаи воқеӣ намераванд (017).
+        TRANSLATE_URL: "off",
+      },
     },
     {
       command: "node client/server.mjs",

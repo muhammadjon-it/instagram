@@ -1,5 +1,6 @@
 "use client";
 
+import type { Audio } from "@/features/posts/api";
 import {
   useInfiniteQuery,
   useMutation,
@@ -26,9 +27,11 @@ export type ElementInput = Place &
     | { kind: "SLIDER"; question: string | null; emoji: string }
     | { kind: "LINK"; url: string; text: string | null }
     | { kind: "MENTION"; accountId: string; username: string }
+    | { kind: "STICKER"; sticker: string; scale: number }
   );
 export type StoryElement = { id: string } & Place &
   (
+    | { kind: "STICKER"; sticker: string; scale: number }
     | {
         kind: "POLL";
         question: string | null;
@@ -67,6 +70,7 @@ export type Story = {
   media: Media | null;
   post: StoryPost | null;
   elements: StoryElement[];
+  audio?: (Audio & { startMs: number }) | null;
   viewer: { seen: boolean; liked: boolean };
   viewerCount?: number;
 };

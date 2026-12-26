@@ -1,5 +1,6 @@
 "use client";
 
+import { Verified } from "@/shared/ui/Verified";
 import {
   Bell,
   Camera,
@@ -68,6 +69,7 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
             <h1 className="text-xl leading-tight font-bold break-all md:text-2xl">
               {username}
             </h1>
+            <Verified on={profile.verified} />
             {profile.visibility === "PRIVATE" && (
               <LockKeyhole
                 className="ml-1 size-4 shrink-0"
