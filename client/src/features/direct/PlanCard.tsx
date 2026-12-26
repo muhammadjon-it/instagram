@@ -9,6 +9,7 @@ import { api } from "@/shared/api/client";
 import { formatDateTime } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import {
+  canReact,
   useMessageAction,
   type AnyMessage,
   type Chat,
@@ -55,7 +56,7 @@ export function PlanCard({
       body: {},
     }),
   );
-  const open = !plan.canceled && !started && chat.canSend;
+  const open = !plan.canceled && !started && canReact(chat);
   return (
     <section aria-label={plan.title} className={CARD}>
       <p

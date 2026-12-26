@@ -71,6 +71,7 @@ export function createStack({
     now,
     logger,
     iceServers: config.iceServers,
+    channelMinFollowers: config.channelMinFollowers,
     ringMs: callRingMs,
     graceMs: callGraceMs,
   });

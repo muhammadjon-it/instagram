@@ -133,6 +133,7 @@ export function MessageList({
     (m) => m.senderId === me.id && !m.event,
   )?.id;
   const state = (message: Message) => {
+    if (group?.isChannel) return t.direct.states.sent;
     if (group) {
       const { seen, waiting } = seenBy(group, message, me.id);
       if (!seen.length) return t.direct.states.sent;
@@ -199,7 +200,9 @@ export function MessageList({
               </p>
               {group && (
                 <p className="text-sm text-muted">
-                  {t.groups.count(group.members.length)}
+                  {group.isChannel
+                    ? t.channels.subscribers(group.memberCount ?? 0)
+                    : t.groups.count(group.members.length)}
                 </p>
               )}
               {other && !other.deleted && (

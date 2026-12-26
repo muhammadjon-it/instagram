@@ -34,6 +34,8 @@ export function loadConfig(env = process.env) {
     origins,
     totpKey: readTotpKey(env.TOTP_KEY),
     iceServers: readIceServers(env.ICE_SERVERS),
+    // Чанд обуначӣ барои сохтани канал лозим аст (R-177).
+    channelMinFollowers: Number(env.CHANNEL_MIN_FOLLOWERS || 0),
     // Cookie-и Secure танҳо дар https кор мекунад.
     secure: origins.every((origin) => origin.startsWith("https:")),
   };

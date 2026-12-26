@@ -86,10 +86,13 @@ export const toPlan = ({ plan, planAnswers }, viewerId) =>
   };
 
 // Амал ба паёми кушодаи чате, ки дар он навиштан мумкин аст.
-const act = (db, id, viewerId, work) =>
+const act = (db, id, viewerId, work, { ownerOnly = false } = {}) =>
   withTransaction(db, async (tx) => {
     const { chat, message } = await openMessage(tx, id, viewerId);
     await openChat(tx, chat.id, viewerId);
+    // Дар канал танҳо соҳиб маҳкам мекунад (R-177).
+    if (ownerOnly && chat.isChannel && chat.adminId !== viewerId)
+      throw forbidden();
     const result = await work(tx, message, chat);
     await touch(tx, id);
     return result;
@@ -175,19 +178,25 @@ export const cancel = (
 
 // То 3 паём барои ҳамаи иштирокчиён (R-173). openMessage чатро қулф мекунад, пас чорум намегузарад.
 export const pin = (db, id, viewerId, on, now = new Date()) =>
-  act(db, id, viewerId, async (tx, message, chat) => {
-    if (on && !message.pinnedAt) {
-      if (message.vanish) throw forbidden();
-      const pinned = await tx.message.count({
-        where: { conversationId: chat.id, pinnedAt: { not: null } },
+  act(
+    db,
+    id,
+    viewerId,
+    async (tx, message, chat) => {
+      if (on && !message.pinnedAt) {
+        if (message.vanish) throw forbidden();
+        const pinned = await tx.message.count({
+          where: { conversationId: chat.id, pinnedAt: { not: null } },
+        });
+        if (pinned >= MAX_PINS) throw appError(409, "MESSAGE_PIN_LIMIT");
+      }
+      await tx.message.update({
+        where: { id },
+        data: { pinnedAt: on ? (message.pinnedAt ?? now) : null },
       });
-      if (pinned >= MAX_PINS) throw appError(409, "MESSAGE_PIN_LIMIT");
-    }
-    await tx.message.update({
-      where: { id },
-      data: { pinnedAt: on ? (message.pinnedAt ?? now) : null },
-    });
-  });
+    },
+    { ownerOnly: true },
+  );
 
 // 1 соат пеш: касоне, ки «Меоям» ё «Шояд» гуфтаанд ва ҳанӯз дар чатанд (R-176).
 export async function sendPlanReminders(db, now = new Date()) {

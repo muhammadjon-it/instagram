@@ -18,6 +18,7 @@ import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { Toggle } from "@/features/profile/Toggle";
 import { api, sessionEnded } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
+import { ListChoices } from "@/features/lists/ListChoices";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
@@ -231,6 +232,7 @@ function Workspace() {
     progress,
     error,
     audience,
+    listId,
     aiLabel,
     music,
     past,
@@ -491,12 +493,21 @@ function Workspace() {
                     type="radio"
                     name="audience"
                     checked={audience === value}
-                    onChange={() => useComposer.setState({ audience: value })}
+                    onChange={() =>
+                      useComposer.setState({ audience: value, listId: null })
+                    }
                     className="size-5 accent-primary"
                   />
                   {label}
                 </label>
               ))}
+              <ListChoices
+                name="audience"
+                value={listId}
+                onChoose={(id) =>
+                  useComposer.setState({ audience: "LIST", listId: id })
+                }
+              />
               {isClose && (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   {noFriends && <p role="alert">{words.emptyFriends}</p>}

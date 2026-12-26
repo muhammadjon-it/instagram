@@ -10,7 +10,7 @@ import { uploadImage } from "@/features/profile/useProfile";
 import { api, toError } from "@/shared/api/client";
 
 export const MAX_CAPTION = 100;
-export type Audience = "FRIENDS" | "CLOSE_FRIENDS";
+export type Audience = "FRIENDS" | "CLOSE_FRIENDS" | "LIST";
 export type Received = {
   id: string;
   createdAt: string;
@@ -49,16 +49,23 @@ export function useSendInstant() {
       photo,
       caption,
       audience,
+      listId,
     }: {
       photo: File;
       caption: string;
       audience: Audience;
+      listId: string | null;
     }) {
       const mediaId = await uploadImage(photo, "instant");
       return api<{ id: string; sentTo: number }>("/instants", {
         method: "POST",
         headers: { "idempotency-key": crypto.randomUUID() },
-        body: { mediaId, audience, ...(caption && { caption }) },
+        body: {
+          mediaId,
+          audience,
+          ...(listId && { listId }),
+          ...(caption && { caption }),
+        },
       });
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ARCHIVE_KEY }),

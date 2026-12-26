@@ -63,11 +63,35 @@ export function createConversationService(
   });
 
   // Иштирокчиёни ҳозираи гурӯҳҳо бо тартиби дохилшавӣ.
+  // Аз канал танҳо соҳиб ва шумора: рӯйхати аъзоён ба ҳама намеравад (R-177).
   async function readMembers(chats) {
     const ids = chats.filter((chat) => chat.isGroup).map((chat) => chat.id);
     if (!ids.length) return () => null;
+    const channels = chats.filter((chat) => chat.isChannel);
+    const counts = channels.length
+      ? await db.conversationParticipant.groupBy({
+          by: ["conversationId"],
+          where: {
+            conversationId: { in: channels.map((chat) => chat.id) },
+            leftSeq: null,
+          },
+          _count: { _all: true },
+        })
+      : [];
     const rows = await db.conversationParticipant.findMany({
-      where: { conversationId: { in: ids }, leftSeq: null },
+      where: {
+        leftSeq: null,
+        OR: [
+          {
+            conversationId: { in: ids },
+            conversation: { isChannel: false },
+          },
+          ...channels.map((chat) => ({
+            conversationId: chat.id,
+            accountId: chat.adminId ?? "",
+          })),
+        ],
+      },
       orderBy: [{ joinedAt: "asc" }, { accountId: "asc" }],
       include: {
         account: {
@@ -86,6 +110,11 @@ export function createConversationService(
             avatarMediaId: chat.avatarMediaId,
             adminId: chat.adminId,
             left: chat.leftSeq !== null,
+            isChannel: chat.isChannel,
+            memberCount: chat.isChannel
+              ? (counts.find((row) => row.conversationId === chat.id)?._count
+                  ._all ?? 0)
+              : null,
             members: rows
               .filter((row) => row.conversationId === chat.id)
               .map((row) => ({
@@ -143,7 +172,10 @@ export function createConversationService(
           !chat.pending &&
           !chat.blocked &&
           !chat.blockedByOther &&
-          (chat.isGroup ? chat.leftSeq === null : !person.deleted),
+          (chat.isGroup
+            ? chat.leftSeq === null &&
+              (!chat.isChannel || chat.adminId === viewerId)
+            : !person.deleted),
         canVoice: canVoice(chat),
         // Касе, ки маро бастааст, аксашро нишон намедиҳад.
         other:
@@ -452,7 +484,11 @@ export function createConversationService(
           seenSeq: chat.lastSeq,
           deliveredSeq: chat.lastSeq,
         });
-        return { seq: chat.lastSeq, otherId: chat.otherId };
+        return {
+          seq: chat.lastSeq,
+          otherId: chat.otherId,
+          isChannel: chat.isChannel,
+        };
       });
     },
     // Браузери қабулкунанда паёмҳоро гирифт. id нест: ҳамаи чатҳо, ҳангоми пайвастшавӣ.
@@ -511,7 +547,7 @@ export function createConversationService(
         where: Prisma.sql`x."lastSeq" IS NOT NULL AND search_key(${text}) <> '' AND (
           strpos(search_key(coalesce(x."title", '')), search_key(${text})) > 0 OR EXISTS (
           SELECT 1 FROM "Account" a LEFT JOIN "Profile" p ON p."accountId" = a."id"
-          WHERE (a."id" = x."otherId" OR (x."isGroup" AND x."leftSeq" IS NULL AND EXISTS (
+          WHERE (a."id" = x."otherId" OR (x."isGroup" AND NOT x."isChannel" AND x."leftSeq" IS NULL AND EXISTS (
             SELECT 1 FROM "ConversationParticipant" g WHERE g."conversationId" = x."id"
               AND g."accountId" = a."id" AND g."accountId" <> ${viewerId} AND g."leftSeq" IS NULL)))
           AND a."state" = 'ACTIVE' AND (

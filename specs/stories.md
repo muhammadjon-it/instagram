@@ -71,3 +71,9 @@
 - Ёдраскунии Countdown: `services/storyReminder.js`, аз таймери `scheduled.js`.
 - Таҳрир дар 15 дақиқа: `PATCH /api/stories/:id`. Poll ё Quiz-и ҷавобдор қулф аст.
 - `StoryView.watched` — фоизи тамошо, танҳо дар `/viewers`-и муаллиф.
+
+## Рӯйхатҳои худӣ ва пинҳон кардан (023)
+
+- Аудиторияи сеюм `LIST`: танҳо одамони рӯйхати интихобшуда. Ба тамошобин он ҳамчун `ALL` меравад, то номи рӯйхат маълум нашавад.
+- Касе, ки дар «Story-ро пинҳон кардан» аст, на Story ва на Highlight-ро мебинад. Қоида дар `services/storyAccess.js`.
+- API: `/api/people-lists` (рӯйхатҳо), `/api/people-lists/:id/members` (одамон), id `story-hidden` барои пинҳон кардан. Танзим: `/settings/lists`.

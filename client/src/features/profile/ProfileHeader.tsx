@@ -18,6 +18,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { ContactDialog, hasContact } from "@/features/business/ContactDialog";
 import { useOpenChat } from "@/features/direct/NewMessage";
+import { ProfileChannels } from "@/features/channels/ProfileChannels";
 import { ProfileNote } from "@/features/notes/ProfileNote";
 import { LogoutDialog } from "@/features/settings/LogoutDialog";
 import { useLeave } from "@/features/settings/MoreItems";
@@ -183,6 +184,7 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
       <div className="empty:hidden md:hidden">
         <About profile={profile} onLinks={() => setOpen("links")} />
       </div>
+      {!blocked && <ProfileChannels accountId={id} />}
       {restriction.restricted && !blocked && (
         <p className="rounded-xl bg-surface px-4 py-3 text-sm">
           <span className="font-semibold">{t.profile.restricted}</span>

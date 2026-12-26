@@ -26,7 +26,7 @@ export function wordFilter(words) {
   return (text) => text !== null && found.test(clean(text));
 }
 
-const readFilter = async (tx, ownerId) =>
+export const readFilter = async (tx, ownerId) =>
   wordFilter(
     (
       await tx.hiddenWord.findMany({

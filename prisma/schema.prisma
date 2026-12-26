@@ -127,15 +127,18 @@ enum NotificationKind {
   COUNTDOWN
 }
 
+// LIST: рӯйхати худии муаллиф (R-179)
 enum StoryAudience {
   ALL
   CLOSE_FRIENDS
+  LIST
 }
 
 // FRIENDS: ду нафаре, ки ба ҳамдигар обунаанд
 enum NoteAudience {
   FRIENDS
   CLOSE_FRIENDS
+  LIST
 }
 
 enum StoryElementKind {
@@ -245,6 +248,12 @@ model Account {
   lastActiveAt       DateTime?
   closeFriends       CloseFriend[]             @relation("closeFriendOwner")
   closeFriendOf      CloseFriend[]             @relation("closeFriendMember")
+  peopleLists        PeopleList[]
+  inPeopleLists      PeopleListMember[]
+  storyHiddenFrom    StoryHidden[]             @relation("storyHiddenOwner")
+  storyHiddenBy      StoryHidden[]             @relation("storyHiddenTarget")
+  adminOf            Conversation[]
+  noteComments       NoteComment[]
   highlights         Highlight[]
   // Аз кай боз Private аст: Remix-ҳои маводи он баъди 24 соат нест мешаванд (R-085)
   privateSince       DateTime?
@@ -702,8 +711,12 @@ model Story {
   audioStartMs   Int              @default(0)
   aiLabel        Boolean          @default(false)
   audio          Audio?           @relation("storyAudio", fields: [audioId], references: [id], onDelete: SetNull)
+  // Рӯйхати ҳазфшуда: ба касе намоён нест
+  listId         String?
+  list           PeopleList?      @relation(fields: [listId], references: [id], onDelete: SetNull)
 
   @@index([audioId])
+  @@index([listId])
   @@index([authorId, expiresAt])
   @@index([mediaId])
   @@index([postId])
@@ -799,6 +812,42 @@ model StoryOpen {
 }
 
 // Танҳо соҳиб медонад, ки кӣ дар рӯйхат аст
+// Рӯйхатҳои номдори худӣ (R-179). Танҳо ба соҳибаш маълум
+model PeopleList {
+  id        String             @id @default(cuid())
+  ownerId   String
+  name      String
+  createdAt DateTime           @default(now())
+  owner     Account            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members   PeopleListMember[]
+  stories   Story[]
+  notes     Note[]
+  instants  Instant[]
+
+  @@index([ownerId])
+}
+
+model PeopleListMember {
+  listId    String
+  accountId String
+  list      PeopleList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([listId, accountId])
+  @@index([accountId])
+}
+
+// target Story-и owner-ро намебинад (R-163)
+model StoryHidden {
+  ownerId  String
+  targetId String
+  owner    Account @relation("storyHiddenOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target   Account @relation("storyHiddenTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, targetId])
+  @@index([targetId])
+}
+
 model CloseFriend {
   ownerId   String
   friendId  String
@@ -818,9 +867,29 @@ model Note {
   audience  NoteAudience @default(FRIENDS)
   createdAt DateTime     @default(now())
   expiresAt DateTime
+  // Ҷойи дастӣ навишташуда ва иҷозати шарҳ (R-178)
+  place      String?
+  commentsOn Boolean       @default(false)
+  listId     String?
+  list       PeopleList?   @relation(fields: [listId], references: [id], onDelete: SetNull)
+  comments   NoteComment[]
   account   Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+  @@index([listId])
+}
+
+model NoteComment {
+  id        String   @id @default(cuid())
+  noteId    String
+  accountId String
+  body      String
+  createdAt DateTime @default(now())
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([noteId, createdAt])
+  @@index([accountId])
 }
 
 // coverStoryId холӣ: аввалин Story-и дастрас
@@ -863,6 +932,9 @@ model Conversation {
   title         String?
   avatarMediaId String?
   adminId       String?
+  admin         Account?                  @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  // Канал (R-177): танҳо adminId менависад, ҳар кас дохил мешавад
+  isChannel     Boolean                   @default(false)
   avatar        Media?                    @relation(fields: [avatarMediaId], references: [id], onDelete: SetNull)
 
   @@index([avatarMediaId])
@@ -1416,6 +1488,8 @@ model Instant {
   account    Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
   media      Media              @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   recipients InstantRecipient[]
+  listId     String?
+  list       PeopleList?        @relation(fields: [listId], references: [id], onDelete: SetNull)
 
   @@index([accountId, createdAt])
   @@index([createdAt])

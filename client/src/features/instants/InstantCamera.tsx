@@ -2,6 +2,7 @@
 
 import { SwitchCamera } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ListChoices } from "@/features/lists/ListChoices";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
@@ -30,6 +31,7 @@ export function InstantCamera({ onClose }: { onClose: () => void }) {
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [caption, setCaption] = useState("");
   const [audience, setAudience] = useState<Audience>("FRIENDS");
+  const [listId, setListId] = useState<string | null>(null);
   const [sent, setSent] = useState<{ id: string; sentTo: number } | null>(null);
   const send = useSendInstant();
   const undo = useUndoInstant();
@@ -77,7 +79,12 @@ export function InstantCamera({ onClose }: { onClose: () => void }) {
                 event.preventDefault();
                 if (send.isPending) return;
                 send.mutate(
-                  { photo: photo.file, caption: caption.trim(), audience },
+                  {
+                    photo: photo.file,
+                    caption: caption.trim(),
+                    audience,
+                    listId,
+                  },
                   { onSuccess: setSent },
                 );
               }}
@@ -116,12 +123,23 @@ export function InstantCamera({ onClose }: { onClose: () => void }) {
                         type="radio"
                         name="instant-audience"
                         checked={audience === value}
-                        onChange={() => setAudience(value)}
+                        onChange={() => {
+                          setAudience(value);
+                          setListId(null);
+                        }}
                         className="size-5 accent-primary"
                       />
                       {label}
                     </label>
                   ))}
+                  <ListChoices
+                    name="instant-audience"
+                    value={listId}
+                    onChoose={(id) => {
+                      setAudience("LIST");
+                      setListId(id);
+                    }}
+                  />
                 </div>
               </fieldset>
               <div className="flex gap-2 *:flex-1">

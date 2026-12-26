@@ -73,7 +73,10 @@ export function createChatEvents({ db, live, logger }) {
             conversation: await chats.summary(conversationId, accountId),
           });
     }),
-    seen: quietly(async (conversationId, accountId, { seq, otherId }) => {
+    // Дар канал аъзоён аз ҳамдигар бехабаранд (R-177).
+    seen: quietly(async (conversationId, accountId, seen) => {
+      const { seq, otherId, isChannel } = seen;
+      if (isChannel) return;
       const people = otherId ? [otherId] : await members(conversationId, true);
       for (const id of people)
         if (id !== accountId)
@@ -88,6 +91,7 @@ export function createChatEvents({ db, live, logger }) {
       if (chat.folder !== "CHATS" || chat.blocked || chat.blockedByOther)
         return;
       if (chat.leftSeq !== null) return;
+      if (chat.isChannel && chat.adminId !== accountId) return;
       const people = chat.otherId
         ? [chat.otherId]
         : await members(conversationId, true);

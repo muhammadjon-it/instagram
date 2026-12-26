@@ -8,6 +8,12 @@ export const saveNote = async ({ db, actorId, body }) =>
   ok(await createNoteService(db).save(actorId, body));
 export const removeNote = async ({ db, actorId }) =>
   ok(await createNoteService(db).remove(actorId));
+export const getNoteComments = async ({ db, actorId, params }) =>
+  ok(await createNoteService(db).comments(params.id, actorId));
+export const addNoteComment = async ({ db, actorId, params, body }) =>
+  ok(await createNoteService(db).comment(params.id, actorId, body), 201);
+export const removeNoteComment = async ({ db, actorId, params }) =>
+  ok(await createNoteService(db).removeComment(params.id, actorId));
 export const replyToNote = async (ctx) =>
   deliver(
     ctx,

@@ -6,6 +6,7 @@ import { useMe } from "@/features/auth/session";
 import { api } from "@/shared/api/client";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import {
+  canReact,
   useMessageAction,
   type AnyMessage,
   type Chat,
@@ -44,7 +45,7 @@ export function PollCard({
     }),
   );
   const total = poll.options.reduce((sum, one) => sum + one.voters.length, 0);
-  const open = !poll.closed && chat.canSend;
+  const open = !poll.closed && canReact(chat);
   const pick = (index: number) => {
     const mine = poll.options.flatMap((one, i) => (one.mine ? [i] : []));
     const has = mine.includes(index);

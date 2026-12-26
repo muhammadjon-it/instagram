@@ -7,6 +7,7 @@ import { afterCursor, toCursor } from "./cursor.js";
 import { countCloseFriends } from "./closeFriends.js";
 import { notify, withdraw } from "./notify.js";
 import { listPeople } from "./people.js";
+import { requireList } from "./peopleLists.js";
 import {
   DAY_MS,
   notifyStory,
@@ -47,7 +48,7 @@ const same = (a, b) =>
 
 const ARCHIVE_PAGE = 24;
 const ANSWER_PAGE = 30;
-const AUDIENCES = ["ALL", "CLOSE_FRIENDS"];
+const AUDIENCES = ["ALL", "CLOSE_FRIENDS", "LIST"];
 
 const author = postInclude.author;
 export const toPerson = (row) => ({
@@ -102,7 +103,8 @@ export async function toStories(db, viewerId, rows) {
       id: row.id,
       author: toPerson(row.author),
       kind: row.mediaId ? "MEDIA" : "POST",
-      audience: row.audience,
+      // Номи рӯйхати худӣ ва мавҷудияти он ба дигарон гуфта намешавад (R-179).
+      audience: row.audience === "LIST" && !isOwn ? "ALL" : row.audience,
       aiLabel: row.aiLabel,
       state: row.state,
       createdAt: row.publishedAt ?? row.createdAt,
@@ -234,7 +236,14 @@ export function createStoryService(db) {
     },
     async create(
       authorId,
-      { audience = "ALL", elements, audio, aiLabel = false, ...source },
+      {
+        audience = "ALL",
+        listId = null,
+        elements,
+        audio,
+        aiLabel = false,
+        ...source
+      },
     ) {
       if (!AUDIENCES.includes(audience)) throw invalid("audience");
       if (typeof aiLabel !== "boolean") throw invalid("aiLabel");
@@ -245,6 +254,8 @@ export function createStoryService(db) {
           !(await countCloseFriends(tx, authorId))
         )
           throw appError(409, "CLOSE_FRIENDS_EMPTY");
+        const list =
+          audience === "LIST" ? await requireList(tx, authorId, listId) : null;
         const from = await readSource(tx, authorId, source);
         const music = await readMusic(tx, authorId, audio);
         const now = new Date();
@@ -254,6 +265,7 @@ export function createStoryService(db) {
             ...music,
             authorId,
             audience,
+            listId: list,
             aiLabel,
             // Барои файли дар коркард 24 соат баъди нашр аз нав ҳисоб мешавад (publication.js).
             expiresAt: new Date(now.getTime() + DAY_MS),

@@ -168,7 +168,13 @@ function OpenChat({ id, data }: { id: string; data: ChatData }) {
           />
         ) : (
           <p className="shrink-0 border-t border-line p-5 text-center text-sm text-muted">
-            {chat.group?.left ? t.groups.left : t.direct.closed}
+            {chat.group?.isChannel
+              ? chat.group.left
+                ? t.channels.left
+                : t.channels.readOnly
+              : chat.group?.left
+                ? t.groups.left
+                : t.direct.closed}
           </p>
         )}
       </section>

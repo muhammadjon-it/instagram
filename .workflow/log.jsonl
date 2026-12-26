@@ -9,3 +9,4 @@
 {"ts":"2026-12-26T07:42:12.266Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"wrong","detail":"Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first. #"}
 {"ts":"2026-12-26T08:23:15.719Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}
 {"ts":"2026-12-26T08:43:01.071Z","source":"hook","event":"PreToolUse","rule":"approval","decision":"deny","detail":"Edit changes/013-direct-extras/spec.md"}
+{"ts":"2026-12-26T10:29:16.053Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"wrong","detail":"Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first. #"}

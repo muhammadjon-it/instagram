@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Play, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ChannelInfo } from "@/features/channels/ChannelInfo";
 import { GroupInfo } from "@/features/groups/GroupInfo";
 import { ReportDialog } from "@/features/interactions/ReportDialog";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
@@ -87,7 +88,12 @@ export function ChatInfo({
         </Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {group && <GroupInfo chat={chat} group={group} />}
+        {group &&
+          (group.isChannel ? (
+            <ChannelInfo chat={chat} group={group} />
+          ) : (
+            <GroupInfo chat={chat} group={group} />
+          ))}
         {other && (
           <section className="border-b border-line py-3">
             <h3 className="px-6 pb-2 font-semibold">{t.direct.info.member}</h3>

@@ -21,3 +21,9 @@
 - `PUT /api/notes` `{ body, audience: "FRIENDS" | "CLOSE_FRIENDS" }`, `DELETE /api/notes`
 - `POST /api/notes/:id/reply` `{ body, clientMessageId }`
 - Профил `note` дорад: `null`, агар набошад ё барои бинанда набошад.
+
+## Рӯйхат, ҷой ва шарҳ (023)
+
+- Note рӯйхати худӣ (`LIST`), ҷойи дастӣ навишташуда (то 60 аломат) ва вақти боқимонда дорад.
+- Шарҳ танҳо бо иҷозати соҳиб ва танҳо аз аудиторияи ҳамон Note. Ҳазф: соҳиб ё нависанда. Шарҳи шахси Restrict-шуда ё бо Hidden Words танҳо барои нависандааш намоён аст.
+- API: `GET, POST /api/notes/:id/comments`, `DELETE /api/notes/comments/:id`.

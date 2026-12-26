@@ -18,6 +18,7 @@ export async function saveStoryDraft() {
     file,
     elements,
     audience,
+    listId,
     aiLabel,
     boomerang,
     music,
@@ -31,7 +32,15 @@ export async function saveStoryDraft() {
   await writeDraft(
     draftId,
     "STORY",
-    { name: file.file.name, elements, audience, aiLabel, boomerang, music },
+    {
+      name: file.file.name,
+      elements,
+      audience,
+      listId,
+      aiLabel,
+      boomerang,
+      music,
+    },
     [mediaId],
   );
 }

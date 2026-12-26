@@ -22,6 +22,7 @@ import { EMOJI } from "@/shared/ui/EmojiButton";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { showToast } from "@/shared/ui/toast";
 import {
+  canReact,
   useMessageAction,
   type AnyMessage,
   type Chat,
@@ -409,7 +410,7 @@ function Actions({
           : "pointer-coarse:pointer-events-none pointer-coarse:not-focus-within:hidden",
       )}
     >
-      {chat.canSend && (
+      {canReact(chat) && (
         <>
           <Popover.Root
             open={open}
@@ -463,14 +464,16 @@ function Actions({
               </Popover.Content>
             </Popover.Portal>
           </Popover.Root>
-          <button
-            type="button"
-            aria-label={t.direct.reply}
-            onClick={() => onReply(message)}
-            className={ICON}
-          >
-            <ReplyIcon aria-hidden="true" />
-          </button>
+          {chat.canSend && (
+            <button
+              type="button"
+              aria-label={t.direct.reply}
+              onClick={() => onReply(message)}
+              className={ICON}
+            >
+              <ReplyIcon aria-hidden="true" />
+            </button>
+          )}
         </>
       )}
       {hasMenu && (
@@ -502,7 +505,7 @@ function Actions({
                 {message.pinned ? t.chatCards.unpin : t.chatCards.pin}
               </MenuItem>
             )}
-            {own && chat.group && !chat.group.left && (
+            {own && chat.group && !chat.group.left && !chat.group.isChannel && (
               <MenuItem onSelect={() => setDialog("seen")}>
                 {t.groups.whoSaw}
               </MenuItem>

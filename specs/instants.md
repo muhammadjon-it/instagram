@@ -19,3 +19,7 @@
 - `POST /api/instants/:id/{open,undo,reply}`, `GET /api/instants/archive?cursor=`, `DELETE /api/instants/:id`.
 - Матн ҳангоми кушодан дар сарлавҳаи `x-instant-caption` меояд. Канали зинда: `instants`.
 - Файл бо навъи `instant` бор мешавад. Касе аз аудитория набошад: 409 `NO_RECIPIENTS`.
+
+## Рӯйхати худӣ (023)
+
+Instant-ро ба рӯйхати худӣ фиристодан мумкин аст (`audience: LIST`, `listId`). Одамон дар лаҳзаи фиристодан муайян мешаванд.

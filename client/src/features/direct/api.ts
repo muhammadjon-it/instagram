@@ -35,7 +35,7 @@ export type Content =
 // Сатри хурди чат: гурӯҳ ё занг (014)
 export type ChatEvent =
   | {
-      kind: "vanishOn" | "vanishOff" | "planCanceled";
+      kind: "vanishOn" | "vanishOff" | "planCanceled" | "channel";
       targets: Person[];
       title?: string;
     }
@@ -57,8 +57,13 @@ export type Group = {
   avatarMediaId: string | null;
   adminId: string | null;
   left: boolean; // бинанда дигар дар гурӯҳ нест
+  isChannel: boolean; // танҳо admin менависад, members танҳо ӯро дорад (R-177)
+  memberCount: number | null;
   members: Member[];
 };
+// Дар канал аъзо наменависад, вале emoji мегузорад ва овоз медиҳад (R-177).
+export const canReact = (chat: Pick<Chat, "canSend" | "group">) =>
+  chat.canSend || Boolean(chat.group?.isChannel && !chat.group.left);
 export type ChatTheme = "LIGHT" | "DARK" | null;
 export type Chat = {
   id: string;

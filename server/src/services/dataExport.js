@@ -63,6 +63,8 @@ async function readData(db, accountId) {
     instants,
     groups,
     saved,
+    lists,
+    storyHidden,
     quickReplies,
   ] = await Promise.all([
     db.favorite.findMany(listed),
@@ -166,13 +168,29 @@ async function readData(db, accountId) {
       select: {
         joinedAt: true,
         conversationId: true,
-        conversation: { select: { title: true, adminId: true } },
+        conversation: {
+          select: { title: true, adminId: true, isChannel: true },
+        },
       },
       orderBy: { joinedAt: "asc" },
     }),
     db.save.findMany({
       ...chosen,
       select: { ...chosen.select, note: true, remindAt: true },
+    }),
+    db.peopleList.findMany({
+      where: { ownerId: accountId },
+      include: {
+        members: {
+          where: { account: visibleAccount },
+          select: { account: name },
+        },
+      },
+      ...order,
+    }),
+    db.storyHidden.findMany({
+      where: { ownerId: accountId, target: visibleAccount },
+      select: { target: name },
     }),
     db.quickReply.findMany({
       where: { accountId },
@@ -258,6 +276,11 @@ async function readData(db, accountId) {
       createdAt,
     })),
     favorites: favorites.map(target),
+    lists: lists.map(({ name: title, members }) => ({
+      name: title,
+      members: members.map(({ account }) => account.username),
+    })),
+    storyHiddenFrom: storyHidden.map(({ target }) => target.username),
     contentPreferences: {
       posts: preferences,
       hiddenPosts,
@@ -296,6 +319,7 @@ async function readData(db, accountId) {
       conversationId,
       title: conversation.title,
       admin: conversation.adminId === accountId,
+      channel: conversation.isChannel,
       joinedAt,
     })),
   };

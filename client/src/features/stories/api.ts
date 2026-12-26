@@ -17,7 +17,7 @@ import type { Font } from "./TextStyle";
 
 // NEW: ранга, CLOSE: сабз, SEEN: хокистарӣ, SEEN_CLOSE: хокистарӣ бо аломати сабз.
 export type Ring = "NEW" | "CLOSE" | "SEEN" | "SEEN_CLOSE" | null;
-export type Audience = "ALL" | "CLOSE_FRIENDS";
+export type Audience = "ALL" | "CLOSE_FRIENDS" | "LIST";
 
 // x ва y (0–1): ҷойи элемент дар ҷойи озоди чорчӯба. 0 — канори чап ё боло, 1 — рост ё поён.
 // id: элементи Story-и мавҷуд ҳангоми таҳрир (020-AC11).

@@ -1,6 +1,12 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    listEmpty: "Дар ин рӯйхат касе нест",
+    listLimit: "То 10 рӯйхат сохтан мумкин аст",
+    channelPublicOnly: "Канал танҳо барои ҳисоби кушода аст",
+    channelFollowers: "Барои сохтани канал обуначиён ҳанӯз кам аст",
+    channelLimit: "То 10 канал сохтан мумкин аст",
+    noteCommentLimit: "Дар ин Note шарҳҳо пур шуданд",
     subtitleLine: "Дар файли субтитр хато ҳаст",
     templateUnavailable: "Ин Reel-ро ҳамчун шаблон истифода бурдан мумкин нест",
     trialPublicOnly: "Reel-и санҷишӣ танҳо барои ҳисоби кушода аст",
@@ -86,6 +92,12 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    listEmpty: "В этом списке никого нет",
+    listLimit: "Можно создать до 10 списков",
+    channelPublicOnly: "Канал доступен только открытому аккаунту",
+    channelFollowers: "Для канала пока мало подписчиков",
+    channelLimit: "Можно создать до 10 каналов",
+    noteCommentLimit: "Для этой заметки больше комментариев нельзя",
     subtitleLine: "В файле субтитров есть ошибка",
     templateUnavailable: "Это видео нельзя использовать как шаблон",
     trialPublicOnly: "Пробное видео доступно только открытому аккаунту",
@@ -168,6 +180,12 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    listEmpty: "There is nobody in this list",
+    listLimit: "You can create up to 10 lists",
+    channelPublicOnly: "A channel needs a public account",
+    channelFollowers: "You don't have enough followers for a channel yet",
+    channelLimit: "You can create up to 10 channels",
+    noteCommentLimit: "This note can't take more comments",
     subtitleLine: "There is an error in the subtitle file",
     templateUnavailable: "This reel can't be used as a template",
     trialPublicOnly: "A trial reel needs a public account",

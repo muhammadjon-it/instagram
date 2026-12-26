@@ -25,6 +25,10 @@ export default {
         title: "Махфият",
         hint: "Ҳисоби пӯшида ва ҳисобҳои басташуда",
       },
+      lists: {
+        title: "Рӯйхатҳои ман",
+        hint: "Рӯйхатҳо барои Story ва Note, пинҳон кардани Story",
+      },
       "close-friends": {
         title: "Дӯстони наздик",
         hint: "Кӣ Stories-и махсусро мебинад",
@@ -220,6 +224,10 @@ export default {
         title: "Конфиденциальность",
         hint: "Закрытый аккаунт и заблокированные",
       },
+      lists: {
+        title: "Мои списки",
+        hint: "Списки для Stories и заметок, скрытие Stories",
+      },
       "close-friends": {
         title: "Близкие друзья",
         hint: "Кто видит особые истории",
@@ -414,6 +422,10 @@ export default {
       privacy: {
         title: "Privacy",
         hint: "Private account and blocked accounts",
+      },
+      lists: {
+        title: "My lists",
+        hint: "Lists for stories and notes, hiding stories",
       },
       "close-friends": {
         title: "Close Friends",

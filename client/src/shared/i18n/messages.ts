@@ -13,6 +13,8 @@ import calls from "@/features/calls/messages";
 import profile from "@/features/profile/messages";
 import chatCards from "@/features/direct/cardMessages";
 import reelExtras from "@/features/reels/extraMessages";
+import lists from "@/features/lists/messages";
+import channels from "@/features/channels/messages";
 import profileExtras from "@/features/profile/extraMessages";
 import shell from "@/features/shell/messages";
 import settings from "@/features/settings/messages";
@@ -47,6 +49,8 @@ const parts = {
   profileExtras,
   chatCards,
   reelExtras,
+  lists,
+  channels,
   settings,
   shell,
   notifications,

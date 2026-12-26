@@ -346,6 +346,8 @@ export function createMessageService(
         });
         if (same) return { id: same.id, duplicate: true };
         const chat = await openChat(tx, conversationId, senderId);
+        // Дар канал танҳо соҳиб менависад; emoji ва овоз ба ҳама мумкин аст (R-177).
+        if (chat.isChannel && chat.adminId !== senderId) throw forbidden();
         if (mediaId !== null) await readFile(tx, senderId, mediaId, chat);
         const shared =
           card === null ? {} : await requireCard(tx, senderId, card);

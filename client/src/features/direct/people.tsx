@@ -143,6 +143,8 @@ export function useEventText() {
       if (event.status === "DECLINED") return rows.declined(kind);
       return sender.id === me.id ? rows.noAnswer(kind) : rows.missed(kind);
     }
+    if (event.kind === "channel")
+      return t.channels.created(who(sender), event.title ?? "");
     const cards = t.chatCards.events;
     if (event.kind === "planCanceled")
       return cards.planCanceled(who(sender), event.title ?? "");

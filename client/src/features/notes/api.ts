@@ -8,11 +8,13 @@ import { useFail } from "@/features/interactions/api";
 import { api } from "@/shared/api/client";
 
 export const MAX_NOTE = 60;
-export type NoteAudience = "FRIENDS" | "CLOSE_FRIENDS";
+export type NoteAudience = "FRIENDS" | "CLOSE_FRIENDS" | "LIST";
 export type Note = {
   id: string;
   body: string;
   audience: NoteAudience;
+  place: string | null;
+  commentsOn: boolean;
   createdAt: string;
   expiresAt: string;
 };
@@ -43,8 +45,13 @@ const refresh = (client: QueryClient) =>
 export function useSaveNote() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { body: string; audience: NoteAudience }) =>
-      api<Note>("/notes", { method: "PUT", body }),
+    mutationFn: (body: {
+      body: string;
+      audience: NoteAudience;
+      listId?: string;
+      place?: string;
+      commentsOn: boolean;
+    }) => api<Note>("/notes", { method: "PUT", body }),
     onSuccess: () => refresh(client),
     onError: useFail(),
   });

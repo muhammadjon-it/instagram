@@ -133,7 +133,9 @@ function Details({
             <p className="text-center text-xs text-muted">
               {item.audience === "FRIENDS"
                 ? t.instants.friends
-                : t.instants.close}
+                : item.audience === "LIST"
+                  ? t.lists.title
+                  : t.instants.close}
               {" · "}
               {t.instants.seen(item.openedBy, item.sentTo)}
             </p>
