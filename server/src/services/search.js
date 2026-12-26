@@ -41,7 +41,7 @@ function readOffset(cursor) {
 }
 
 // Дар LIKE аломатҳои % ва _ маънои махсус доранд.
-const literal = (text) => text.replace(/[\\%_]/g, "\\$&");
+export const literal = (text) => text.replace(/[\\%_]/g, "\\$&");
 
 const shownPosts = (viewerId, where) => ({
   AND: [

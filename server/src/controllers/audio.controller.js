@@ -3,6 +3,8 @@ import { ok } from "../utils/respond.js";
 
 export const getAudio = async ({ db, actorId, params }) =>
   ok(await createAudioService(db).get(params.id, actorId));
+export const listAudio = async ({ db, actorId, query }) =>
+  ok(await createAudioService(db).list(actorId, query.q));
 export const getAudioReels = async ({ db, actorId, params, query }) =>
   ok(await createAudioService(db).reels(params.id, actorId, query.cursor));
 export const getSavedAudio = async ({ db, actorId, query }) =>

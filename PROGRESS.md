@@ -26,6 +26,7 @@
 
 ## Муҳаммадҷон · branch `muhammadjon`
 
+- **017** (`changes/017-create-extras/`): дар кор, T1 тайёр (база, китобхонаи оҳангҳои худамон). **Ба Ваҳоб гуфтан:** migration-ҳои нав `20261226100000_create_extras` ва `20261226110000_library_file`: баъди merge `npm run db:local` ва `npx prisma generate`; `Audio.ownerId` ва `mediaId` метавонанд холӣ бошанд.
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
 - **004 тайёр:** ҳамаи 16 вазифа, исбот `changes/004-posts-feed/evidence.md`. Баррасии мустақил шуд, эродҳои ҷиддӣ ислоҳ шуданд (`report.md`). Мондааст: тасдиқи қоидаи «Аслӣ» аз Муҳаммадҷон ва Pull Request ба `main`. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
 - **008 тайёр** (`changes/008-stories-highlights/`): Stories, тамошогар, элементҳо, Close Friends, Archive, Highlights. Тавсиф: `specs/stories.md`, исбот: `evidence.md`. Мондааст: баррасӣ.

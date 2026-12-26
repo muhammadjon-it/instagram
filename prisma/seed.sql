@@ -43,3 +43,13 @@ WHERE f."id" IN ('demo_follow_1', 'demo_follow_2') AND f."status" = 'ACCEPTED'
     WHERE e."followerId" = f."followerId" AND e."followingId" = f."followingId"
   )
 ON CONFLICT DO NOTHING;
+
+-- Оҳангҳои худи лоиҳа (017, ADR-0041). Файлҳо: client/public/library/.
+INSERT INTO "Audio" ("id", "kind", "title", "file", "durationMs") VALUES
+  ('library_sunrise', 'LIBRARY', 'Тулӯи офтоб', 'sunrise.m4a', 60000),
+  ('library_rain', 'LIBRARY', 'Борон', 'rain.m4a', 60000),
+  ('library_market', 'LIBRARY', 'Бозор', 'market.m4a', 60000),
+  ('library_night', 'LIBRARY', 'Шаби ором', 'night.m4a', 60000),
+  ('library_road', 'LIBRARY', 'Роҳи дур', 'road.m4a', 60000),
+  ('library_garden', 'LIBRARY', 'Боғ', 'garden.m4a', 60000)
+ON CONFLICT DO NOTHING;

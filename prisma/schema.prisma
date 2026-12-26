@@ -83,10 +83,11 @@ enum Topic {
   NATURE
 }
 
-// LIBRARY (мусиқии ройгон) бо 017 илова мешавад
+// LIBRARY: оҳангҳои худи лоиҳа, бе соҳиб (ADR-0041)
 enum AudioKind {
   ORIGINAL
   UPLOAD
+  LIBRARY
 }
 
 enum PreferenceKind {
@@ -117,6 +118,7 @@ enum NotificationKind {
   STORY_MENTION
   MESSAGE
   STORY_REPLY
+  POST_TAG
 }
 
 enum StoryAudience {
@@ -136,6 +138,7 @@ enum StoryElementKind {
   SLIDER
   LINK
   MENTION
+  STICKER
 }
 
 enum SearchKind {
@@ -231,6 +234,10 @@ model Account {
   favorites          Favorite[]                @relation("favoriteOwner")
   favoriteOf         Favorite[]                @relation("favoriteTarget")
   hiddenWords        HiddenWord[]
+  // Нишонаи тасдиқро танҳо даста дар база мегузорад (R-036)
+  verifiedAt         DateTime?
+  drafts             Draft[]
+  taggedIn           PostPerson[]
 
   @@index([state, deleteAt])
 }
@@ -316,8 +323,12 @@ model Media {
   messages        Message[]
   coverOfReels    ReelEdit[]
   audio           Audio?
+  // Файли Draft: ҳанӯз коркард намешавад
+  draftId         String?
+  draft           Draft?           @relation(fields: [draftId], references: [id], onDelete: SetNull)
 
   @@unique([postId, position])
+  @@index([draftId])
   @@index([ownerId])
   @@index([state, queuedAt])
 }
@@ -371,7 +382,11 @@ model Post {
   stories       Story[]
 
   notifications Notification[]
+  place         String?
+  audioStartMs  Int            @default(0)
+  people        PostPerson[]
 
+  @@index([place])
   @@index([authorId, createdAt])
   @@index([authorId, publishedAt, id])
   @@index([kind, state, publishedAt, id])
@@ -576,7 +591,11 @@ model Story {
   highlightItems HighlightItem[]
   coverOf        Highlight[]
   notifications  Notification[]
+  audioId        String?
+  audioStartMs   Int              @default(0)
+  audio          Audio?           @relation("storyAudio", fields: [audioId], references: [id], onDelete: SetNull)
 
+  @@index([audioId])
   @@index([authorId, expiresAt])
   @@index([mediaId])
   @@index([postId])
@@ -886,15 +905,19 @@ model Audio {
   id           String       @id @default(cuid())
   kind         AudioKind
   title        String?
-  ownerId      String
-  mediaId      String       @unique
+  ownerId      String?
+  mediaId      String?      @unique
   sourcePostId String?      @unique
   createdAt    DateTime     @default(now())
-  owner        Account      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  media        Media        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  owner        Account?     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  media        Media?       @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   sourcePost   Post?        @relation("sourcePost", fields: [sourcePostId], references: [id], onDelete: Cascade)
   posts        Post[]       @relation("usedAudio")
   savedBy      SavedAudio[]
+  // Танҳо LIBRARY: файли client/public/library ва давомнокии он
+  file         String?
+  durationMs   Int?
+  stories      Story[]      @relation("storyAudio")
 
   @@index([ownerId])
 }
@@ -1053,4 +1076,39 @@ model ProfileView {
 
   @@index([profileId, createdAt])
   @@index([viewerId])
+}
+
+enum DraftKind {
+  POST
+  STORY
+}
+
+// Интихобҳои Create пеш аз нашр. Танҳо соҳиб мебинад (ADR-0041)
+model Draft {
+  id        String    @id @default(cuid())
+  accountId String
+  kind      DraftKind
+  data      Json
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  media     Media[]
+
+  @@index([accountId, updatedAt])
+}
+
+// Одамони қайдшудаи пост. PostTag ҳештег аст
+model PostPerson {
+  postId    String
+  accountId String
+  // Танҳо барои акс: файл ва ҷойи нуқта
+  mediaId   String?
+  x         Float?
+  y         Float?
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([postId, accountId])
+  @@index([accountId, createdAt])
 }

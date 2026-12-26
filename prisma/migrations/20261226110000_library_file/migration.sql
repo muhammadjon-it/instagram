@@ -1,0 +1,6 @@
+ALTER TABLE "Audio" ADD COLUMN     "durationMs" INTEGER,
+ADD COLUMN     "file" TEXT,
+ALTER COLUMN "mediaId" DROP NOT NULL,
+ALTER COLUMN "ownerId" DROP NOT NULL;
+
+

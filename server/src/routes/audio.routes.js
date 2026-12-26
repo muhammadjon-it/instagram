@@ -3,6 +3,7 @@ import {
   getAudio,
   getAudioReels,
   getSavedAudio,
+  listAudio,
   saveAudio,
   unsaveAudio,
   uploadAudio,
@@ -11,6 +12,7 @@ import { handle } from "../middleware/handle.js";
 
 export const audioRoutes = Router();
 
+audioRoutes.get("/", handle(listAudio));
 audioRoutes.post("/", handle(uploadAudio));
 audioRoutes.get("/saved", handle(getSavedAudio));
 audioRoutes.get("/:id", handle(getAudio));

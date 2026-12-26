@@ -1,4 +1,5 @@
 import { optimizeMedia } from "./optimize.js";
+import { libraryPath } from "./library.js";
 import { probeMedia } from "./probe.js";
 import { extractSound, renderPoster, renderReel } from "./reelRender.js";
 import {
@@ -147,7 +148,9 @@ export function createMediaPipeline({
         : null,
       audio: audio
         ? {
-            file: storage.pathOf(audio.media.objectKey),
+            file: audio.media
+              ? storage.pathOf(audio.media.objectKey)
+              : libraryPath(audio.file),
             startMs: edit?.audioStartMs ?? 0,
           }
         : null,

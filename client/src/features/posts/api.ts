@@ -26,14 +26,15 @@ export type Media = {
 };
 export type Audio = {
   id: string;
-  kind: "ORIGINAL" | "UPLOAD";
+  kind: "ORIGINAL" | "UPLOAD" | "LIBRARY";
   title: string | null; // null: садои аслии Reel
+  // null: оҳанги китобхонаи лоиҳа
   owner: {
     id: string;
     username: string;
     displayName: string | null;
     avatarMediaId: string | null;
-  };
+  } | null;
   durationMs: number;
   url: string;
 };
