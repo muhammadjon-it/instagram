@@ -1,17 +1,19 @@
 "use client";
 
-import { SwitchCamera } from "lucide-react";
+import { LayoutGrid, RefreshCw, Zap, ZapOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/i18n/LocaleProvider";
+import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent } from "@/shared/ui/dialog";
-import { showToast } from "@/shared/ui/toast";
+import { useInstants, type Received } from "./api";
 import {
-  MAX_CAPTION,
-  useSendInstant,
-  useUndoInstant,
-  type Audience,
-} from "./api";
+  AudiencePicker,
+  useAudience,
+  type AudienceState,
+} from "./AudiencePicker";
+import { testShot, toPhoto, type Photo } from "./photo";
+import { CloseButton, IconButton, PHOTO, Screen, ScreenHeader } from "./Screen";
+import { SendScreen } from "./SendScreen";
 
 type Problem = "noCamera" | "denied" | "unsupported";
 const problemOf = (error: DOMException): Problem =>
@@ -20,19 +22,22 @@ const problemOf = (error: DOMException): Problem =>
     : error.name === "NotFoundError" || error.name === "OverconstrainedError"
       ? "noCamera"
       : "unsupported";
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const FRAME =
-  "relative aspect-3/4 w-full max-h-[52dvh] overflow-hidden rounded-2xl bg-black";
-
-// Камера → акс → матн ва аудитория → фиристодан → Undo. Галерея нест (013-AC15).
-export function InstantCamera({ onClose }: { onClose: () => void }) {
+// Камера → акс → матн ва одамон → фиристодан. Галерея, филтр ва таҳрир нест (013-AC15).
+export function InstantCamera({
+  onClose,
+  onView,
+  onMemories,
+}: {
+  onClose: () => void;
+  onView: (list: Received[]) => void;
+  onMemories: () => void;
+}) {
   const t = useT();
-  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
-  const [caption, setCaption] = useState("");
-  const [audience, setAudience] = useState<Audience>("FRIENDS");
-  const [sent, setSent] = useState<{ id: string; sentTo: number } | null>(null);
-  const send = useSendInstant();
-  const undo = useUndoInstant();
+  const audience = useAudience();
+  const [sent, setSent] = useState(0);
+  const [photo, setPhoto] = useState<Photo | null>(null);
   const url = photo?.url;
   useEffect(
     () => () => {
@@ -40,125 +45,67 @@ export function InstantCamera({ onClose }: { onClose: () => void }) {
     },
     [url],
   );
+  // Баъди фиристодан камера боз тайёр аст, хабар худаш гум мешавад.
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(() => setSent(0), 3000);
+    return () => clearTimeout(timer);
+  }, [sent]);
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent title={t.instants.new} className="md:w-[420px]">
-        <div className="flex flex-col gap-4 p-4 text-sm">
-          {sent ? (
-            <>
-              <p role="status" className="py-4 text-center font-semibold">
-                {t.instants.sent(sent.sentTo)}
-              </p>
-              <Button
-                size="profile"
-                variant="secondary"
-                pending={undo.isPending}
-                onClick={() =>
-                  undo.mutate(sent.id, {
-                    onSuccess({ undone }) {
-                      showToast(t.instants.undone(undone));
-                      onClose();
-                    },
-                  })
-                }
-              >
-                {t.instants.undo}
-              </Button>
-              <Button size="profile" onClick={onClose}>
-                {t.common.close}
-              </Button>
-            </>
-          ) : !photo ? (
-            <Camera onPhoto={setPhoto} />
-          ) : (
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (send.isPending) return;
-                send.mutate(
-                  { photo: photo.file, caption: caption.trim(), audience },
-                  { onSuccess: setSent },
-                );
-              }}
-            >
-              <div className={FRAME}>
-                <img
-                  src={photo.url}
-                  alt={t.instants.photo}
-                  className="size-full object-cover"
-                />
-              </div>
-              <fieldset
-                disabled={send.isPending}
-                className="flex flex-col gap-3"
-              >
-                <input
-                  value={caption}
-                  maxLength={MAX_CAPTION}
-                  aria-label={t.instants.caption}
-                  placeholder={t.instants.caption}
-                  onChange={(event) => setCaption(event.target.value)}
-                  className="h-11 w-full rounded-xl border border-line bg-transparent px-3 text-base md:text-sm"
-                />
-                <div role="radiogroup" aria-label={t.instants.audience}>
-                  {(
-                    [
-                      ["FRIENDS", t.instants.friends],
-                      ["CLOSE_FRIENDS", t.instants.close],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <label
-                      key={value}
-                      className="flex min-h-11 cursor-pointer items-center gap-3"
-                    >
-                      <input
-                        type="radio"
-                        name="instant-audience"
-                        checked={audience === value}
-                        onChange={() => setAudience(value)}
-                        className="size-5 accent-primary"
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="flex gap-2 *:flex-1">
-                <Button
-                  size="profile"
-                  variant="secondary"
-                  disabled={send.isPending}
-                  onClick={() => setPhoto(null)}
-                >
-                  {t.instants.again}
-                </Button>
-                <Button type="submit" size="profile" pending={send.isPending}>
-                  {send.isPending ? t.instants.sending : t.instants.send}
-                </Button>
-              </div>
-            </form>
-          )}
-          {!sent && (
-            <p className="text-center text-xs text-muted">{t.instants.hint}</p>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Screen title={t.instants.new} onClose={onClose}>
+      <p
+        role="status"
+        className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center"
+      >
+        {sent > 0 && !photo && (
+          <span className="rounded-full bg-white px-4 py-2 font-semibold text-black shadow-lg">
+            {t.instants.sent(sent)}
+          </span>
+        )}
+      </p>
+      {photo ? (
+        <SendScreen
+          photo={photo}
+          audience={audience}
+          onAgain={() => setPhoto(null)}
+          onSent={(count) => {
+            setPhoto(null);
+            setSent(count);
+          }}
+        />
+      ) : (
+        <Viewfinder
+          audience={audience}
+          onPhoto={setPhoto}
+          onView={onView}
+          onMemories={onMemories}
+        />
+      )}
+    </Screen>
   );
 }
 
-function Camera({
+function Viewfinder({
+  audience,
   onPhoto,
+  onView,
+  onMemories,
 }: {
-  onPhoto: (photo: { file: File; url: string }) => void;
+  audience: AudienceState;
+  onPhoto: (photo: Photo) => void;
+  onView: (list: Received[]) => void;
+  onMemories: () => void;
 }) {
   const t = useT();
+  const waiting = useInstants().data?.instants ?? [];
   const video = useRef<HTMLVideoElement>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [several, setSeveral] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [glow, setGlow] = useState(false);
+  const [taking, setTaking] = useState(false);
   const [turn, setTurn] = useState(0);
 
   // Камера танҳо то гирифтани акс кушода аст.
@@ -193,87 +140,162 @@ function Camera({
     };
   }, [facing, turn]);
 
-  function take() {
+  async function take() {
     const element = video.current;
-    if (!element?.videoWidth) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = element.videoWidth;
-    canvas.height = element.videoHeight;
-    canvas.getContext("2d")!.drawImage(element, 0, 0);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) return setProblem("unsupported");
-        onPhoto({
-          file: new File([blob], "instant.jpg", { type: "image/jpeg" }),
-          url: URL.createObjectURL(blob),
-        });
-      },
-      "image/jpeg",
-      0.9,
+    if (!element?.videoWidth || taking) return;
+    setTaking(true);
+    const [track] = (element.srcObject as MediaStream).getVideoTracks();
+    // Камераи асосии телефон чароғак дорад. Барои камераи пеш худи экран сафед мешавад.
+    const torch = (track.getCapabilities?.() as { torch?: boolean })?.torch;
+    const light = (on: boolean) =>
+      torch
+        ? track
+            .applyConstraints({
+              advanced: [{ torch: on } as MediaTrackConstraintSet],
+            })
+            .catch(() => {})
+        : setGlow(on);
+    if (flash) {
+      await light(true);
+      await wait(300);
+    }
+    // Ҳамон қисме, ки дар экран намоён буд.
+    const photo = await toPhoto(
+      element,
+      element.videoWidth,
+      element.videoHeight,
+      element.clientWidth / element.clientHeight,
     );
+    if (flash) await light(false);
+    setTaking(false);
+    if (photo) onPhoto(photo);
+    else setProblem("unsupported");
   }
 
-  if (problem)
-    return (
-      <div className="flex flex-col items-center gap-4 py-8 text-center">
-        <p role="alert">{t.instants[problem]}</p>
-        <Button
-          variant="secondary"
-          size="profile"
-          onClick={() => {
-            setProblem(null);
-            setReady(false);
-            setTurn(turn + 1);
-          }}
-        >
-          {t.common.retry}
-        </Button>
-      </div>
-    );
   return (
     <>
-      <div className={FRAME}>
-        <video
-          ref={video}
-          autoPlay
-          muted
-          playsInline
-          aria-label={t.instants.camera}
-          onLoadedData={() => setReady(true)}
-          className="size-full object-cover"
-        />
-        {!ready && (
-          <p
-            role="status"
-            className="absolute inset-0 flex items-center justify-center text-white"
-          >
-            {t.instants.opening}
-          </p>
-        )}
+      <ScreenHeader
+        title={t.instants.new}
+        end={
+          <>
+            <IconButton
+              aria-label={t.instants.archiveOpen}
+              onClick={onMemories}
+            >
+              <LayoutGrid className="size-6" aria-hidden="true" />
+            </IconButton>
+            {waiting.length > 0 && (
+              <button
+                type="button"
+                aria-label={t.instants.waiting(waiting.length)}
+                onClick={() => onView(waiting)}
+                className="relative flex size-11 items-center justify-center"
+              >
+                <Avatar
+                  name={waiting[0].author.username}
+                  mediaId={waiting[0].author.avatarMediaId}
+                  className="size-9 rotate-6 rounded-xl"
+                />
+                <span className="absolute top-0 left-0 min-w-5 rounded-full bg-badge px-1 text-center text-[11px] leading-5 font-semibold text-white">
+                  {waiting.length}
+                </span>
+              </button>
+            )}
+          </>
+        }
+      >
+        <CloseButton />
+      </ScreenHeader>
+      <div className="flex min-h-0 flex-1 items-center justify-center">
+        <div className={PHOTO}>
+          {problem ? (
+            <div className="flex size-full flex-col items-center justify-center gap-4 p-8 text-center">
+              <p role="alert">{t.instants[problem]}</p>
+              <Button
+                size="profile"
+                onClick={() => {
+                  setProblem(null);
+                  setReady(false);
+                  setTurn(turn + 1);
+                }}
+              >
+                {t.common.retry}
+              </Button>
+              {/* Дар компютери бе камера низ роҳи пурраро санҷидан мумкин аст. */}
+              <Button
+                variant="secondary"
+                size="profile"
+                onClick={async () => {
+                  const photo = await testShot(t.instants.testLabel);
+                  if (photo) onPhoto(photo);
+                }}
+              >
+                {t.instants.testShot}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <video
+                ref={video}
+                autoPlay
+                muted
+                playsInline
+                aria-label={t.instants.camera}
+                onLoadedData={() => setReady(true)}
+                className={`size-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`}
+              />
+              {!ready && (
+                <p
+                  role="status"
+                  className="absolute inset-0 flex items-center justify-center"
+                >
+                  {t.instants.opening}
+                </p>
+              )}
+            </>
+          )}
+        </div>
       </div>
-      <div className="flex gap-2">
-        <Button
-          size="profile"
-          className="flex-1"
-          disabled={!ready}
-          onClick={take}
-        >
-          {t.instants.take}
-        </Button>
-        {several && (
-          <Button
-            variant="secondary"
-            size="icon"
+      <div className="flex shrink-0 flex-col items-center gap-8 pt-4 pb-7">
+        <div className="flex items-center gap-10">
+          <IconButton
+            aria-label={t.instants.flash}
+            aria-pressed={flash}
+            disabled={Boolean(problem)}
+            onClick={() => setFlash(!flash)}
+            className="bg-white/10"
+          >
+            {flash ? (
+              <Zap
+                className="size-6 fill-[#ffd600] text-[#ffd600]"
+                aria-hidden="true"
+              />
+            ) : (
+              <ZapOff className="size-6" aria-hidden="true" />
+            )}
+          </IconButton>
+          <button
+            type="button"
+            aria-label={t.instants.take}
+            disabled={!ready || taking || Boolean(problem)}
+            onClick={take}
+            className="size-21 rounded-full border-[6px] border-[#8b93a7] bg-white transition-transform active:scale-90 disabled:opacity-50"
+          />
+          <IconButton
             aria-label={t.instants.flip}
+            disabled={!several || taking || Boolean(problem)}
             onClick={() => {
               setReady(false);
               setFacing(facing === "user" ? "environment" : "user");
             }}
+            className="bg-white/10"
           >
-            <SwitchCamera aria-hidden="true" />
-          </Button>
-        )}
+            <RefreshCw className="size-6" aria-hidden="true" />
+          </IconButton>
+        </div>
+        <AudiencePicker audience={audience} />
       </div>
+      {glow && <span className="absolute inset-0 z-10 bg-white" />}
     </>
   );
 }

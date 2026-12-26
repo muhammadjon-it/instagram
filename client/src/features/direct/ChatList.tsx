@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { useMe } from "@/features/auth/session";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
-import { InstantTray } from "@/features/instants/InstantTray";
+import { InstantPanel } from "@/features/instants/InstantPanel";
 import { NotesRow } from "@/features/notes/NotesRow";
 import { formatAgo } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
@@ -56,7 +56,7 @@ export function ChatList() {
     <section
       aria-label={t.direct.title}
       className={cn(
-        "flex min-h-0 w-full flex-col border-line md:w-75 md:shrink-0 md:border-r lg:w-[398px]",
+        "relative flex min-h-0 w-full flex-col border-line md:w-75 md:shrink-0 md:border-r lg:w-[398px]",
         inChat && "max-md:hidden",
       )}
     >
@@ -121,15 +121,20 @@ export function ChatList() {
           </div>
         </>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto pb-2",
+          folder === "chats" && "max-md:pb-24",
+        )}
+      >
         {searching && folder === "chats" ? (
           <Results q={q} />
         ) : (
           <>
             {folder === "chats" && (
               <>
+                <InstantPanel />
                 <NotesRow />
-                <InstantTray />
               </>
             )}
             <Rows folder={folder} />

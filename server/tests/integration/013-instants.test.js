@@ -30,13 +30,15 @@ async function circle() {
   await w.close(me, close);
   return { me, friend, close, fan };
 }
+// Бе рӯйхат: ҳамаи дӯстон.
 async function send(user, data = {}) {
+  const { friends } = await w.ok(user, "GET", "/instants/people");
   const media = await w.media(user, { kind: "instant" });
   const answer = await w.call(
     user,
     "POST",
     "/instants",
-    { mediaId: media.id, audience: "FRIENDS", ...data },
+    { mediaId: media.id, friends: friends.map((row) => row.id), ...data },
     key(),
   );
   return { ...answer, id: answer.body.id, mediaId: media.id };
@@ -49,7 +51,7 @@ const open = (user, id) =>
 const waiting = async (user) =>
   (await w.ok(user, "GET", "/instants")).instants.map((row) => row.id);
 
-test("[013-AC15] only a picture of the kind instant, caption up to 100", async () => {
+test("[013-AC15] only a picture of the kind instant, caption up to 60", async () => {
   const { me } = await circle();
   const file = await w.s.upload(
     me,
@@ -57,12 +59,12 @@ test("[013-AC15] only a picture of the kind instant, caption up to 100", async (
     "image/jpeg",
     await makeImage(300, 400),
   );
-  assert.equal(file.status, 200);
+  assert.equal(file.status, 202);
   const bad = await w.media(me, { kind: "post-image" });
   assert.equal((await send(me, { mediaId: bad.id })).status, 400);
-  assert.equal((await send(me, { caption: "а".repeat(101) })).status, 400);
-  assert.equal((await send(me, { audience: "PUBLIC" })).status, 400);
-  assert.equal((await send(me, { caption: "а".repeat(100) })).status, 201);
+  assert.equal((await send(me, { caption: "а".repeat(61) })).status, 400);
+  assert.equal((await send(me, { friends: "all" })).status, 400);
+  assert.equal((await send(me, { caption: "а".repeat(60) })).status, 201);
   const [lonely] = await w.people("lonely");
   const none = await send(lonely);
   assert.deepEqual([none.status, none.body.code], [409, "NO_RECIPIENTS"]);
@@ -119,7 +121,7 @@ test("[013-AC19] the right is checked again on opening", async () => {
   await w.block(me, friend);
   assert.deepEqual(await waiting(friend), []);
   assert.equal((await open(friend, first.id)).status, 403);
-  const second = await send(me, { audience: "CLOSE_FRIENDS" });
+  const second = await send(me, { friends: [], close: [close, friend] });
   assert.equal(second.body.sentTo, 1);
   await w.db.closeFriend.deleteMany({ where: { ownerId: me } });
   assert.equal((await open(close, second.id)).status, 403);
@@ -145,6 +147,18 @@ test("[013-AC20] an answer is a normal Direct message, only after opening", asyn
   assert.ok((await reply()).status < 300);
   const chat = await w.open(me, friend);
   assert.deepEqual(await w.texts(me, chat), ["🔥"]);
+  // Реаксия дар бойгонии соҳиб низ намоён аст, матни оддӣ не.
+  await w.call(friend, "POST", `/instants/${id}/reply`, {
+    body: "салом",
+    clientMessageId: "two",
+  });
+  const [own] = (await w.ok(me, "GET", "/instants/archive")).instants;
+  assert.deepEqual(own.reactions, { emoji: "🔥", count: 1 });
+  const { recipients } = await w.ok(me, "GET", `/instants/${id}/recipients`);
+  assert.equal(
+    recipients.find((row) => row.account.id === friend).reaction,
+    "🔥",
+  );
 });
 
 test("[013-AC21] the owner keeps it for a year and deletes it with the file", async () => {
@@ -172,4 +186,69 @@ test("[013-AC21] the owner keeps it for a year and deletes it with the file", as
   const keys = await removeOldInstants(w.db, Date.now() + shift);
   assert.ok(keys.length >= 1);
   assert.equal(await w.db.instant.count({ where: { id: second.id } }), 0);
+});
+
+test("[013-AC15] only the chosen people get it, strangers are left out", async () => {
+  const { me, friend, close, fan } = await circle();
+  const people = await w.ok(me, "GET", "/instants/people");
+  assert.deepEqual(
+    [people.friends, people.close].map((list) =>
+      list.map((row) => row.id).sort(),
+    ),
+    [[close, friend], [close]].map((list) => list.sort()),
+  );
+  const { id, body } = await send(me, { friends: [friend, fan], close: [] });
+  assert.equal(body.sentTo, 1);
+  assert.deepEqual(await waiting(friend), [id]);
+  assert.deepEqual(await waiting(close), []);
+});
+
+test("[013-AC21] the owner sees who opened it, a screenshot attempt tells them once", async () => {
+  const { me, friend, close, fan } = await circle();
+  const { id } = await send(me);
+  const report = (user) =>
+    w.status(user, "POST", `/instants/${id}/screenshot`, {});
+  assert.equal(await report(friend), 403);
+  await (await open(friend, id)).arrayBuffer();
+  assert.equal(await report(friend), 200);
+  assert.equal(await report(friend), 200);
+  const { notifications } = await w.ok(me, "GET", "/notifications");
+  assert.deepEqual(
+    notifications
+      .filter((row) => row.kind === "INSTANT_SCREENSHOT")
+      .map((row) => row.actor.id),
+    [friend],
+  );
+  const statuses = async () =>
+    Object.fromEntries(
+      (await w.ok(me, "GET", `/instants/${id}/recipients`)).recipients.map(
+        (row) => [row.account.id, [row.status, row.screenshot]],
+      ),
+    );
+  assert.deepEqual(await statuses(), {
+    [friend]: ["OPENED", true],
+    [close]: ["SENT", false],
+  });
+  await w.ok(me, "POST", `/instants/${id}/undo`, {});
+  assert.deepEqual((await statuses())[close], ["REMOVED", false]);
+  assert.equal(await w.status(fan, "GET", `/instants/${id}/recipients`), 403);
+});
+
+test("[013-AC21] a collage of own Instants stays only in the archive", async () => {
+  const { me, friend } = await circle();
+  const [one, two] = [await send(me), await send(me)];
+  const media = await w.media(me, { kind: "instant" });
+  const make = (user, ids, mediaId = media.id) =>
+    w.call(user, "POST", "/instants/collage", { mediaId, ids }, key());
+  assert.equal((await make(me, [one.id])).status, 400);
+  const foreign = await w.media(friend, { kind: "instant" });
+  assert.equal((await make(friend, [one.id, two.id], foreign.id)).status, 403);
+  const made = await make(me, [one.id, two.id]);
+  assert.equal(made.status, 201);
+  const [first] = (await w.ok(me, "GET", "/instants/archive")).instants;
+  assert.deepEqual(
+    [first.id, first.collage, first.sentTo],
+    [made.body.id, true, 0],
+  );
+  assert.equal((await waiting(friend)).includes(made.body.id), false);
 });

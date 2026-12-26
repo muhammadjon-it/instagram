@@ -18,10 +18,11 @@ export const NOTIFICATION_KINDS = [
   "POST_TAG",
   "LIVE_STARTED",
   "LIVE_INVITE",
+  "INSTANT_SCREENSHOT",
 ];
 
-const keyOf = ({ commentId, postId, storyId, liveId }) =>
-  commentId ?? postId ?? storyId ?? liveId ?? "";
+const keyOf = ({ commentId, postId, storyId, liveId, instantId }) =>
+  commentId ?? postId ?? storyId ?? liveId ?? instantId ?? "";
 
 // Дар ҳамон транзаксияи худи амал даъват мешавад. Такрори амал сатри нав намесозад, танҳо пинҳоншударо бармегардонад.
 export async function notify(tx, recipients, { kind, actorId, ...target }) {

@@ -6,7 +6,7 @@ import { io, type Socket } from "socket.io-client";
 import { create } from "zustand";
 import { SESSION_KEY } from "@/features/auth/session";
 import { bindCalls } from "@/features/calls/session";
-import { INSTANTS_KEY } from "@/features/instants/api";
+import { refreshInstants } from "@/features/instants/api";
 import { bindLive } from "@/features/live/session";
 import {
   chatKey,
@@ -119,7 +119,7 @@ function connect(client: QueryClient) {
     client.invalidateQueries({ queryKey: SESSION_KEY });
     refreshChats(client);
     client.invalidateQueries({ queryKey: SCHEDULED_KEY });
-    client.invalidateQueries({ queryKey: INSTANTS_KEY });
+    refreshInstants(client);
     for (const { queryKey, state } of client
       .getQueryCache()
       .findAll({ queryKey: ["direct-chat"] }))
@@ -151,9 +151,11 @@ function connect(client: QueryClient) {
   live.on("scheduled", ({ conversationId }: { conversationId: string }) =>
     client.invalidateQueries({ queryKey: [...SCHEDULED_KEY, conversationId] }),
   );
-  live.on("instants", () =>
-    client.invalidateQueries({ queryKey: INSTANTS_KEY }),
-  );
+  // Instant-и нав, кушодашуда ё эҳтимоли скриншот: огоҳинома низ нав мешавад.
+  live.on("instants", () => {
+    refreshInstants(client);
+    client.invalidateQueries({ queryKey: SESSION_KEY });
+  });
   live.on(
     "presence",
     (event: { conversationId: string; presence: Presence }) => {

@@ -122,6 +122,7 @@ enum NotificationKind {
   POST_TAG
   LIVE_STARTED
   LIVE_INVITE
+  INSTANT_SCREENSHOT
 }
 
 enum StoryAudience {
@@ -1200,6 +1201,7 @@ model Instant {
   mediaId    String             @unique
   caption    String?
   audience   NoteAudience       @default(FRIENDS)
+  collage    Boolean            @default(false)
   createdAt  DateTime           @default(now())
   expiresAt  DateTime
   account    Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -1211,11 +1213,16 @@ model Instant {
 }
 
 model InstantRecipient {
-  instantId String
-  accountId String
-  openedAt  DateTime?
-  instant   Instant   @relation(fields: [instantId], references: [id], onDelete: Cascade)
-  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  instantId    String
+  accountId    String
+  // Аз кадом рӯйхат интихоб шуд: ҳуқуқ ҳангоми кушодан аз рӯйи ҳамон санҷида мешавад.
+  viaClose     Boolean   @default(false)
+  openedAt     DateTime?
+  removedAt    DateTime?
+  screenshotAt DateTime?
+  reaction     String?
+  instant      Instant   @relation(fields: [instantId], references: [id], onDelete: Cascade)
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@id([instantId, accountId])
   @@index([accountId, openedAt])

@@ -34,6 +34,7 @@ export default {
       STORY_REPLY: "ба Story-и шумо ҷавоб дод",
       LIVE_STARTED: "эфири зинда сар кард",
       LIVE_INVITE: "шуморо ба эфири зинда даъват кард",
+      INSTANT_SCREENSHOT: "шояд аз Instant-и шумо скриншот гирифт",
     },
   },
   ru: {
@@ -71,6 +72,7 @@ export default {
       STORY_REPLY: "отвечает на вашу историю",
       LIVE_STARTED: "начинает прямой эфир",
       LIVE_INVITE: "приглашает вас в прямой эфир",
+      INSTANT_SCREENSHOT: "возможно, делает скриншот вашего Instant",
     },
   },
   en: {
@@ -108,6 +110,7 @@ export default {
       STORY_REPLY: "replied to your story",
       LIVE_STARTED: "started a live video",
       LIVE_INVITE: "invited you to a live video",
+      INSTANT_SCREENSHOT: "may have taken a screenshot of your Instant",
     },
   },
 };

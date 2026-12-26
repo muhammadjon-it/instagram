@@ -13,6 +13,19 @@ export const getInstants = async (ctx) =>
 export const getInstantArchive = async (ctx) =>
   ok(await service(ctx).archive(ctx.actorId, ctx.query.cursor));
 
+export const getPeople = async (ctx) =>
+  ok(await service(ctx).people(ctx.actorId));
+export const getStatuses = async (ctx) =>
+  ok(await service(ctx).statuses(ctx.params.id, ctx.actorId));
+export const createCollage = async (ctx) =>
+  ok(await service(ctx).createCollage(ctx.actorId, ctx.body), 201);
+export async function reportScreenshot(ctx) {
+  const { params, actorId } = ctx;
+  const { ownerId } = await service(ctx).screenshot(params.id, actorId);
+  tell(ctx, [ownerId]);
+  return ok({ id: params.id });
+}
+
 export async function createInstant(ctx) {
   const { id, recipients } = await service(ctx).create(ctx.actorId, ctx.body);
   tell(ctx, recipients);
@@ -23,7 +36,10 @@ export async function createInstant(ctx) {
 export async function openInstant(ctx) {
   const { params, actorId, storage } = ctx;
   const instants = service(ctx);
-  const { caption, file } = await instants.openable(params.id, actorId);
+  const { ownerId, caption, file } = await instants.openable(
+    params.id,
+    actorId,
+  );
   const result = await sendFile(
     { storage, headers: {} },
     file,
@@ -35,7 +51,7 @@ export async function openInstant(ctx) {
     result.stream.destroy();
     throw error;
   }
-  tell(ctx, [actorId]);
+  tell(ctx, [actorId, ownerId]);
   return result;
 }
 export async function undoInstant(ctx) {
@@ -46,11 +62,17 @@ export async function undoInstant(ctx) {
   tell(ctx, recipients);
   return ok({ id: ctx.params.id, undone });
 }
-export const replyToInstant = async (ctx) =>
-  deliver(
-    ctx,
-    await service(ctx).reply(ctx.params.id, ctx.actorId, ctx.body, sender(ctx)),
+export async function replyToInstant(ctx) {
+  const { params, actorId, body } = ctx;
+  const { sent, ownerId } = await service(ctx).reply(
+    params.id,
+    actorId,
+    body,
+    sender(ctx),
   );
+  tell(ctx, [ownerId]);
+  return deliver(ctx, sent);
+}
 export async function removeInstant(ctx) {
   const { storage, logger, afterCommit, params, actorId } = ctx;
   const { keys, recipients } = await service(ctx).remove(params.id, actorId);

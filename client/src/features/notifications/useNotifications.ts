@@ -34,6 +34,7 @@ export const KINDS = [
   "STORY_REPLY",
   "LIVE_STARTED",
   "LIVE_INVITE",
+  "INSTANT_SCREENSHOT",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
