@@ -10,7 +10,7 @@ import { AuthorAvatar } from "@/features/stories/AuthorAvatar";
 import { formatAgo, formatDate } from "@/shared/i18n/dates";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
-import type { Post } from "./api";
+import { postPath, type Post } from "./api";
 import { Caption } from "./Caption";
 import { Carousel } from "./Carousel";
 
@@ -78,7 +78,7 @@ export function PostCard({
             </SafeLink>
             {dot}
             <SafeLink
-              href={`/p/${post.id}`}
+              href={postPath(post)}
               className={cn("shrink-0 hover:opacity-60", quiet)}
             >
               <time

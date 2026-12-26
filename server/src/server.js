@@ -11,8 +11,10 @@ import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
 import { createUploadService } from "./media/uploads.js";
 import { createAccountRemoval } from "./services/accountRemoval.js";
+import { createChatEvents } from "./services/chatEvents.js";
 import { createConversationService } from "./services/conversation.js";
 import { createMessageService } from "./services/message.js";
+import { createReelLists } from "./services/reelFeed.js";
 
 // Файли 500 МБ бо интернети суст аз 5 дақиқаи пешфарзи Node зиёдтар меравад.
 const REQUEST_TIMEOUT = 2 * 60 * 60 * 1000;
@@ -23,11 +25,13 @@ export function createStack({
   config = loadConfig(),
   authenticate = sessionAuthenticate,
   optimize,
+  render,
   retryMs,
   sweepMs,
   write,
   now = () => new Date(),
   liveCheckMs,
+  liveGraceMs,
   mailer = createMailer(config),
 } = {}) {
   const logger = createSafeLogger(write);
@@ -37,12 +41,12 @@ export function createStack({
     storage,
     logger,
     ...(optimize ? { optimize } : {}),
+    ...(render ? { render } : {}),
     ...(retryMs ? { retryMs } : {}),
     ...(sweepMs ? { sweepMs } : {}),
   });
   const uploads = createUploadService({ db, storage });
   const removal = createAccountRemoval({ db, storage, now, logger });
-  const messages = createMessageService(db);
   const live = createLive({
     db,
     authenticate,
@@ -50,7 +54,10 @@ export function createStack({
     now,
     logger,
     checkMs: liveCheckMs,
+    graceMs: liveGraceMs,
   });
+  const chatEvents = createChatEvents({ db, live, logger });
+  live.useEvents(chatEvents);
   const app = createApp({
     db,
     authenticate,
@@ -61,6 +68,8 @@ export function createStack({
     now,
     mailer,
     live,
+    chatEvents,
+    reelLists: createReelLists({ now }),
     origins: config.origins,
     secure: config.secure,
     totpKey: config.totpKey,
@@ -75,7 +84,10 @@ export function createStack({
     live,
     removal,
     logger,
-    services: { conversations: createConversationService(db), messages },
+    services: {
+      conversations: createConversationService(db),
+      messages: createMessageService(db),
+    },
     async close() {
       pipeline.close();
       await removal.close();

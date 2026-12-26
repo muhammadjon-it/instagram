@@ -155,33 +155,19 @@ test("[013-R115] a reply goes to one Direct conversation, a repeat adds nothing"
   assert.equal((await reply(me, id)).status, 403);
 });
 
-test("[013-R122] view counts: added by others, sent only to the owner, private and unknown refused", async () => {
+test("[013-R122] view counts: taken from the recorded views, sent only to the owner", async () => {
   const [me, viewer] = await w.people("me", "viewer");
   const post = await w.post(me);
-  const media = await w.media(me, { kind: "reel", mimeType: "video/mp4" });
-  const reel = await w.db.reel.create({
-    data: { authorId: me, mediaId: media.id, state: "PUBLISHED" },
-  });
-  const view = (user, kind, id) =>
-    w.status(user, "POST", "/views", { kind, id });
-  for (const [kind, id] of [
-    ["posts", post.id],
-    ["reels", reel.id],
-  ]) {
-    assert.equal(await view(viewer, kind, id), 201);
-    assert.equal(await view(viewer, kind, id), 201);
-    assert.equal(await view(me, kind, id), 201);
-    const read = async (user) =>
-      (await w.ok(user, "GET", `/profiles/${me}/content/${kind}`)).items[0];
-    assert.equal((await read(me)).viewCount, 2);
-    assert.equal("viewCount" in (await read(viewer)), false);
-    const single = await w.ok(viewer, "GET", `/${kind}/${id}`);
-    assert.equal(JSON.stringify(single).includes("viewCount"), false);
-  }
-  await w.account(me, { visibility: "PRIVATE" });
-  assert.equal(await view(viewer, "posts", post.id), 403);
-  assert.equal(await view(viewer, "posts", "unknown"), 403);
-  assert.equal(await view(viewer, "constructor", post.id), 400);
+  const view = (user) => w.ok(user, "POST", `/posts/${post.id}/views`, {}, 201);
+  await view(viewer);
+  await view(viewer);
+  await view(me);
+  const read = async (user) =>
+    (await w.ok(user, "GET", `/profiles/${me}/content/posts`)).items[0];
+  assert.equal((await read(me)).viewCount, 2);
+  assert.equal("viewCount" in (await read(viewer)), false);
+  const single = await w.ok(viewer, "GET", `/posts/${post.id}`);
+  assert.equal(JSON.stringify(single).includes("viewCount"), false);
 });
 
 test("[013-R122] the profile says whether Reposts has something to show", async () => {

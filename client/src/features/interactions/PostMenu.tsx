@@ -4,13 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Ellipsis } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { Post } from "@/features/posts/api";
+import { postPath, type Post } from "@/features/posts/api";
 import {
   useFollow,
   useProfile,
   useRestrict,
 } from "@/features/profile/useProfile";
 import { useQuickFollow } from "@/features/explore/useSuggestions";
+import { downloadReel, useNote, type Reel } from "@/features/reels/api";
+import { remixReel } from "@/features/reels/create/reelStore";
 import { openComposer } from "@/features/stories/composerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
@@ -23,16 +25,16 @@ import {
 import { showToast } from "@/shared/ui/toast";
 import { startProgress } from "@/shared/ui/NavProgress";
 import { AboutDialog } from "./AboutDialog";
-import { useHidePost } from "./api";
+import { useHidePost, useSavePost } from "./api";
 import { useCopyLink } from "./copyLink";
 import { dropAuthor } from "./patchPost";
 import { ReportDialog } from "./ReportDialog";
 import { ShareDialog } from "./SharePost";
 
-type Props = { post: Post; inFeed?: boolean };
+type Props = { post: Post; inFeed?: boolean; triggerClassName?: string };
 
 // Менюи пости дигарон. Амалҳо дар ин ҷо меистанд, зеро мӯҳтавои меню баъди интихоб аз саҳифа меравад.
-export function PostMenu({ post, inFeed = false }: Props) {
+export function PostMenu({ post, inFeed = false, triggerClassName }: Props) {
   const t = useT();
   const client = useQueryClient();
   const [dialog, setDialog] = useState<"report" | "about" | "share" | null>(
@@ -42,7 +44,8 @@ export function PostMenu({ post, inFeed = false }: Props) {
   const quick = useQuickFollow();
   const restrict = useRestrict();
   const hide = useHidePost(post.id);
-  const link = useCopyLink(`/p/${post.id}`);
+  const save = useSavePost(post);
+  const link = useCopyLink(postPath(post));
   const close = () => setDialog(null);
   const { authorId } = post;
   // Хаторо худи дархост нишон медиҳад, обуна ва постҳо мемонанд.
@@ -70,7 +73,12 @@ export function PostMenu({ post, inFeed = false }: Props) {
     <>
       <Menu>
         <MenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={t.posts.options}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={triggerClassName}
+            aria-label={t.posts.options}
+          >
             <Ellipsis aria-hidden="true" />
           </Button>
         </MenuTrigger>
@@ -81,6 +89,7 @@ export function PostMenu({ post, inFeed = false }: Props) {
           >
             {t.interactions.report}
           </MenuItem>
+          {post.reel && <TasteItems reel={post as Reel} />}
           <AuthorItems
             post={post}
             inFeed={inFeed}
@@ -90,13 +99,34 @@ export function PostMenu({ post, inFeed = false }: Props) {
           <MenuItem
             onSelect={() =>
               hide.mutate(true, {
-                onSuccess: () => !inFeed && showToast(t.interactions.hidden),
+                // Дар плеери Reels ҷавобро ReelNote медиҳад.
+                onSuccess: () =>
+                  !inFeed && !post.reel && showToast(t.interactions.hidden),
               })
             }
           >
             {post.suggested ? t.explore.notInterested : t.interactions.hide}
           </MenuItem>
-          {inFeed && <GoToPost id={post.id} />}
+          {inFeed && <GoToPost post={post} />}
+          {post.reel && (
+            <>
+              <MenuItem onSelect={save}>
+                {post.viewer.saved
+                  ? t.interactions.removeSaved
+                  : t.interactions.save}
+              </MenuItem>
+              {post.reel.canRemix && (
+                <MenuItem onSelect={() => remixReel(post as Reel)}>
+                  {t.reels.remix}
+                </MenuItem>
+              )}
+              {post.reel.canDownload && (
+                <MenuItem onSelect={() => downloadReel(post.id)}>
+                  {t.reels.download}
+                </MenuItem>
+              )}
+            </>
+          )}
           <MenuItem onSelect={() => openComposer(post)}>
             {t.stories.addToStory}
           </MenuItem>
@@ -110,7 +140,7 @@ export function PostMenu({ post, inFeed = false }: Props) {
           <MenuItem>{t.interactions.cancel}</MenuItem>
         </MenuContent>
       </Menu>
-      {dialog === "share" && <ShareDialog postId={post.id} onClose={close} />}
+      {dialog === "share" && <ShareDialog post={post} onClose={close} />}
       {dialog === "report" && (
         <ReportDialog kind="POST" targetId={post.id} onClose={close} />
       )}
@@ -122,15 +152,34 @@ export function PostMenu({ post, inFeed = false }: Props) {
   );
 }
 
-function GoToPost({ id }: { id: string }) {
+// Interested, Not Interested ва Don't suggest (010-AC15).
+function TasteItems({ reel }: { reel: Reel }) {
+  const t = useT();
+  const { preference, suggest } = useNote(reel);
+  return (
+    <>
+      <MenuItem onSelect={() => preference.mutate("INTERESTED")}>
+        {t.reels.interested}
+      </MenuItem>
+      <MenuItem onSelect={() => preference.mutate("NOT_INTERESTED")}>
+        {t.reels.notInterested}
+      </MenuItem>
+      <MenuItem onSelect={() => suggest.mutate(false)}>
+        {t.reels.noSuggest}
+      </MenuItem>
+    </>
+  );
+}
+
+function GoToPost({ post }: { post: Post }) {
   const t = useT();
   const router = useRouter();
   return (
     <MenuItem
       onSelect={() => {
         if (!navigator.onLine) return;
-        startProgress(`/p/${id}`);
-        router.push(`/p/${id}`);
+        startProgress(postPath(post));
+        router.push(postPath(post));
       }}
     >
       {t.interactions.goToPost}

@@ -1,3 +1,4 @@
+import { deliver, sender } from "./message.controller.js";
 import { createNoteService } from "../services/note.js";
 import { ok } from "../utils/respond.js";
 
@@ -7,11 +8,13 @@ export const saveNote = async ({ db, actorId, body }) =>
   ok(await createNoteService(db).save(actorId, body));
 export const removeNote = async ({ db, actorId }) =>
   ok(await createNoteService(db).remove(actorId));
-export async function replyToNote({ db, actorId, params, body }) {
-  const { message, duplicate } = await createNoteService(db).reply(
-    params.id,
-    actorId,
-    body,
+export const replyToNote = async (ctx) =>
+  deliver(
+    ctx,
+    await createNoteService(ctx.db).reply(
+      ctx.params.id,
+      ctx.actorId,
+      ctx.body,
+      sender(ctx),
+    ),
   );
-  return ok(message, duplicate ? 200 : 201);
-}

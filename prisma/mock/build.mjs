@@ -1,6 +1,7 @@
 // Сатрҳои базаро месозад. Тасодуф аз матни калид меояд: такрори фармон ҳамон сатрҳоро медиҳад.
 import crypto from "node:crypto";
 import { mentionsIn, tagsIn } from "../../server/src/services/captionLinks.js";
+import { pairKey } from "../../server/src/services/pairKey.js";
 import { accounts, owner, testLogins } from "./accounts.mjs";
 import { parsePost } from "./files.mjs";
 import { chats, collections, comments, repostNotes } from "./texts.mjs";
@@ -40,9 +41,9 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
     media: [],
     profile: [],
     follow: [],
+    followEvent: [],
     post: [],
     postTag: [],
-    reel: [],
     like: [],
     comment: [],
     commentLike: [],
@@ -142,7 +143,16 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
       status,
       createdAt,
     });
-    if (status === "ACCEPTED") follows.add(`${from}>${to}`);
+    if (status === "ACCEPTED") {
+      follows.add(`${from}>${to}`);
+      rows.followEvent.push({
+        id: `mock_fle_${from}_${to}`,
+        followerId: from,
+        followingId: to,
+        gained: true,
+        createdAt,
+      });
+    }
     const kinds =
       status === "PENDING"
         ? ["FOLLOW_REQUEST"]
@@ -357,14 +367,17 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
     });
     item.reels.forEach((ref, index) => {
       const id = `mock_reel_${slug(item.username)}_${index}`;
-      const createdAt = ago((1 + random(id) * 110) * DAY);
-      rows.reel.push({
+      const publishedAt = ago((1 + random(id) * 110) * DAY);
+      rows.post.push({
         id,
         authorId,
-        mediaId: addMedia(ref, authorId, "reel", createdAt),
+        kind: "REEL",
+        inFeed: false,
         state: "PUBLISHED",
-        createdAt,
+        createdAt: publishedAt,
+        publishedAt,
       });
+      addMedia(ref, authorId, "reel", publishedAt, { postId: id, position: 0 });
     });
     item.stories.forEach((ref, index) => {
       const id = `mock_story_live_${slug(item.username)}_${index}`;
@@ -454,6 +467,7 @@ export function buildMock({ now, passwordHash, files, me, origin }) {
       const start = minutes + lines.length * 4;
       rows.conversation.push({
         id: conversationId,
+        pairKey: pairKey(me.id, other),
         createdAt: ago((start + 1) * MINUTE),
       });
       for (const accountId of [me.id, other])

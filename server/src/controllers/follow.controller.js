@@ -3,7 +3,13 @@ import { suggestAccounts } from "../services/recommend.js";
 import { ok } from "../utils/respond.js";
 
 export const requestFollow = async ({ db, actorId, body }) =>
-  ok(await createFollowService(db).request(actorId, body.followingId));
+  ok(
+    await createFollowService(db).request(
+      actorId,
+      body.followingId,
+      body.fromPostId,
+    ),
+  );
 export const removeFollow = async ({ db, actorId, params }) =>
   ok(await createFollowService(db).remove(actorId, params.id));
 export const removeFollower = async ({ db, actorId, params }) =>

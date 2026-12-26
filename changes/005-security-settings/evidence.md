@@ -41,7 +41,7 @@ change: "005"
 | 005-AC30 | ✅ | `integration/005-security.test.js`, `e2e/005-security.spec.js` |
 | 005-AC31 | ✅ | `integration/005-export.test.js`, `e2e/005-account.spec.js`; скриншот: `evidence/data-1280.png` |
 | 005-AC32 | ✅ | integration ва e2e `[005-AC32] [007-AC15]`, `changes/007-notifications-search/evidence/005-notifications-1280.png` |
-| 005-AC33 | ⏳ | баъди 009 |
+| 005-AC33 | ✅ | `integration/009-live.test.js` (`[009-AC31]`), `e2e/009-info.spec.js`; скриншот: `changes/009-direct-sharing/evidence/009-AC31-settings.png` |
 | 005-AC34 | ⏳ | баъди 006 |
 | 005-AC35 | ✅ | `e2e/005-accounts.spec.js`; скриншот: `evidence/more-1280.png`, `evidence/more-375.png` |
 | 005-AC36 | ✅ | `integration/005-settings.test.js`, `e2e/005-accounts.spec.js` |
@@ -61,7 +61,7 @@ change: "005"
 | 005-AC50 | ✅ | `e2e/005-layout.spec.js`; скриншот: `evidence/layout-two-factor-DARK-1440-tg.png`, `evidence/layout-qr-LIGHT-360-tg.png`, `evidence/layout-more-DARK-360-tg.png`, `evidence/layout-reset-LIGHT-1440-tg.png` |
 | 005-AC51 | ✅ | `e2e/005-layout.spec.js` |
 
-- ⏳ T18 (006 тайёр шуд, ҳоло мумкин аст) ва T20 (бо 009) мондаанд, пас 005 пурра баста нест.
+- ⏳ T18 (006 тайёр шуд, ҳоло мумкин аст) мондааст, пас 005 пурра баста нест.
 - Санҷиши дастии боқимонда: сканери QR бо телефони воқеӣ ва Google Authenticator. Тест танҳо исбот мекунад, ки QR ҳамон калидро дорад. Паёми воқеии Email (SMTP) низ санҷида нашуд.
 - Код пеш аз тестҳо навишта шуд. Нақша тартиби баръаксро мехост.
 

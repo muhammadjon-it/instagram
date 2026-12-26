@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
+import { logGained } from "./followLog.js";
 import { notifyAccepted } from "./notify.js";
 import { blocksBetween } from "./restriction.js";
 
@@ -24,6 +25,19 @@ export function toAccount(row, viewerId) {
         }
       : {}),
   };
+}
+
+// R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
+export async function acceptWaiting(tx, id) {
+  const accepted = await tx.follow.updateManyAndReturn({
+    where: { followingId: id, status: "PENDING" },
+    data: { status: "ACCEPTED" },
+    select: { followerId: true },
+  });
+  if (!accepted.length) return;
+  const followers = accepted.map((row) => row.followerId);
+  await logGained(tx, followers, id);
+  await notifyAccepted(tx, followers, id);
 }
 
 export function createAccountService(db) {
@@ -83,29 +97,23 @@ export function createAccountService(db) {
       if (!["PUBLIC", "PRIVATE"].includes(visibility))
         throw invalid("visibility");
       return withTransaction(db, async (tx) => {
+        // Вақти Private: Remix-ҳои маводи ӯ баъди 24 соат нест мешаванд (R-085).
+        const { privateSince } = await tx.account.findUniqueOrThrow({
+          where: { id },
+        });
         const row = await tx.account.update({
           where: { id },
-          data: { visibility },
+          data: {
+            visibility,
+            privateSince:
+              visibility === "PRIVATE" ? (privateSince ?? new Date()) : null,
+          },
           include: { profile: true },
         });
         // Ҳисоби Business танҳо Public аст (ТЗ боби 4).
         if (visibility === "PRIVATE" && row.accountType === "BUSINESS")
           throw invalid("visibility", "BUSINESS_PUBLIC_ONLY");
-        // R-130: ҳангоми Public шудан дархостҳои интизор қабул мешаванд.
-        if (visibility === "PUBLIC") {
-          const where = { followingId: id, status: "PENDING" };
-          const waiting = await tx.follow.findMany({
-            where,
-            select: { followerId: true },
-          });
-          await tx.follow.updateMany({ where, data: { status: "ACCEPTED" } });
-          if (waiting.length)
-            await notifyAccepted(
-              tx,
-              waiting.map((row) => row.followerId),
-              id,
-            );
-        }
+        if (visibility === "PUBLIC") await acceptWaiting(tx, id);
         return toAccount(row, viewerId);
       });
     },

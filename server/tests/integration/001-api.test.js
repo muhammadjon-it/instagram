@@ -182,7 +182,7 @@ test("[001-AC8] a rejected follow request can be sent again", async () => {
 });
 
 test("[001-AC3] a stranger cannot read a conversation or send to it", async () => {
-  const c = await s.services.conversations.create([ali.id, vali.id]);
+  const c = await s.services.conversations.open(ali.id, vali.id);
   await s.call(ali.id, "POST", "/api/messages", {
     conversationId: c.id,
     clientMessageId: "x1",
@@ -265,7 +265,7 @@ test("[001-AC7] a failed request is not remembered under its key", async () => {
 
 test("[001-AC7] concurrent likes, follows and messages without a key create one row", async () => {
   const { postId } = await publish(ali.id);
-  const c = await s.services.conversations.create([sami.id, vali.id]);
+  const c = await s.services.conversations.open(sami.id, vali.id);
   const eight = (fn) => Promise.all(Array.from({ length: 8 }, fn));
   const answers = [
     ...(await eight(() => s.call(sami.id, "POST", "/api/likes", { postId }))),
@@ -418,9 +418,19 @@ test("[001-AC7] creating without a key is refused, and a double click creates on
       url,
     );
   }
-  for (const [model, url] of [
-    ["story", "/api/stories"],
-    ["reel", "/api/reels"],
+  for (const [model, url, data, where] of [
+    [
+      "story",
+      "/api/stories",
+      { state: "PUBLISHED", queuedAt: new Date() },
+      (mediaId) => ({ mediaId }),
+    ],
+    [
+      "reel",
+      "/api/reels",
+      { durationMs: 2000 },
+      (id) => ({ media: { some: { id } } }),
+    ],
   ]) {
     const kind = await s.db.media.create({
       data: {
@@ -429,8 +439,7 @@ test("[001-AC7] creating without a key is refused, and a double click creates on
         mimeType: "video/mp4",
         byteSize: 1,
         objectKey: `k-${model}`,
-        state: "PUBLISHED",
-        queuedAt: new Date(),
+        ...data,
       },
     });
     const twice = () =>
@@ -445,7 +454,8 @@ test("[001-AC7] creating without a key is refused, and a double click creates on
       (await Promise.all([twice(), twice()])).map((r) => r.status),
       [201, 201],
     );
-    assert.equal(await s.db[model].count({ where: { mediaId: kind.id } }), 1);
+    const table = model === "reel" ? s.db.post : s.db.story;
+    assert.equal(await table.count({ where: where(kind.id) }), 1);
   }
   const init = () =>
     s.call(
@@ -463,7 +473,7 @@ test("[001-AC7] creating without a key is refused, and a double click creates on
 
 test("[001-AC3] a private object and a missing object give the same answer", async () => {
   const { postId, mediaId } = await publish(closed.id);
-  const c = await s.services.conversations.create([ali.id, sami.id]);
+  const c = await s.services.conversations.open(ali.id, sami.id);
   const same = (r) => [
     r.status,
     r.body.code,
@@ -487,7 +497,7 @@ test("[001-AC3] a private object and a missing object give the same answer", asy
 });
 
 test("[001-AC1] [001-AC3] a file sent in Direct opens for participants only", async () => {
-  const c = await s.services.conversations.create([ali.id, vali.id]);
+  const c = await s.services.conversations.open(ali.id, vali.id);
   const up = await s.upload(ali.id, "message-image", "image/jpeg", image);
   await s.pipeline.idle();
   const other = await s.call(vali.id, "POST", "/api/messages", {
@@ -503,8 +513,9 @@ test("[001-AC1] [001-AC3] a file sent in Direct opens for participants only", as
   });
   assert.deepEqual([sent.status, sent.body.media.id], [201, up.id]);
   assert.equal(
-    (await s.call(vali.id, "GET", `/api/conversations/${c.id}`)).body
-      .messages[0].media.id,
+    (
+      await s.call(vali.id, "GET", `/api/conversations/${c.id}`)
+    ).body.messages.at(-1).media.id,
     up.id,
   );
   assert.equal(
@@ -541,7 +552,7 @@ test("[001-AC1] [001-AC3] a file sent in Direct opens for participants only", as
 });
 
 test("[001-AC9] resending a message after a lost answer keeps one message", async () => {
-  const c = await s.services.conversations.create([ali.id, vali.id]);
+  const c = await s.services.conversations.open(ali.id, vali.id);
   const send = () =>
     s.call(ali.id, "POST", "/api/messages", {
       conversationId: c.id,

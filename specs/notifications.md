@@ -1,10 +1,11 @@
 # Огоҳиномаҳо
 
-Манбаъ: 007. Рафтори ҷории система. Код: `client/src/features/notifications/`, `server/src/services/{notify,notification,captionLinks}.js`.
+Манбаъ: 007, 009. Рафтори ҷории система. Код: `client/src/features/notifications/`, `server/src/services/{notify,notification,captionLinks}.js`.
 
 ## Сохтан
 
-- Навъҳо: `LIKE`, `COMMENT`, `REPLY`, `COMMENT_LIKE`, `MENTION`, `REPOST`, `FOLLOW`, `FOLLOW_REQUEST`, `FOLLOW_ACCEPTED`, `STORY_LIKE`, `STORY_MENTION`.
+- Навъҳо: `LIKE`, `COMMENT`, `REPLY`, `COMMENT_LIKE`, `MENTION`, `REPOST`, `FOLLOW`, `FOLLOW_REQUEST`, `FOLLOW_ACCEPTED`, `STORY_LIKE`, `STORY_MENTION`, `MESSAGE`, `STORY_REPLY`.
+- Барои ҳар чат танҳо як огоҳинома ҳаст: паёми нав онро боло мебарад, кушодани чат мехонад. Дархост ва чати ҳозир кушода огоҳинома намедиҳанд.
 - Огоҳиномаи Story онро мекушояд ва баъди тамом шудани дастрасӣ дигар намоён нест. Қайд дар Story-и видео баъди коркард меравад.
 - Огоҳинома дар ҳамон транзаксияи худи амал навишта мешавад. Амали худи корбар огоҳинома намедиҳад.
 - Гиранда, кунанда, навъ ва объект якҷоя ягонаанд: лайки дубора огоҳиномаи дуюм намесозад. Амали бекоршуда огоҳиномаро пинҳон мекунад.
@@ -23,5 +24,5 @@
 
 ## Барои дигарон
 
-- 009–015: навъи нав ба `NotificationKind` (Prisma), `services/notify.js`, `KINDS` (`useNotifications.ts`) ва матнҳои `notifications` ва `settings` илова мешавад.
-- Канали зинда бо 009 меояд ва 30 сонияро иваз карда метавонад.
+- 010–015: навъи нав ба `NotificationKind` (Prisma), `services/notify.js`, `KINDS` (`useNotifications.ts`) ва матнҳои `notifications` ва `settings` илова мешавад.
+- Канали зинда (`features/direct/live.ts`) паёмҳоро меорад; огоҳиномаҳои дигар ҳанӯз ҳар 30 сония.

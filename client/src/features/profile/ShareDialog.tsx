@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { SharePanel } from "@/features/direct/SharePanel";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
@@ -37,10 +38,12 @@ function download(matrix: boolean[][], name: string) {
 const noChange = () => () => {};
 
 export function ShareDialog({
+  id,
   username,
   qrOnly = false,
   onClose,
 }: {
+  id: string;
   username: string;
   qrOnly?: boolean; // танҳо QR-код ва боргирии он
   onClose: () => void;
@@ -61,6 +64,15 @@ export function ShareDialog({
       showToast(t.profile.copyFailed, "error");
     }
   }
+  const [sending, setSending] = useState(false);
+  if (sending)
+    return (
+      <SharePanel
+        card={{ kind: "PROFILE", id }}
+        path={`/${username}`}
+        onClose={onClose}
+      />
+    );
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -75,7 +87,12 @@ export function ShareDialog({
             <p className="max-w-full font-bold break-all">@{username}</p>
           </div>
           {!qrOnly && (
-            <Button size="profile" onClick={copy}>
+            <Button size="profile" onClick={() => setSending(true)}>
+              {t.direct.share.direct}
+            </Button>
+          )}
+          {!qrOnly && (
+            <Button size="profile" variant="secondary" onClick={copy}>
               {t.profile.copy}
             </Button>
           )}

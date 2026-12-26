@@ -1,8 +1,10 @@
 import {
   Bell,
+  BriefcaseBusiness,
   CircleUserRound,
   Database,
   Globe,
+  History,
   KeyRound,
   Lock,
   MonitorSmartphone,
@@ -22,8 +24,10 @@ export const sections = [
   { id: "privacy", icon: Lock },
   { id: "close-friends", icon: Star },
   { id: "notifications", icon: Bell },
+  { id: "history", icon: History },
   { id: "language", icon: Globe },
   { id: "appearance", icon: SunMoon },
+  { id: "business", icon: BriefcaseBusiness },
   { id: "data", icon: Database },
   { id: "account", icon: UserRoundX },
 ] as const;

@@ -29,7 +29,11 @@ export function SearchResults({ q, type }: { q: string; type: SearchType }) {
       />
     ) : (
       <div role="status" aria-label={t.posts.loading}>
-        {type === "posts" ? <GridSkeleton /> : <RowsSkeleton />}
+        {type === "posts" || type === "reels" ? (
+          <GridSkeleton />
+        ) : (
+          <RowsSkeleton />
+        )}
       </div>
     );
   const { pages } = query.data;

@@ -5,9 +5,11 @@ import { useParams, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useMe, useUnread } from "@/features/auth/session";
 import { SuggestedPanel } from "@/features/explore/Suggestions";
+import { useLive } from "@/features/direct/live";
 import { useUnreadUpdates } from "@/features/notifications/useNotifications";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
+import { CreateReel } from "@/features/reels/create/CreateReel";
 import { Composer } from "@/features/stories/Composer";
 import { StoryViewer } from "@/features/stories/StoryViewer";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -38,24 +40,37 @@ export function AppShell({ children }: { children: ReactNode }) {
     "username" in params ||
     /^\/(settings|accounts|archive\/stories)(\/|$)/.test(pathname);
   const isHome = pathname === "/";
+  // Direct тамоми экранро мегирад: рӯйхат ва чат. Дар телефон чати кушода меню надорад.
+  const isDirect = /^\/direct(\/|$)/.test(pathname);
+  const isChat = pathname.startsWith("/direct/t/");
+  // Reels дар телефон тамоми экранро мегирад, дар компютер видео дар марказ аст.
+  const isReels = /^\/reels(\/|$)/.test(pathname);
   const setNotifications = usePanel((state) => state.setNotifications);
   useUnreadUpdates();
+  useLive();
   useEffect(() => setNotifications(false), [pathname, setNotifications]);
   return (
     <>
       <SideMenu />
-      <TopBar />
+      {!isDirect && !isReels && <TopBar />}
       {/* Home: лента ва панел дар миёнаи тамоми равзана, мисли Instagram (design/instagram-spec.md). */}
       <div
         className={cn(
-          "mx-auto flex justify-center gap-20 max-md:pt-13 max-md:pb-12.5 md:pl-18",
+          "mx-auto flex justify-center gap-20 md:pl-18",
+          !isDirect && !isReels && "max-md:pt-13 max-md:pb-12.5",
           isHome && "desktop:pl-0",
         )}
       >
         <main
           className={cn(
             "w-full min-w-0",
-            isWide ? "max-w-[1064px]" : "max-w-[680px]",
+            isDirect
+              ? "md:border-l md:border-line"
+              : isReels
+                ? "max-w-none"
+                : isWide
+                  ? "max-w-[1064px]"
+                  : "max-w-[680px]",
             isHome && "desktop:max-w-[630px]",
           )}
         >
@@ -63,9 +78,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
         {isHome && <RightPanel />}
       </div>
-      <BottomMenu />
+      {!isChat && <BottomMenu />}
       <NotificationsPanel />
       <CreateDialog />
+      <CreateReel />
       <Composer />
       <StoryViewer />
     </>

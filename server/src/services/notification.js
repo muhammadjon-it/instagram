@@ -112,6 +112,9 @@ export function createNotificationService(db) {
               post && !post.commentsOff && comment?.state === "VISIBLE"
                 ? comment.body
                 : null,
+            conversationId: ["MESSAGE", "STORY_REPLY"].includes(row.kind)
+              ? row.targetKey
+              : null,
             createdAt: row.createdAt,
             read: Boolean(row.readAt),
           };

@@ -115,7 +115,7 @@ test("[007-AC30] search and notifications work with the keyboard only", async ({
   const focused = (name) => expect(page.locator(":focus")).toContainText(name);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Clear text" })).toBeFocused();
-  for (const name of ["Top", "Accounts", "Posts", "Tags", word]) {
+  for (const name of ["Top", "Accounts", "Posts", "Reels", "Tags", word]) {
     await page.keyboard.press("Tab");
     await focused(name);
   }

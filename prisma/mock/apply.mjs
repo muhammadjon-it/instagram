@@ -44,6 +44,28 @@ export async function storeFiles(mediaRoot) {
   return files;
 }
 
+// Агар корбар бо ин ҳисоб аллакай чат дошта бошад, паёмҳои намоишӣ ба ҳамон чат мераванд (ADR-0037).
+async function joinChats(tx, rows) {
+  const existing = await tx.conversation.findMany({
+    where: { pairKey: { in: rows.conversation.map((row) => row.pairKey) } },
+    select: { id: true, pairKey: true },
+  });
+  const idOf = new Map(existing.map((row) => [row.pairKey, row.id]));
+  const target = new Map(
+    rows.conversation.map((row) => [row.id, idOf.get(row.pairKey) ?? row.id]),
+  );
+  const move = (row) => ({
+    ...row,
+    conversationId: target.get(row.conversationId),
+  });
+  return {
+    ...rows,
+    conversation: rows.conversation.filter((row) => !idOf.has(row.pairKey)),
+    conversationParticipant: rows.conversationParticipant.map(move),
+    message: rows.message.map(move),
+  };
+}
+
 export async function insertMock(db, rows) {
   const taken = await db.account.findMany({
     where: {
@@ -67,7 +89,7 @@ export async function insertMock(db, rows) {
         added[model] = count;
       };
       // Media.postId ба пост ишора мекунад, пас пост пеш аз файлҳо меояд.
-      const { account, post, media, ...rest } = rows;
+      const { account, post, media, ...rest } = await joinChats(tx, rows);
       await add("account", account);
       await add("post", post);
       await add("media", media);
@@ -98,7 +120,14 @@ export async function clearMock(db, mediaRoot) {
     async (tx) => {
       const owned = await tx.media.findMany({
         where: { OR: [{ id: mock }, { ownerId: mock }] },
-        select: { objectKey: true, displayKey: true },
+        select: { objectKey: true, displayKey: true, posterKey: true },
+      });
+      // Чати худи корбар бо ҳисоби намоишӣ низ меравад, вагарна он бе ҳамсуҳбат мемонад.
+      await tx.conversation.deleteMany({
+        where: {
+          pairKey: { not: null },
+          participants: { some: { accountId: mock } },
+        },
       });
       const count = {};
       for (const model of [
@@ -106,7 +135,6 @@ export async function clearMock(db, mediaRoot) {
         "conversation",
         "highlight",
         "story",
-        "reel",
         "like",
         "follow",
         "comment",
@@ -123,8 +151,8 @@ export async function clearMock(db, mediaRoot) {
     },
     { timeout: 60_000, maxWait: 10_000 },
   );
-  for (const { objectKey, displayKey } of files)
-    for (const key of [objectKey, displayKey])
+  for (const { objectKey, displayKey, posterKey } of files)
+    for (const key of [objectKey, displayKey, posterKey])
       if (key) await rm(path.resolve(mediaRoot, key), { force: true });
   return removed;
 }

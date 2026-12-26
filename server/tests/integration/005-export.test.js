@@ -56,7 +56,7 @@ const file = async (owner, kind, bytes, extra) =>
     },
   });
 
-test("[005-AC31] archive holds the own data and files, nothing of others and no secrets", async () => {
+test("[005-AC31] [011-AC25] archive holds the own data and files, nothing of others and no secrets", async () => {
   await s.reset();
   const ali = await s.account("ali");
   const vali = await s.account("vali");
@@ -79,6 +79,13 @@ test("[005-AC31] archive holds the own data and files, nothing of others and no 
     data: { authorId: vali.id, caption: "caption of vali", state: "PUBLISHED" },
   });
   await s.db.like.create({ data: { postId: post.id, accountId: ali.id } });
+  // Тамоси худам ҳаст, ҳатто агар дар профил пинҳон бошад. Тамоси дигарон не.
+  await s.db.business.createMany({
+    data: [
+      { accountId: ali.id, category: "SHOP", phone: "+992901111111" },
+      { accountId: vali.id, category: "SHOP", phone: "+992902222222" },
+    ],
+  });
   await s.db.follow.create({
     data: { followerId: ali.id, followingId: vali.id },
   });
@@ -135,6 +142,12 @@ test("[005-AC31] archive holds the own data and files, nothing of others and no 
   const text = await readFile(path.join(target, "data.json"), "utf8");
   const data = JSON.parse(text);
   assert.equal(data.account.email, "ali@example.test");
+  assert.deepEqual(data.business, {
+    category: "SHOP",
+    phone: "+992901111111",
+    email: null,
+    address: null,
+  });
   assert.equal(data.posts[0].caption, "Баҳор 🌸");
   assert.deepEqual(data.posts[0].files, [`media/${image.id}.jpg`]);
   assert.equal(data.likes[0].postId, post.id);
@@ -147,6 +160,7 @@ test("[005-AC31] archive holds the own data and files, nothing of others and no 
     "words of vali",
     "caption of vali",
     "vali@example",
+    "+992902222222",
     "argon2",
     "tokenHash",
     me.jar.get("ig_session"),

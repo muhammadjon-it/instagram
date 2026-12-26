@@ -1,6 +1,6 @@
 import { mentionedPeople, mentionsIn } from "./captionLinks.js";
 
-// Навъҳое, ки ҳоло ҳастанд. Навъҳои 009–015 ба ҳамин рӯйхат илова мешаванд.
+// Навъҳое, ки ҳоло ҳастанд. Навъҳои 010–015 ба ҳамин рӯйхат илова мешаванд.
 export const NOTIFICATION_KINDS = [
   "LIKE",
   "COMMENT",
@@ -13,6 +13,8 @@ export const NOTIFICATION_KINDS = [
   "FOLLOW_ACCEPTED",
   "STORY_LIKE",
   "STORY_MENTION",
+  "MESSAGE",
+  "STORY_REPLY",
 ];
 
 const keyOf = ({ commentId, postId, storyId }) =>
@@ -67,6 +69,43 @@ export const withdraw = (
       targetKey: keyOf({ postId, commentId, storyId }),
     },
     data: { active: false },
+  });
+
+// Барои ҳар чат ва навъ як огоҳинома: паёми нав ҳамон сатрро боло мебарад ва нохонда мекунад (009-AC34).
+export async function notifyMessage(
+  tx,
+  { recipientId, actorId, conversationId, storyId, at },
+) {
+  const kind = storyId ? "STORY_REPLY" : "MESSAGE";
+  const wanted = await tx.profile.count({
+    where: {
+      accountId: recipientId,
+      NOT: { mutedNotifications: { has: kind } },
+    },
+  });
+  if (!wanted) return;
+  const key = { recipientId, actorId, kind, targetKey: conversationId };
+  const data = { storyId: storyId ?? null, createdAt: at };
+  await tx.notification.createMany({
+    data: [{ ...key, ...data }],
+    skipDuplicates: true,
+  });
+  await tx.notification.updateMany({
+    where: key,
+    data: { ...data, readAt: null, active: true },
+  });
+}
+
+// Чат кушода, ҳазф ё паёмаш бозпас гирифта шуд.
+export const withdrawMessages = (tx, recipientId, conversationId) =>
+  tx.notification.updateMany({
+    where: {
+      recipientId,
+      kind: { in: ["MESSAGE", "STORY_REPLY"] },
+      targetKey: conversationId,
+      readAt: null,
+    },
+    data: { readAt: new Date() },
   });
 
 // Обуна аз байн рафт: огоҳиномаҳои ҳарду тараф дар бораи он низ.

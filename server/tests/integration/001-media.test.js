@@ -254,7 +254,8 @@ test("[001-AC8] story and reel move from processing to published", async () => {
       "-pix_fmt",
       "yuv420p",
     ]);
-    const init = await s.upload(
+    // Story файли ба навбат гузошташударо мегирад, Reel онро худаш мегузорад (010).
+    const init = await s[kind === "reel" ? "put" : "upload"](
       ali.id,
       kind,
       "video/mp4",
@@ -301,7 +302,7 @@ test("[001-AC1] [001-AC6] data survives a restart and unfinished processing resu
   await stuck.close({ keep: true });
   const friend = await makeAccount(s.db, "media_friend");
   await s.call(friend.id, "POST", "/api/follows", { followingId: ali.id });
-  const chat = await s.services.conversations.create([ali.id, friend.id]);
+  const chat = await s.services.conversations.open(ali.id, friend.id);
   await s.call(friend.id, "POST", "/api/messages", {
     conversationId: chat.id,
     clientMessageId: "r1",

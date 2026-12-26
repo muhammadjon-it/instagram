@@ -1,4 +1,6 @@
 import { optimizeMedia } from "./optimize.js";
+import { probeMedia } from "./probe.js";
+import { extractSound, renderPoster, renderReel } from "./reelRender.js";
 import {
   failPublications,
   lockPosts,
@@ -11,6 +13,7 @@ export function createMediaPipeline({
   storage,
   logger,
   optimize = optimizeMedia,
+  render = renderReel,
   retryMs = 5000,
   sweepMs = 30_000,
 }) {
@@ -18,57 +21,192 @@ export function createMediaPipeline({
   let closed = false;
   let sweeper;
   const waiting = new Set();
+  // Reel-ҳои кӯҳнае, ки Cover ва садояшон сохта нашуд: дар ин бозоғозӣ дигар кӯшиш намешавад.
+  const skipped = new Set();
   const timers = new Set();
+
+  // Натиҷаҳои як кор. Файли муваққатӣ ҳамеша меравад, файли ба анбор гузашта танҳо ҳангоми хато.
+  function createOutputs() {
+    const temps = [];
+    const keys = [];
+    return {
+      keys,
+      async temp() {
+        const file = await storage.temp();
+        temps.push(file);
+        return file;
+      },
+      async commit(file) {
+        const key = await storage.commit(file);
+        keys.push(key);
+        return key;
+      },
+      async undo() {
+        for (const key of keys) await storage.remove(key).catch(() => {});
+      },
+      async clean() {
+        for (const file of temps) await storage.discard(file).catch(() => {});
+      },
+    };
+  }
+  const displayOf = (displayKey, copy) => ({
+    displayKey,
+    displayMimeType: copy.mimeType,
+    displayByteSize: copy.byteSize,
+    width: copy.width,
+    height: copy.height,
+  });
+
+  async function makeCopy(media, outputs) {
+    const output = await outputs.temp();
+    const copy = await optimize({
+      input: storage.pathOf(media.objectKey),
+      output,
+      mimeType: media.mimeType,
+      crop: media.post?.aspect
+        ? {
+            aspect: media.post.aspect,
+            x: media.cropX ?? 0.5,
+            y: media.cropY ?? 0.5,
+            zoom: media.cropZoom ?? 1,
+          }
+        : undefined,
+    });
+    // Файли буридашуда ҳамеша нусха медиҳад, вагарна қисми пинҳонкарда дастрас мемонад (ADR-0032).
+    const useCopy =
+      copy.cropped || copy.required || copy.byteSize < Number(media.byteSize);
+    return {
+      data: useCopy ? displayOf(await outputs.commit(output), copy) : {},
+    };
+  }
+
+  // Cover ва садои аслии Reel-и тайёр (ADR-0038).
+  async function finishReel(media, outputs, video, hasSound) {
+    const { id: postId, authorId, edit } = media.post;
+    const poster = await outputs.temp();
+    await renderPoster({
+      video,
+      output: poster,
+      atMs: edit?.coverAtMs,
+      image: edit?.cover?.objectKey
+        ? storage.pathOf(edit.cover.objectKey)
+        : null,
+    });
+    const data = { posterKey: await outputs.commit(poster) };
+    if (!hasSound || edit?.withAudio || media.post.ownAudio) return { data };
+    const file = await outputs.temp();
+    const sound = await extractSound({ video, output: file });
+    const objectKey = await outputs.commit(file);
+    return {
+      data,
+      save: (tx) =>
+        tx.audio.create({
+          data: {
+            kind: "ORIGINAL",
+            owner: { connect: { id: authorId } },
+            sourcePost: { connect: { id: postId } },
+            media: {
+              create: {
+                ownerId: authorId,
+                kind: "audio",
+                objectKey,
+                mimeType: "audio/mp4",
+                ...sound,
+                state: "PUBLISHED",
+              },
+            },
+          },
+        }),
+    };
+  }
+
+  async function makeReel(media, outputs) {
+    const { edit, audio, remixOf } = media.post;
+    if (edit?.withAudio && !audio)
+      throw Object.assign(new Error("AUDIO_UNAVAILABLE"), {
+        failureCode: "AUDIO_UNAVAILABLE",
+      });
+    const original = remixOf?.media[0];
+    const output = await outputs.temp();
+    const copy = await render({
+      input: storage.pathOf(media.objectKey),
+      output,
+      startMs: edit?.trimStartMs,
+      endMs: edit?.trimEndMs ?? undefined,
+      remix: original
+        ? storage.pathOf(original.displayKey ?? original.objectKey)
+        : null,
+      audio: audio
+        ? {
+            file: storage.pathOf(audio.media.objectKey),
+            startMs: edit?.audioStartMs ?? 0,
+          }
+        : null,
+      videoVolume: edit?.videoVolume,
+      audioVolume: edit?.audioVolume,
+    });
+    const displayKey = await outputs.commit(output);
+    const rest = await finishReel(
+      media,
+      outputs,
+      storage.pathOf(displayKey),
+      copy.hasAudio,
+    );
+    return {
+      ...rest,
+      data: {
+        ...displayOf(displayKey, copy),
+        durationMs: copy.durationMs,
+        ...rest.data,
+      },
+    };
+  }
+
+  const reelParts = {
+    include: {
+      edit: { include: { cover: true } },
+      audio: { include: { media: true } },
+      ownAudio: { select: { id: true } },
+      remixOf: { include: { media: true } },
+    },
+  };
 
   async function process(mediaId) {
     const media = await db.media.findUnique({
       where: { id: mediaId },
-      include: { post: { select: { aspect: true } } },
+      include: { post: reelParts },
     });
-    if (!media?.objectKey || media.state !== "PROCESSING") return;
-    let output;
-    let displayKey;
+    // Draft то нашр коркард намешавад (010-AC24).
+    if (media?.post?.state === "DRAFT") return;
+    const isReel = media?.post?.kind === "REEL";
+    // Reel-и пеш аз 010 ё намоишӣ: видео тайёр аст, танҳо Cover ва садо намерасанд.
+    const old = isReel && media.state === "PUBLISHED" && !media.posterKey;
+    if (!media?.objectKey || !(media.state === "PROCESSING" || old)) return;
+    const outputs = createOutputs();
     try {
-      output = await storage.temp();
-      const copy = await optimize({
-        input: storage.pathOf(media.objectKey),
-        output,
-        mimeType: media.mimeType,
-        crop: media.post?.aspect
-          ? {
-              aspect: media.post.aspect,
-              x: media.cropX ?? 0.5,
-              y: media.cropY ?? 0.5,
-              zoom: media.cropZoom ?? 1,
-            }
-          : undefined,
-      });
-      // Файли буридашуда ҳамеша нусха медиҳад, вагарна қисми пинҳонкарда дастрас мемонад (ADR-0032).
-      const useCopy = copy.cropped || copy.byteSize < Number(media.byteSize);
-      if (useCopy) displayKey = await storage.commit(output);
+      const file = storage.pathOf(media.displayKey ?? media.objectKey);
+      const made = old
+        ? await finishReel(
+            media,
+            outputs,
+            file,
+            (await probeMedia(file))?.hasAudio,
+          )
+        : await (isReel ? makeReel : makeCopy)(media, outputs);
       await db.$transaction(async (tx) => {
         await lockPosts(tx, mediaId);
         // Сатр набошад, муаллиф постро дар вақти коркард ҳазф кардааст.
-        await tx.media.updateMany({
+        const { count } = await tx.media.updateMany({
           where: { id: mediaId },
-          data: {
-            state: "PUBLISHED",
-            failureCode: null,
-            ...(useCopy
-              ? {
-                  displayKey,
-                  displayMimeType: copy.mimeType,
-                  displayByteSize: copy.byteSize,
-                  width: copy.width,
-                  height: copy.height,
-                }
-              : {}),
-          },
+          data: { state: "PUBLISHED", failureCode: null, ...made.data },
         });
+        if (!count) return;
+        await made.save?.(tx);
         await publishReady(tx, mediaId);
       });
     } catch (error) {
-      if (displayKey) await storage.remove(displayKey).catch(() => {});
+      await outputs.undo();
+      if (old) skipped.add(mediaId);
       logger.error("media.processing_failed", {
         mediaId,
         errorName: error.name,
@@ -78,13 +216,16 @@ export function createMediaPipeline({
         await lockPosts(tx, mediaId);
         await tx.media.updateMany({
           where: { id: mediaId, state: "PROCESSING" },
-          data: { state: "FAILED", failureCode: "MEDIA_PROCESSING_FAILED" },
+          data: {
+            state: "FAILED",
+            failureCode: error.failureCode ?? "MEDIA_PROCESSING_FAILED",
+          },
         });
         await failPublications(tx, mediaId);
       });
     } finally {
-      if (output) await storage.discard(output).catch(() => {});
-      await removeOrphan(mediaId, [media.objectKey, displayKey]);
+      await outputs.clean();
+      await removeOrphan(mediaId, [media.objectKey, ...outputs.keys]);
     }
   }
 
@@ -129,7 +270,19 @@ export function createMediaPipeline({
         orderBy: { queuedAt: "asc" },
         select: { id: true },
       });
-      for (const { id } of rows) queue.enqueue(id);
+      // Reel-ҳои кӯҳна баъди корҳои нав.
+      const old = await db.media.findMany({
+        where: {
+          state: "PUBLISHED",
+          posterKey: null,
+          objectKey: { not: null },
+          post: { kind: "REEL" },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
+      for (const { id } of [...rows, ...old])
+        if (!skipped.has(id)) queue.enqueue(id);
     },
     // Навбатро аз база ҳозир ва баъд мунтазам мехонад: агар база дер дастрас шавад, кор гум намешавад.
     start() {

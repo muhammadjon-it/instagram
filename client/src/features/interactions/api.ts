@@ -59,8 +59,14 @@ export function useLikePost(post: Post) {
   const { id, viewer } = post;
   return () =>
     flip(`post:${id}`, viewer.liked, {
-      send: (on) =>
-        api("/likes", { method: on ? "POST" : "DELETE", body: { postId: id } }),
+      send: async (on) => {
+        await api("/likes", {
+          method: on ? "POST" : "DELETE",
+          body: { postId: id },
+        });
+        // Рӯйхати кушодаи лайкҳо метавонад пеш аз ин дархост хонда шуда бошад.
+        void client.invalidateQueries({ queryKey: ["likers", id] });
+      },
       show: (on, step) => patchLike(client, id, on, step),
       onError,
     });
@@ -201,7 +207,10 @@ export const useAbout = (accountId: string) =>
       }>(`/accounts/${accountId}/about`),
   });
 
-export const useReport = (kind: "POST" | "COMMENT", targetId: string) =>
+export const useReport = (
+  kind: "POST" | "COMMENT" | "MESSAGE",
+  targetId: string,
+) =>
   useMutation({
     mutationFn: (reason: string) =>
       api("/reports", { method: "POST", body: { kind, targetId, reason } }),

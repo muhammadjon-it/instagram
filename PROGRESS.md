@@ -1,6 +1,6 @@
 # Дар куҷо истодаем
 
-Инсон ё зеҳни сунъӣ корро аз ҳамин файл давом медиҳад. Охирин навсозӣ: 2026-12-25.
+Инсон ё зеҳни сунъӣ корро аз ҳамин файл давом медиҳад. Охирин навсозӣ: 2026-12-26.
 Баъди ҳар қисми тайёр танҳо бахши худро нав кунед, дар ҳамон commit.
 
 ## Мақсад
@@ -17,6 +17,9 @@
 - База локалӣ аст: `npm run db:local` дар ҳар компютер ҳамон ҷадвалҳо ва аккаунтҳои `ali`, `vali`, `madina`-ро месозад. Neon (Frankfurt) санҷида шуд ва то охири лоиҳа хомӯш аст.
 - Огоҳиномаҳо ва ҷустуҷӯ (007): панел ва саҳифаи Notifications, ҷустуҷӯ дар Explore бо се навишт, таърих, `/tags/[tag]`.
 - Stories (008): навор дар Home, сохтан бо Poll, савол, лағжонак, пайванд ва қайд, Close Friends, бойгонӣ ва Highlights дар профил. Тавсиф: `specs/stories.md`.
+- Reels (010): плеер бо се бахш, Create Reel бо буриш, садо ва Remix, Watch History. Тавсиф: `specs/reels.md`.
+- Business (011): навъи ҳисоб дар Settings, категория ва Contact дар профил, панели омор `/business`. Тавсиф: `specs/business.md`.
+- Direct ва Share (009): чатҳои зинда, дархостҳо, акс, видео, овоз, Reply, emoji, Unsend, Chat Info, фиристодани пост, Story ва профил. Тавсиф: `specs/direct.md`, `specs/sharing.md`.
 
 Дар браузер: сабти ном ё вуруд бо `ali`, `vali`, `madina`, баъд Home бо меню. Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд. Бе `SMTP_URL` рамзи Email дар `var/outbox/` аст.
 
@@ -47,14 +50,34 @@
 - **Профил мисли Instagram:** `/accounts/edit` ба ҷои равзана, менюи танзимот, `/archive/stories`, Highlight дар ду қадам, хати боркунӣ `#0095f6`, скролбари умумӣ. Тест: `e2e/profile-page.spec.js`. «Пол» нест, дар база майдон надорад. **Ба Ваҳоб гуфтан:** `features/profile/{ProfileHeader,EditProfile,AvatarMenu,ShareDialog}.tsx` (`EditProfileDialog` ва `PrivacyDialog` нест шуданд), `features/settings/{SettingsShell,MoreItems,sections}`, `shared/ui/{Avatar,dialog,menu,NavProgress}.tsx`, `globals.css`.
 - **ТЗ 1.5** (CR-002 – CR-005): 141 функсияи нав, R-142–R-282, нишонаи [v2], дар вазифаҳои 018–041, танҳо баъди MVP. Ҷуфт — Муҳаммадҷон, тоқ — Ваҳоб. Тақсимоти 018–031-ро ҳарду қабул карданд (аз гуфти Муҳаммадҷон), 032–041 тасдиқ мехоҳад. Саволҳои кушода дар `tz/changes/CR-002.md` – `CR-005.md`.
 - **Мавқуф:** Swagger.
+- **2026-12-26, merge-и `vahob` (009, 010, 011) ба `muhammadjon`:** conflict-ҳо ҳал шуданд. Баъди merge: `npm install`, `npm install --prefix client`, `npx prisma generate` (аввал dev server-ро қатъ кунед), `npm run db:local`.
+- **012, қисми Home:** лента бо тавсияҳо ва панели «Тавсияҳо барои шумо» (`changes/012-home-feed/spec.md`, ҳанӯз `draft`). Тавсияҳо «Not interested», «Don’t suggest», Remix ва Share to Feed-и 010-ро риоя мекунанд.
+- **013:** танҳо сервер (Note, ҷавоб ба Note, `hasReposts`, шумораи тамошо дар API). Интерфейси Note ва намуди телефон **сохта нашудааст**, гарчанде `e2e/013-mobile.spec.js`, `e2e/013-notes.spec.js` ва бахши «Телефон» дар `specs/app-shell.md` ҳастанд.
+- **Тестҳои браузер баъди merge ҳанӯз сабз нестанд:** аз 346 тест 272-тоаш рафт, камаш 20-тоаш афтод, қисми боқимонда аз камии хотира қатъ шуд. Як сабаби дидашуда: тестҳои пештара тавсияҳои навро дар лента пешбинӣ накардаанд (`article` бисёр мешавад). Боқимонда санҷида нашудааст.
+- **Ба Ваҳоб гуфтан:** шумораи тамошо аз `PostView`-и 011 гирифта мешавад (ҳисобкунаки дуюм нест шуд). Migration-и нав `20261225160000_notes_views`. 012 (Home) ва 013-ро ман сар кардаам, пеш аз сар кардани онҳо гап занем.
 
 ## Ваҳоб · branch `vahob`
 
 - **Вазифа:** 005 — T1–T17 тайёр: 2FA, барқарорсозии парол, Settings, More, чанд ҳисоб, архив, хомӯшкунӣ ва ҳазф. Тавсиф: `specs/settings.md`, `specs/account-security.md`, исбот: `changes/005-security-settings/evidence.md`.
-- **Мондааст дар 005:** T18 (006 тайёр шуд, ҳоло мумкин аст) ва T20 (бо 009). T19 бо 007 тайёр шуд.
-- **007 тайёр** (T1–T11): огоҳиномаҳо, ҷустуҷӯ, таърих, саҳифаи ҳештег, навъҳо дар Settings. Тавсиф: `specs/notifications.md`, `specs/search.md`, исбот: `changes/007-notifications-search/evidence.md`. T12 (Reels, ҷой, аудио) баъди 010 ва 017.
+- **Мондааст дар 005:** T18 (006 тайёр шуд, ҳоло мумкин аст). T19 бо 007, T20 бо 009 тайёр шуд.
+- **007 тайёр** (T1–T11): огоҳиномаҳо, ҷустуҷӯ, таърих, саҳифаи ҳештег, навъҳо дар Settings. Тавсиф: `specs/notifications.md`, `specs/search.md`, исбот: `changes/007-notifications-search/evidence.md`. Аз T12 филтри Reels бо 010 тайёр шуд, ҷой ва аудио баъди 017.
 - **`[006-AC5]`** (`e2e/006-likes.spec.js:120`) як вақт ду бор афтод, баъд 9 бор гузашт. Сабабаш ёфт нашудааст.
 - **Қадами баъдӣ:** `TOTP_KEY`-ро ба `.env` гузоштан (`docs/database-setup.md`), QR-ро бо телефон санҷидан, баъд баррасии 005 ва 007 ва Pull Request ба `main`. Spec ва plan-и 003 ҳанӯз `draft`-анд, Ваҳоб онҳоро бояд тасдиқ кунад.
+- **009 тайёр** (T1–T17, `changes/009-direct-sharing/`): исбот `evidence.md`. Мондааст: Voice Message-ро бо микрофони воқеӣ санҷидан, баррасӣ, Pull Request.
+- **010 ва баъд:** Ваҳоб 2026-12-25 гуфт, ки аз 010 сар карда вазифаҳои Муҳаммадҷонро низ дар branch-и `vahob` мекунад. Spec ва нақшаи 010 (`changes/010-reels/`) тасдиқ шуданд. **Ба Муҳаммадҷон гуфтан:** 010-ро сар накунад.
+- **010 тайёр** (T1–T14): плеери Reels, Create Reel, садо, Remix, Watch History, For You. Тавсиф: `specs/reels.md`, исбот: `changes/010-reels/evidence.md`. Мондааст: `[ASSUMPTION]`-ҳои `specs/reels.md`-ро аз назар гузаронидан, баррасӣ, Pull Request.
+- **011 тайёр** (T1–T9, `changes/011-business-insights/`): гузариш ба Business ва бозгашт, категория, Contact, панели `/business`, омори ҳар мавод. Тавсиф: `specs/business.md`, исбот: `evidence.md`. Мондааст: баррасӣ, Pull Request.
+- **Ба Муҳаммадҷон гуфтан (011):** migration-и нав `20261225060000_business_insights`: баъди merge `npm run db:local` ва `npx prisma generate`.
+  - Обунаро танҳо бо `services/followLog.js` қабул ё нест кунед, вагарна афзоиши обуначиён нодуруст мешавад.
+  - `PostView` акнун тамошои постро ҳам дорад. Барои 012: `interest.js` ва таърих танҳо Reel-ро мегиранд, 012 ҳал мекунад, ки тамошои пост ба чӣ таъсир дорад.
+  - Дар файлҳои ӯ иваз шуд: client `posts/{Carousel,VideoPlayer,OwnPostMenu}.tsx`, `posts/useSeen.ts` (нав), `stories/StoryScreen.tsx`, `auth/signupSchema.ts`, `shared/i18n/errors.ts`; сервер `services/{story,authRules}.js`, `routes/post.routes.js`; `prisma/{seed.sql,mock/build.mjs}`.
+- **Ба Муҳаммадҷон гуфтан (010):** migration-и нав `20261225050000_reels`: баъди merge `npm run db:local` ва `npx prisma generate`. Ҷадвали `Reel` нест, Reel акнун `Post` бо `kind = REEL` аст.
+  - Ҳар рӯйхати нави пост `inFeed` ё `kind`-ро месанҷад. Пайванд ба нашр танҳо бо `postPath(post)`.
+  - Дар файлҳои ӯ иваз шуд: client `features/shell/{AppShell,CreateMenu}.tsx`, `interactions/{DoubleTapLike,PostMenu,PostTile,ProfileGrid,RepostButton,SavedPage,SharePost}.tsx`, `interactions/{api,patchPost}.ts`, `posts/{OwnPostMenu,PendingPosts,PostCard,PostPage}.tsx`, `posts/api.ts`, `shared/api/client.ts`, `shared/i18n/{errors,messages,topics}.ts`; сервер `media/`, `services/{access,feed,post,publication,media,save,repost,card}.js`, `server.js`; `prisma/mock/{build,apply}.mjs`; тестҳо `e2e/{people,002-shell.spec,002-evidence.spec}.js`.
+  - Барои 012: `services/interest.js` (холи мавзӯъ). Барои 011: ҷадвали `PostView`. Барои 017: `Audio.kind` навъи `LIBRARY` мегирад, Draft дар сервер барои пост ҳам мешавад.
+- **Ба Муҳаммадҷон гуфтан (009):** migration-и нав `20261225040000_direct`: баъди merge `npm run db:local` ва `npx prisma generate`. Баъд `npm install --prefix client` (`socket.io-client`).
+  - Дар файлҳои ӯ иваз шуд: client `features/shell/AppShell.tsx`, `interactions/{SharePost,PostActions,PostMenu,ReportDialog,api}`, `posts/{OwnPostMenu.tsx,api.ts}`, `stories/StoryScreen.tsx`, `shared/ui/EmojiButton.tsx`, `shared/i18n/errors.ts`; сервер `services/{story,report,publication,dataExport}.js`, `media/{validate,probe,optimize,pipeline}.js`, `live.js`, `server.js`; `prisma/mock/{build,apply}.mjs` (`pairKey`); тестҳо `e2e/{002-shell,loading}.spec.js`.
+  - Барои 010 ва 015: корти `REEL` ва `LIVE` дар `services/card.js` ва `direct/Cards.tsx`, панели Share дар `direct/SharePanel.tsx`.
 - **Ба Муҳаммадҷон гуфтан (007):**
   - migration-и нав `20261225010000_notifications_search`: баъди merge `npm run db:local`.
   - Дар файлҳои ӯ иваз шуд: сервер `services/{like,repost,comment,post,publication}.js`, `auth.controller.js`; client `features/shell/{AppShell,NotificationsPanel}.tsx`, `interactions/ProfileGrid.tsx` (`onOpen`), `app/(app)/{explore,tags}/`; тестҳо `e2e/{posts,002-shell.spec,004-post.spec}.js`.
@@ -66,7 +89,6 @@
   - Санаро бо `formatDate(date, locale, timeZone)` нишон диҳед, `timeZone` аз `useMe()`.
   - Паём `sender.deleted` дорад: барои 009 матни `t.settings.deletedUser`.
 - **Аз 003:** migration `20261224200000_profile_privacy`, `Avatar` бо `mediaId`, хатои `pinLimit`, `services/{access,account,media,message}.js` Block-ро месанҷанд.
-- **Барои 009 ҳаст:** канали зинда `server/src/live.js` (Socket.IO).
 
 ## Барои ҳарду муҳим
 

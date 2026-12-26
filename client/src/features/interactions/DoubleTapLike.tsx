@@ -6,7 +6,7 @@ import type { Post } from "@/features/posts/api";
 import { useLikePost } from "./api";
 
 const TAP = 300;
-const SHOWN = 800;
+export const SHOWN = 800;
 
 // Ду пахши зуд ба акс: дил ва лайк. Лайки мавҷуда бекор намешавад. Дар видео пахши якум онро бозмедорад ва дуюм давом медиҳад.
 export function DoubleTapLike({
@@ -41,28 +41,30 @@ export function DoubleTapLike({
       }}
     >
       {children}
-      {heart > 0 && (
-        <span
-          key={heart}
-          data-heart
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
-          ref={(element) => {
-            if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-              element?.animate(
-                [
-                  { transform: "scale(0)", opacity: 0 },
-                  { transform: "scale(1.2)", opacity: 1, offset: 0.3 },
-                  { transform: "scale(1)", opacity: 1, offset: 0.7 },
-                  { transform: "scale(1)", opacity: 0 },
-                ],
-                SHOWN,
-              );
-          }}
-        >
-          <Heart className="size-24 fill-white text-white drop-shadow-lg" />
-        </span>
-      )}
+      {heart > 0 && <BigHeart key={heart} />}
     </div>
   );
 }
+
+// Дили калон болои акс ё Reel.
+export const BigHeart = () => (
+  <span
+    data-heart
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    ref={(element) => {
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        element?.animate(
+          [
+            { transform: "scale(0)", opacity: 0 },
+            { transform: "scale(1.2)", opacity: 1, offset: 0.3 },
+            { transform: "scale(1)", opacity: 1, offset: 0.7 },
+            { transform: "scale(1)", opacity: 0 },
+          ],
+          SHOWN,
+        );
+    }}
+  >
+    <Heart className="size-24 fill-white text-white drop-shadow-lg" />
+  </span>
+);

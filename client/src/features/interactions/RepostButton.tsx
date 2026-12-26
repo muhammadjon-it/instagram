@@ -49,7 +49,13 @@ export function RepostButton({ post }: { post: Post }) {
   );
 }
 
-function RepostDialog({ id, onClose }: { id: string; onClose: () => void }) {
+export function RepostDialog({
+  id,
+  onClose,
+}: {
+  id: string;
+  onClose: () => void;
+}) {
   const t = useT();
   const [note, setNote] = useState("");
   const repost = useRepost(id);

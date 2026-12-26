@@ -4,6 +4,9 @@ import { readCaption } from "./caption.js";
 import { saveTags } from "./captionLinks.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { notifyCaption } from "./notify.js";
+import { viewablePosts } from "./access.js";
+import { recheckAudio } from "./audioAccess.js";
+import { deletePosts } from "./postFiles.js";
 import { withExtra, withExtras } from "./postExtras.js";
 import {
   createPublicationService,
@@ -156,12 +159,7 @@ export async function editPost(db, authorId, id, input) {
 export async function deletePost(db, authorId, id) {
   return withTransaction(db, async (tx) => {
     await lockOwn(tx, authorId, id);
-    const media = await tx.media.findMany({
-      where: { postId: id },
-      select: { objectKey: true, displayKey: true },
-    });
-    await tx.post.delete({ where: { id } });
-    return media.flatMap((m) => [m.objectKey, m.displayKey]).filter(Boolean);
+    return deletePosts(tx, { id });
   });
 }
 
@@ -188,9 +186,11 @@ export async function archivePost(db, authorId, id, archived) {
 export async function archivedPosts(db, authorId, cursor) {
   const rows = await db.post.findMany({
     where: {
-      authorId,
-      state: "ARCHIVED",
-      ...afterCursor(cursor, "id", "publishedAt"),
+      AND: [
+        { authorId, state: "ARCHIVED" },
+        viewablePosts(authorId),
+        afterCursor(cursor, "id", "publishedAt"),
+      ],
     },
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
     take: ARCHIVE_PAGE + 1,
@@ -211,6 +211,7 @@ export async function retryPost(db, authorId, id) {
     const { state } = await lockOwn(tx, authorId, id);
     const queued = state === "FAILED";
     if (queued) {
+      await recheckAudio(tx, await tx.post.findUnique({ where: { id } }));
       await tx.media.updateMany({
         where: { postId: id, state: "FAILED" },
         data: { state: "PROCESSING", failureCode: null, queuedAt: new Date() },

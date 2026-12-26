@@ -13,8 +13,8 @@ import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { showToast } from "@/shared/ui/toast";
 
-// Reels бо 010, ҷой ва аудио бо 017 илова мешаванд (007-AC20).
-export const TYPES = ["top", "accounts", "posts", "tags"] as const;
+// Ҷой ва аудио бо 017 илова мешаванд (007-AC20).
+export const TYPES = ["top", "accounts", "posts", "reels", "tags"] as const;
 export type SearchType = (typeof TYPES)[number];
 export const isType = (value: string | null): value is SearchType =>
   TYPES.includes(value as SearchType);
@@ -78,6 +78,7 @@ export const unique = <T>(rows: T[], key: (row: T) => string) => [
 export const toItem = (post: Post): ContentItem => ({
   id: post.id,
   kind: "posts",
+  isReel: post.kind === "REEL",
   createdAt: post.createdAt,
   pinned: false,
   caption: post.caption,

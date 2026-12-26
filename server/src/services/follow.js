@@ -2,6 +2,7 @@ import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { canViewAccount } from "./access.js";
 import { isVisible, visibleAccount } from "./accountState.js";
+import { dropFollows, followSource, logGained } from "./followLog.js";
 import { notify, notifyAccepted, withdrawFollow } from "./notify.js";
 import { listPeople } from "./people.js";
 import { blocksBetween } from "./restriction.js";
@@ -14,7 +15,8 @@ const toDto = ({ followerId, followingId, status }) => ({
 
 export function createFollowService(db) {
   return {
-    async request(followerId, followingId) {
+    // fromPostId: Reel-е, ки дар плеераш Follow пахш шуд (R-087).
+    async request(followerId, followingId, fromPostId) {
       if (typeof followingId !== "string" || followerId === followingId)
         throw invalid("followingId");
       return withTransaction(db, async (tx) => {
@@ -36,6 +38,13 @@ export function createFollowService(db) {
           ],
           skipDuplicates: true,
         });
+        if (count && !isPrivate)
+          await logGained(
+            tx,
+            [followerId],
+            followingId,
+            await followSource(tx, followerId, followingId, fromPostId),
+          );
         if (count)
           await notify(tx, followingId, {
             kind: isPrivate ? "FOLLOW_REQUEST" : "FOLLOW",
@@ -51,7 +60,7 @@ export function createFollowService(db) {
     // Бекор кардани обуна ё дархост. Барои хориҷи обуначӣ тарафҳо баръакс дода мешаванд.
     async remove(followerId, followingId) {
       await withTransaction(db, async (tx) => {
-        await tx.follow.deleteMany({ where: { followerId, followingId } });
+        await dropFollows(tx, { followerId, followingId });
         await withdrawFollow(tx, followerId, followingId);
       });
       return { followerId, followingId, status: null };
@@ -73,8 +82,10 @@ export function createFollowService(db) {
           ? await tx.follow.updateMany({ where, data: { status: "ACCEPTED" } })
           : await tx.follow.deleteMany({ where });
         if (!count) throw notFound();
-        if (accepted) await notifyAccepted(tx, [followerId], followingId);
-        else await withdrawFollow(tx, followerId, followingId);
+        if (accepted) {
+          await logGained(tx, [followerId], followingId);
+          await notifyAccepted(tx, [followerId], followingId);
+        } else await withdrawFollow(tx, followerId, followingId);
       });
       return { followerId, followingId, status: accepted ? "ACCEPTED" : null };
     },

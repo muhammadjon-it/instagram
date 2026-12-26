@@ -41,6 +41,14 @@ export default {
         title: "Намуд",
         hint: "Равшан, торик ё мисли дастгоҳ",
       },
+      history: {
+        title: "Таърихи тамошо",
+        hint: "Reels, ки шумо дидед",
+      },
+      business: {
+        title: "Навъ ва абзорҳои аккаунт",
+        hint: "Business, категория, тамос ва омор",
+      },
       data: {
         title: "Маълумоти шумо",
         hint: "Боргирии архиви ZIP",
@@ -52,6 +60,9 @@ export default {
     },
     notificationsHint:
       "Навъи хомӯшкардашуда дигар намеояд. Огоҳиномаҳои пешина мемонанд.",
+    activeStatus: "Нишон додани фаъолият",
+    activeStatusHint:
+      "Одамоне, ки шумо обунаед ё бо онҳо чат доред, мебинанд, ки шумо кай фаъол будед. Агар хомӯш кунед, шумо низ ҳолати дигаронро намебинед.",
     notificationKinds: {
       LIKE: "Лайк",
       COMMENT: "Шарҳ ба нашр",
@@ -64,6 +75,8 @@ export default {
       FOLLOW_ACCEPTED: "Қабули дархости шумо",
       STORY_LIKE: "Лайки Story",
       STORY_MENTION: "Қайди шумо дар Story",
+      MESSAGE: "Паёмҳо",
+      STORY_REPLY: "Ҷавоб ба Story",
     },
     currentPassword: "Пароли ҷорӣ",
     logoutAll: "Баромадан аз ҳамаи дастгоҳҳо",
@@ -205,6 +218,14 @@ export default {
         title: "Оформление",
         hint: "Светлое, тёмное или как в системе",
       },
+      history: {
+        title: "История просмотров",
+        hint: "Видео Reels, которые вы смотрели",
+      },
+      business: {
+        title: "Тип аккаунта и инструменты",
+        hint: "Business, категория, контакты и статистика",
+      },
       data: {
         title: "Ваши данные",
         hint: "Скачать архив ZIP",
@@ -216,6 +237,9 @@ export default {
     },
     notificationsHint:
       "Выключенный вид больше не приходит. Прежние уведомления остаются.",
+    activeStatus: "Показывать сетевой статус",
+    activeStatusHint:
+      "Люди, на которых вы подписаны или с которыми переписываетесь, видят, когда вы были в сети. Если выключить, вы тоже не увидите статус других.",
     notificationKinds: {
       LIKE: "Нравится",
       COMMENT: "Комментарии к публикации",
@@ -228,6 +252,8 @@ export default {
       FOLLOW_ACCEPTED: "Принятые запросы",
       STORY_LIKE: "Отметки «Нравится» историй",
       STORY_MENTION: "Отметки вас в историях",
+      MESSAGE: "Сообщения",
+      STORY_REPLY: "Ответы на историю",
     },
     currentPassword: "Текущий пароль",
     logoutAll: "Выйти на всех устройствах",
@@ -369,6 +395,14 @@ export default {
         title: "Appearance",
         hint: "Light, dark or same as device",
       },
+      history: {
+        title: "Watch history",
+        hint: "Reels you have watched",
+      },
+      business: {
+        title: "Account type and tools",
+        hint: "Business, category, contact and insights",
+      },
       data: {
         title: "Your data",
         hint: "Download a ZIP archive",
@@ -380,6 +414,9 @@ export default {
     },
     notificationsHint:
       "A type you turn off no longer arrives. Earlier notifications stay.",
+    activeStatus: "Show activity status",
+    activeStatusHint:
+      "People you follow or chat with can see when you were last active. If you turn this off, you won't see the status of others either.",
     notificationKinds: {
       LIKE: "Likes",
       COMMENT: "Comments on your posts",
@@ -392,6 +429,8 @@ export default {
       FOLLOW_ACCEPTED: "Accepted requests",
       STORY_LIKE: "Story likes",
       STORY_MENTION: "Mentions of you in stories",
+      MESSAGE: "Messages",
+      STORY_REPLY: "Story replies",
     },
     currentPassword: "Current password",
     logoutAll: "Log out of all devices",

@@ -2,7 +2,6 @@ import { withTransaction } from "../db/transaction.js";
 import { forbidden, invalid } from "../utils/errors.js";
 import { readRequired } from "./caption.js";
 import { createConversationService } from "./conversation.js";
-import { createMessageService } from "./message.js";
 import { DAY_MS } from "./publication.js";
 import { notBlocked } from "./relations.js";
 
@@ -103,17 +102,18 @@ export function createNoteService(db) {
       await db.note.deleteMany({ where: { accountId } });
       return { note: null };
     },
-    async reply(id, senderId, { body, clientMessageId }) {
+    // messages: createMessageService аз 009. Ҷавоб: { id, duplicate }.
+    async reply(id, senderId, { body, clientMessageId }, messages) {
       const text = readRequired(body, "body", 1000);
       const note = await db.note.findFirst({
         where: { AND: [{ id }, visibleNotes(senderId)] },
       });
       if (!note) throw forbidden();
-      const conversation = await createConversationService(db).between(
+      const conversation = await createConversationService(db).open(
         senderId,
         note.accountId,
       );
-      return createMessageService(db).send({
+      return messages.send({
         conversationId: conversation.id,
         senderId,
         clientMessageId,

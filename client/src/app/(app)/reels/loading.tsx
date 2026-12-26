@@ -1,5 +1,5 @@
-import { PageLoading } from "@/shared/ui/PageLoading";
+import { ReelSkeleton } from "@/features/reels/ReelSlide";
 
 export default function Loading() {
-  return <PageLoading />;
+  return <ReelSkeleton />;
 }

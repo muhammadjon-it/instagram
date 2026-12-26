@@ -26,7 +26,7 @@ async function readData(db, accountId) {
   const order = { orderBy: { createdAt: "asc" } };
   const account = await db.account.findUniqueOrThrow({
     where: { id: accountId },
-    include: { profile: true },
+    include: { profile: true, business: true },
   });
   const [
     closeFriends,
@@ -72,7 +72,11 @@ async function readData(db, accountId) {
       select: { status: true, createdAt: true, following: name },
       ...order,
     }),
-    db.post.findMany({ where: own, include: { media: files }, ...order }),
+    db.post.findMany({
+      where: { ...own, kind: "POST" },
+      include: { media: files },
+      ...order,
+    }),
     db.story.findMany({
       where: own,
       include: {
@@ -83,14 +87,18 @@ async function readData(db, accountId) {
       },
       ...order,
     }),
-    db.reel.findMany({ where: own, include: { media: files }, ...order }),
+    db.post.findMany({
+      where: { ...own, kind: "REEL" },
+      include: { media: files },
+      ...order,
+    }),
     db.like.findMany({
       where: { accountId },
       select: { postId: true, createdAt: true },
       ...order,
     }),
     db.message.findMany({
-      where: { senderId: accountId },
+      where: { senderId: accountId, unsentAt: null },
       include: { media: files },
       ...order,
     }),
@@ -120,6 +128,12 @@ async function readData(db, accountId) {
       accountType: account.accountType,
       visibility: account.visibility,
       createdAt: account.createdAt,
+    },
+    business: account.business && {
+      category: account.business.category,
+      phone: account.business.phone,
+      email: account.business.email,
+      address: account.business.address,
     },
     profile: {
       displayName: account.profile?.displayName ?? null,

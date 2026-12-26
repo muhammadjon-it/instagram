@@ -27,6 +27,7 @@ import {
   readAnswer,
   readElements,
 } from "./storyElements.js";
+import { markShare } from "./shareMark.js";
 
 const ARCHIVE_PAGE = 24;
 const ANSWER_PAGE = 30;
@@ -107,7 +108,7 @@ export async function toStories(db, viewerId, rows) {
 
 async function readSource(tx, authorId, { mediaId, postId }) {
   if (typeof postId === "string" && postId && mediaId === undefined) {
-    const post = await readPublication(tx, "post", postId, authorId);
+    const post = await readPublication(tx, postId, authorId);
     if (post.state !== "PUBLISHED") throw forbidden();
     return { postId, state: "PUBLISHED" };
   }
@@ -166,6 +167,8 @@ export function createStoryService(db) {
           },
         });
         if (story.state === "PUBLISHED") await notifyStory(tx, story);
+        // Илова ба Story як мубодила аст (R-043).
+        if (from.postId) await markShare(tx, authorId, from.postId);
         return one(tx, authorId, story.id);
       });
     },
@@ -227,6 +230,8 @@ export function createStoryService(db) {
     async see(viewerId, id) {
       const story = await requireStory(db, id, viewerId);
       if (story.authorId === viewerId) return { id, seen: false };
+      // Рӯйхати тамошобинон ҳар касро як бор дорад, омор ҳар кушоданро (R-023).
+      await db.storyOpen.create({ data: { storyId: id, accountId: viewerId } });
       await db.storyView.createMany({
         data: [{ storyId: id, accountId: viewerId }],
         skipDuplicates: true,

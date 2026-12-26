@@ -8,7 +8,13 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
 import { SafeLink } from "@/shared/ui/SafeLink";
 import { showToast } from "@/shared/ui/toast";
-import { refreshOwnPosts, usePending, useRetryPost, type Post } from "./api";
+import {
+  postPath,
+  refreshOwnPosts,
+  usePending,
+  useRetryPost,
+  type Post,
+} from "./api";
 import { DeletePost } from "./DeletePost";
 
 // Дар ҳар саҳифа (CreateDialog): баъди нашр профил ва шабака бе reload нав мешаванд.
@@ -44,8 +50,14 @@ function Pending({ post }: { post: Post }) {
       ) : (
         <LoaderCircle className="size-5 animate-spin" aria-hidden />
       )}
-      <SafeLink href={`/p/${post.id}`} className="min-w-0 flex-1">
-        {failed ? t.posts.failed : t.posts.processing}
+      <SafeLink href={postPath(post)} className="min-w-0 flex-1">
+        {post.kind === "REEL"
+          ? failed
+            ? t.reels.failed
+            : t.reels.processing
+          : failed
+            ? t.posts.failed
+            : t.posts.processing}
       </SafeLink>
       {failed && (
         <>

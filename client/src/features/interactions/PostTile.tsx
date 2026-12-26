@@ -1,6 +1,7 @@
 "use client";
 
-import type { Post } from "@/features/posts/api";
+import { postPath, type Post } from "@/features/posts/api";
+import { Thumb } from "@/features/posts/Thumb";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { SafeLink } from "@/shared/ui/SafeLink";
 
@@ -11,28 +12,11 @@ export function PostTile({ post }: { post: Post }) {
   const [cover] = post.media;
   return (
     <SafeLink
-      href={`/p/${post.id}`}
+      href={postPath(post)}
       aria-label={t.interactions.openPost(post.author.username)}
       className="block aspect-3/4 overflow-hidden bg-surface"
     >
-      {cover?.mimeType.startsWith("video/") ? (
-        <video
-          src={`${cover.url}#t=0.1`}
-          muted
-          playsInline
-          preload="metadata"
-          className="size-full object-cover"
-        />
-      ) : (
-        cover && (
-          <img
-            src={cover.url}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        )
-      )}
+      {cover && <Thumb media={cover} className="size-full" />}
     </SafeLink>
   );
 }

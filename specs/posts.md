@@ -51,4 +51,4 @@
 
 ## Барои қисмҳои дигар
 
-- 006: тугмаҳо ва шарҳҳо дар `specs/interactions.md`. 008 ва 010: `VideoPlayer` ва `shared/api/upload.ts`.
+- 006: тугмаҳо ва шарҳҳо дар `specs/interactions.md`. 009: Share ва шумораи он дар `specs/sharing.md`. 008 ва 010: `VideoPlayer` ва `shared/api/upload.ts`.

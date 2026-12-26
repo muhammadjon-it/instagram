@@ -16,11 +16,13 @@ import direct from "@/features/direct/messages";
 import business from "@/features/business/messages";
 import common from "./common";
 import errors from "./errors";
+import topics from "./topics";
 import { locales, type Locale } from "./locale";
 
 const parts = {
   common,
   errors,
+  topics,
   auth,
   posts,
   interactions,

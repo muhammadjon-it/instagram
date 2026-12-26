@@ -14,11 +14,13 @@
 - Иконкаҳои меню аз худи мо: `NavIcons.tsx`. Банди фаъол шакли пур дорад, ҷустуҷӯ ғафс мешавад. Дар экрани паст бандҳо ҳаракат мекунанд, лого ва More дар ҷояшон мемонанд.
 - Notifications: дар компютер панели паҳлуӣ (Esc ё ✕), дар телефон саҳифаи `/notifications`.
 - Home лентаи Following аст (`specs/feed.md`). Пахши Home ё лого дар худи Home лентаро аз аввал мекушояд.
-- Create: Post, Story, Reel, Live. Post равзанаи Create-ро дар ҳамон саҳифа мекушояд (`specs/posts.md`), Story низ (`specs/stories.md`). More: забон, «Захирашуда», «Бойгонӣ», Settings, Light/Dark, Report a Problem, Switch Accounts ва Log Out (`specs/settings.md`); дар телефон дар сари профили худ (`PhoneMore`).
-- Шумораи нохонда: `GET /api/auth/me` → `unread { messages, notifications }`. Огоҳиномаҳо кор мекунанд (`specs/notifications.md`), паёмҳоро 009 илова мекунад.
+- Create: Post, Story, Reel, Live. Post равзанаи Create-ро дар ҳамон саҳифа мекушояд (`specs/posts.md`), Story (`specs/stories.md`) ва Reel (`specs/reels.md`) низ. More: забон, «Захирашуда», «Бойгонӣ», Settings, Light/Dark, Report a Problem, Switch Accounts ва Log Out (`specs/settings.md`); дар телефон дар саҳифаи профил (`PhoneMore`).
+- Шумораи нохонда: `GET /api/auth/me` → `unread { messages, notifications }`. Огоҳиномаҳо кор мекунанд (`specs/notifications.md`), Messages шумораи чатҳои нохондаро нишон медиҳад (`specs/direct.md`).
 - Бахшҳои насохта «Ҳанӯз тайёр нест» нишон медиҳанд (`NotReady`). Соҳиби вазифа онро бо саҳифаи худ иваз мекунад.
 
 ## Телефон (то 767px)
+
+**Ҳанӯз сохта нашудааст:** ин бахш нақша аст, файлҳои зерин дар код нестанд (`e2e/013-mobile.spec.js` то он вақт меафтад).
 
 - Панели поён (`shell/PhoneShell.tsx`): Home, Reels, Messages, Search, Profile. 56px, 16px аз канорҳо, банди фаъол дар капсулаи 69×40. Дар чат, Stories ва Create пинҳон аст.
 - Сари саҳифа (`shell/PhoneBar.tsx`, 52px): Home — «+», лого, огоҳиномаҳо; профили худ — «+», ном (ивази ҳисоб), «☰»; пост ва огоҳиномаҳо — тирчаи бозгашт. Саҳифаи нав сарлавҳаи худро дорад? Онро ба `OWN_TITLE` илова кунед.

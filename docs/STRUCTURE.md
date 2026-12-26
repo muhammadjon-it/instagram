@@ -30,11 +30,11 @@ prisma/                     база (муштарак)
 | Папка          | Вазифа | Чӣ ҳаст                                  | API                                                                                                      | Саҳифаҳо                                   |
 | -------------- | ------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | `auth`         | 002    | вуруд, сабти ном, сессия                 | `/api/auth`                                                                                              | `login, signup`                            |
-| `posts`        | 004    | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed, /api/audio`                                                                      | `p/[id], create` |
+| `posts`        | 004    | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed`                                                                                  | `p/[id], create` |
 | `interactions` | 006    | лайк, шарҳ, захира, бознашр              | `/api/likes, /api/comments, /api/saves, /api/collections, /api/reposts, /api/reports, /api/hidden-posts` | `saved, archive`                           |
 | `stories`      | 008    | Stories, Archive, Highlights             | `/api/stories, /api/highlights, /api/close-friends`                                                                          | `stories`                                  |
-| `notes`        | R-115  | Note дар профил ва Messages              | `/api/notes, /api/views`                                                                                 | `(дар direct ва профил)`                   |
-| `reels`        | 010    | плеер ва Create Reel                     | `/api/reels`                                                                                             | `reels`                                    |
+| `notes`        | R-115  | Note дар профил ва Messages              | `/api/notes`                                                                                              | `(дар direct ва профил)`                   |
+| `reels`        | 010    | плеер, Create Reel, садо, таърихи тамошо | `/api/reels, /api/audio`                                                                                 | `reels, audio, saved/audio`                |
 | `explore`      | 012    | Explore, For You, тавсияҳо               | `/api/explore, /api/recommendations`                                                                     | `explore`                                  |
 | `groups`       | 014    | чатҳои гурӯҳӣ                            | `/api/groups`                                                                                            | `(дар дохили direct)`                      |
 | `calls`        | 014    | занги аудио ва видео                     | `/api/calls`                                                                                             | `calls`                                    |
@@ -47,7 +47,7 @@ prisma/                     база (муштарак)
 | `settings`                     | 005      | танзимот, 2FA, парол, More     | `/api/settings, /api/security`             | `settings`             |
 | `notifications`                | 007      | огоҳиномаҳо                    | `/api/notifications`                       | `notifications`        |
 | `search`                       | 007      | ҷустуҷӯ, ҳештег, ҷой           | `/api/search`                              | `search, tags, places` |
-| `direct`                       | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages`        | `direct`               |
+| `direct`                       | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages, /api/shares`        | `direct`               |
 | `business`                     | 011      | Business ва омор               | `/api/business, /api/insights`             | `business`             |
 | `live` (дар 015 сохта мешавад) | 015      | прямой эфир                    | `/api/live`                                | `live/[id]`            |
 

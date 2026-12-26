@@ -10,8 +10,9 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { SESSION_KEY } from "@/features/auth/session";
-import { patchFollow } from "@/features/interactions/patchPost";
+import type { PublicBusiness } from "@/features/business/api";
 import type { Ring } from "@/features/stories/api";
+import { patchFollow } from "@/features/interactions/patchPost";
 import { api, type ApiError } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -34,6 +35,7 @@ export type Profile = {
   avatarMediaId: string | null;
   ring?: Ring; // ҳалқаи Story
   links: string[];
+  business: PublicBusiness | null; // null: Personal
   isOwner: boolean;
   canView: boolean;
   followStatus: FollowStatus;
@@ -55,12 +57,13 @@ export type ContentKind = "posts" | "reels";
 export type ContentItem = {
   id: string;
   kind: ContentKind;
+  isReel?: boolean;
   createdAt: string;
   pinned: boolean;
   caption?: string | null;
   likeCount?: number | null;
   liked?: boolean;
-  media: { id: string; url: string; mimeType: string }[];
+  media: { id: string; url: string; mimeType: string; poster?: string }[];
 };
 export type PeopleKind = "followers" | "following" | "requests" | "blocked";
 type Page<T> = { items: T[]; nextCursor: string | null };
@@ -193,16 +196,25 @@ function useAction<Input, Result = unknown>(
 
 export const useFollow = () =>
   useAction(
-    ({ id, follow }: { id: string; follow: boolean }) =>
+    ({
+      id,
+      follow,
+      fromPostId,
+    }: {
+      id: string;
+      follow: boolean;
+      fromPostId?: string; // Reel-е, ки дар плеераш пахш шуд (R-087)
+    }) =>
       follow
         ? api<{ status: FollowStatus }>("/follows", {
             method: "POST",
-            body: { followingId: id },
+            body: { followingId: id, fromPostId },
           })
         : api<{ status: FollowStatus }>(`/follows/${id}`, { method: "DELETE" }),
     (client, { id }, { status }) => {
       setPersonStatus(client, id, status);
       setStatusElsewhere(client, id, status);
+      patchFollow(client, id, status);
       // Дастрасӣ ба маводи пӯшида метавонад иваз шуда бошад.
       client.removeQueries({
         queryKey: ["profile-content", id],
@@ -317,46 +329,6 @@ export const useAvatar = (id: string) =>
       saveProfile(id, { avatarMediaId: file && (await uploadAvatar(file)) }),
     refreshSession,
   );
-
-const changeItem = (
-  client: QueryClient,
-  { id, kind }: ContentItem,
-  change: Partial<ContentItem>,
-) =>
-  client.setQueriesData<Pages<ContentItem>>(
-    { queryKey: ["profile-content"] },
-    (pages) =>
-      mapItems(pages, (items) =>
-        items.map((item) =>
-          item.id === id && item.kind === kind ? { ...item, ...change } : item,
-        ),
-      ),
-  );
-
-// Лайк фавран намоён мешавад ва ҳангоми хато бармегардад.
-export function useLike() {
-  const t = useT();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (item: ContentItem) =>
-      api("/likes", {
-        method: item.liked ? "DELETE" : "POST",
-        body: { postId: item.id },
-      }),
-    onMutate: (item) =>
-      changeItem(client, item, {
-        liked: !item.liked,
-        likeCount: (item.likeCount ?? 0) + (item.liked ? -1 : 1),
-      }),
-    onError(error, item) {
-      changeItem(client, item, {
-        liked: item.liked,
-        likeCount: item.likeCount,
-      });
-      showToast(errorText(t, error), "error");
-    },
-  });
-}
 
 export const usePin = (profileId: string) =>
   useAction(

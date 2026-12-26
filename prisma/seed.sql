@@ -32,3 +32,14 @@ SELECT v.* FROM (VALUES
 JOIN "Account" a ON a."id" = v.follower
 JOIN "Account" b ON b."id" = v.following
 ON CONFLICT DO NOTHING;
+
+-- Омори обуначиён (011) ҳар обунаи қабулшударо як ҳодиса мешуморад.
+INSERT INTO "FollowEvent" ("id", "followerId", "followingId", "gained", "createdAt")
+SELECT f."id" || '_event', f."followerId", f."followingId", true, f."createdAt"
+FROM "Follow" f
+WHERE f."id" IN ('demo_follow_1', 'demo_follow_2') AND f."status" = 'ACCEPTED'
+  AND NOT EXISTS (
+    SELECT 1 FROM "FollowEvent" e
+    WHERE e."followerId" = f."followerId" AND e."followingId" = f."followingId"
+  )
+ON CONFLICT DO NOTHING;

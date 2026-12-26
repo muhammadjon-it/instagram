@@ -94,7 +94,12 @@ export function createUploadService({ db, storage }) {
       const media = await owned(client, id, accountId);
       if (!media.objectKey) throw appError(409, "UPLOAD_INCOMPLETE");
       await client.media.updateMany({
-        where: { id, queuedAt: null },
+        // Draft-ро танҳо нашр ба навбат мегузорад (services/reel.js).
+        where: {
+          id,
+          queuedAt: null,
+          OR: [{ postId: null }, { post: { state: { not: "DRAFT" } } }],
+        },
         data: { queuedAt: new Date() },
       });
       // Агар ҷавоби аввал гум шуда бошад, такрори complete файлро боз ба навбат мегузорад.

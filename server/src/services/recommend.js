@@ -1,3 +1,4 @@
+import { remixOpen } from "./access.js";
 import { notBlocked } from "./relations.js";
 
 // Аз ин зиёд пост баҳо дода намешавад: навтаринҳо кифояанд.
@@ -13,6 +14,7 @@ const stranger = (viewerId) => ({
     {
       id: { not: viewerId },
       followers: { none: { followerId: viewerId } },
+      notSuggestedBy: { none: { ownerId: viewerId } },
       restrictedBy: {
         none: {
           ownerId: viewerId,
@@ -24,6 +26,11 @@ const stranger = (viewerId) => ({
 });
 // Танҳо ҳисоби Public: мавод ва обуначиёни ҳисоби пӯшида ба бегона дода намешаванд (012-AC4).
 export const suggestedPosts = (viewerId) => ({
+  ...remixOpen(viewerId),
+  inFeed: true,
+  preferences: {
+    none: { accountId: viewerId, kind: "NOT_INTERESTED" },
+  },
   state: "PUBLISHED",
   author: { AND: [stranger(viewerId), { visibility: "PUBLIC" }] },
 });

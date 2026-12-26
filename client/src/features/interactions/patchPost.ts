@@ -10,14 +10,26 @@ const mapPages = <Page>(
   change: (page: Page) => Page,
 ) => data && { ...data, pages: data.pages.map(change) };
 
-// Як тағйир дар ҳамаи ҷойҳое, ки пост кушода аст: лента, саҳифаи пост, шабакаи профил.
-export function patchPost(client: QueryClient, id: string, change: Change) {
-  const patch = (post: Post) => (post.id === id ? change(post) : post);
-  client.setQueryData<Post>(["post", id], (post) => post && patch(post));
+// Як тағйир дар ҳамаи ҷойҳое, ки пост кушода аст: лента, саҳифаи пост, рӯйхатҳои Reels.
+function patchAll(client: QueryClient, change: Change) {
+  client.setQueriesData<Post>(
+    { queryKey: ["post"] },
+    (post) => post && change(post),
+  );
   client.setQueryData<Pages<{ posts: Post[] }>>(["feed"], (data) =>
-    mapPages(data, (page) => ({ ...page, posts: page.posts.map(patch) })),
+    mapPages(data, (page) => ({ ...page, posts: page.posts.map(change) })),
+  );
+  client.setQueriesData<Pages<{ reels: Post[] }>>(
+    { queryKey: ["reels"] },
+    (data) =>
+      mapPages(data, (page) => ({ ...page, reels: page.reels.map(change) })),
   );
 }
+// Сервер номи дӯстонро танҳо дар рӯйхати Friends медиҳад, пас майдонҳои пешина мемонанд.
+export const patchPost = (client: QueryClient, id: string, change: Change) =>
+  patchAll(client, (post) =>
+    post.id === id ? { ...post, ...change(post) } : post,
+  );
 
 export function patchLike(
   client: QueryClient,
@@ -36,7 +48,7 @@ export function patchLike(
       mapPages(data, (page) => ({
         ...page,
         items: page.items.map((item) =>
-          item.id === id && item.kind === "posts"
+          item.id === id
             ? {
                 ...item,
                 liked,
@@ -51,28 +63,26 @@ export function patchLike(
   );
 }
 
-// Обуна ба ҳисоби тавсияшуда: пост ва сатри панел дар ҷояшон мемонанд, танҳо тугма иваз мешавад (012-AC6, 012-AC9).
+// Тугмаи Follow дар ҳамаи Reel-ҳои ҳамон муаллиф, пости тавсияшуда ва сатри панел якхела мемонад,
+// пост дар ҷояш мемонад (012-AC6, 012-AC9).
 export function patchFollow(
   client: QueryClient,
-  id: string,
+  authorId: string,
   followStatus: FollowStatus,
 ) {
-  client.setQueryData<Pages<{ posts: Post[] }>>(["feed"], (data) =>
-    mapPages(data, (page) => ({
-      ...page,
-      posts: page.posts.map((post) =>
-        post.suggested && post.authorId === id
-          ? { ...post, followStatus }
-          : post,
-      ),
-    })),
-  );
+  patchAll(client, (post) => {
+    if (post.authorId !== authorId) return post;
+    const next = post.suggested ? { ...post, followStatus } : post;
+    return next.reel
+      ? { ...next, author: { ...next.author, followStatus } }
+      : next;
+  });
   client.setQueryData<{ accounts: { id: string }[] }>(
     ["suggestions"],
     (data) =>
       data && {
         accounts: data.accounts.map((row) =>
-          row.id === id ? { ...row, followStatus } : row,
+          row.id === authorId ? { ...row, followStatus } : row,
         ),
       },
   );

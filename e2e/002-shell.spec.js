@@ -148,13 +148,13 @@ test("[002-AC25] badge for 3, none for 0", async ({ page }) => {
 test("[002-AC22] notifications: side panel with Esc and close, phone page", async ({
   page,
 }) => {
-  await open(page, 1000, "/reels");
+  await open(page, 1000, "/explore");
   const button = visibleNav(page).getByRole("button", {
     name: "Notifications",
   });
   await button.click();
   await expect(panel(page).getByRole("group")).toContainText("Requests");
-  await expect(page).toHaveURL("/reels");
+  await expect(page).toHaveURL("/explore");
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
   await button.click();
@@ -166,6 +166,7 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
   await expect(panel(page)).toBeHidden();
 
   await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto("/explore");
   await page
     .getByRole("banner")
     .getByRole("link", { name: "Notifications" })
@@ -175,12 +176,12 @@ test("[002-AC22] notifications: side panel with Esc and close, phone page", asyn
   await expect(page).toHaveURL("/reels");
 });
 
-test("[002-AC23] [002-AC34] Create shows four choices, the unfinished ones lead back", async ({
+test("[002-AC23] [002-AC34] Create shows four choices, the unfinished one leads back", async ({
   page,
 }) => {
   for (const size of [1300, 400]) {
     await open(page, size);
-    for (const kind of ["Reel", "Live"]) {
+    for (const kind of ["Live"]) {
       await page.getByRole("button", { name: "Create", exact: true }).click();
       await expect(page.getByRole("menuitem")).toHaveCount(4);
       await page.getByRole("menuitem", { name: kind, exact: true }).click();
@@ -196,12 +197,10 @@ test("[002-AC34] unfinished sections say so and lead back", async ({
   page,
 }) => {
   await open(page, 1300);
-  for (const path of ["/reels", "/direct"]) {
-    await page.goto(path);
-    await expect(page.getByText("Not ready yet")).toBeVisible();
-    await page.getByRole("link", { name: "Back" }).click();
-    await expect(page).toHaveURL("/");
-  }
+  await page.goto("/create/live");
+  await expect(page.getByText("Not ready yet")).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL("/");
 });
 
 test("[002-AC24] [002-AC16] More on three widths saves the language", async ({
@@ -288,7 +287,7 @@ test("[002-AC42] active icon is filled, secondary button has its colour", async 
       .evaluate((el) => getComputedStyle(el).fill);
   expect(await fill("Home")).toBe("rgb(12, 16, 20)");
   expect(await fill("Messages")).toBe("none");
-  await page.goto("/reels");
+  await page.goto("/create/live");
   await expect(page.getByRole("link", { name: "Back" })).toHaveCSS(
     "background-color",
     "rgb(240, 242, 245)",

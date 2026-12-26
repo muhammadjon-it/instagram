@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers.js";
-import { addAccount, addFollow, db } from "./people.js";
-import { button, cards, photo, publish, suggested, video } from "./posts.js";
+import { addAccount, addFollow, db, publish } from "./people.js";
+import { button, cards, photo, suggested, video } from "./posts.js";
 import { WEB } from "./slot.js";
 
 test.use({ viewport: { width: 1440, height: 900 } });

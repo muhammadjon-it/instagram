@@ -1,12 +1,6 @@
 -- CreateEnum
 CREATE TYPE "NoteAudience" AS ENUM ('FRIENDS', 'CLOSE_FRIENDS');
 
--- AlterTable
-ALTER TABLE "Post" ADD COLUMN     "viewCount" INTEGER NOT NULL DEFAULT 0;
-
--- AlterTable
-ALTER TABLE "Reel" ADD COLUMN     "viewCount" INTEGER NOT NULL DEFAULT 0;
-
 -- CreateTable
 CREATE TABLE "Note" (
     "id" TEXT NOT NULL,

@@ -10,8 +10,11 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useMe } from "@/features/auth/session";
+import { useWatch } from "@/features/reels/useWatch";
 import { useT } from "@/shared/i18n/LocaleProvider";
 import { Button } from "@/shared/ui/button";
+import type { Post } from "./api";
 import { setPaused, usePlayer, watchVideo } from "./playerStore";
 
 // Навори вақт танҳо бо муш, фокус ё таваққуф намоён мешавад, тугмаи садо ҳамеша.
@@ -20,18 +23,21 @@ const bar =
   "absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-black/70 pr-12.5 pl-1 transition-opacity duration-150 group-hover/video:opacity-100 focus-within:opacity-100";
 
 // active: слайди ҷорӣ. near: слайди ҷорӣ ё ҳамсоя, танҳо онҳо файлро бор мекунанд.
+// watched: пости як видео ё Reel, ки ҳар оғози навозишаш тамошо аст (R-023).
 export function VideoPlayer({
   id,
   src,
   label,
   active,
   near,
+  watched,
 }: {
   id: string;
   src: string;
   label: string;
   active: boolean;
   near: boolean;
+  watched?: Post;
 }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
@@ -48,6 +54,16 @@ export function VideoPlayer({
   );
   const stopped = usePlayer((state) => Boolean(state.paused[id]));
   const run = active && allowed && !failed;
+  const me = useMe();
+  const { finish, ...watch } = useWatch(
+    watched?.id ?? "",
+    watched?.state === "PUBLISHED" && watched.authorId !== me.id,
+  );
+  const chosen = usePlayer((state) => state.current === id);
+  // Видео аз маркази экран рафт: дафъаи дигар тамошои нав аст. Варақаи пинҳон не.
+  useEffect(() => {
+    if (!chosen && !document.hidden) finish();
+  }, [chosen, finish]);
 
   useEffect(() => {
     if (active && box.current) return watchVideo(id, box.current);
@@ -109,18 +125,34 @@ export function VideoPlayer({
         ref={video}
         src={near ? src : undefined}
         muted
-        loop
+        // Дар карусел такрор ҳисоб намешавад, онро худи браузер мекунад.
+        loop={!watched}
         playsInline
         preload="metadata"
         className="size-full object-contain"
         onClick={toggle}
         onPlay={() => setPlaying(true)}
-        onPause={() => {
+        onPlaying={(event) => watch.start(event.currentTarget.currentTime)}
+        onPause={(event) => {
+          // Дар охири видео навозиш худаш аз аввал сар мешавад.
+          if (event.currentTarget.ended && run) return;
           setPlaying(false);
+          watch.send();
           // Мо онро нигоҳ надоштаем: тугмаи телефон ё браузер боздошт, худкор сар намешавад.
           if (run && !document.hidden) setPaused(id, true);
         }}
-        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+        onTimeUpdate={(event) => {
+          setTime(event.currentTarget.currentTime);
+          watch.tick(event.currentTarget.currentTime);
+        }}
+        onEnded={(event) => {
+          // Такрор тамошои нав аст, барои ҳамин loop истифода намешавад.
+          const element = event.currentTarget;
+          watch.tick(element.duration);
+          finish();
+          element.currentTime = 0;
+          if (run) element.play().catch(() => {});
+        }}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onError={() => near && setFailed(true)}
       />
@@ -155,6 +187,7 @@ export function VideoPlayer({
           onChange={(event) => {
             const next = Number(event.target.value);
             if (video.current) video.current.currentTime = next;
+            watch.seek(next);
             setTime(next);
           }}
         />

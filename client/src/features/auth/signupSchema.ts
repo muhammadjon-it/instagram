@@ -12,6 +12,7 @@ const LABEL = "[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?";
 const EMAIL = new RegExp(
   `^[A-Za-z0-9.!#$%&'*+/=?^_\`{|}~-]+@${LABEL}(\\.${LABEL})+$`,
 );
+export const isEmail = (value: string) => EMAIL.test(value);
 const USERNAME_CHARS = /^[A-Za-z0-9_.]+$/;
 const USERNAME = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
 const day = (date: Date) => date.toISOString().slice(0, 10);

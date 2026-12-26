@@ -40,7 +40,7 @@ test("[002-AC45] every inside page shows its Skeleton at once, the old page does
     await expect(skeleton(page)).toBeVisible();
   }
   release();
-  await expect(page.getByText("Not ready yet")).toBeVisible();
+  await expect(page.getByText("Your messages")).toBeVisible();
   await expect(skeleton(page)).toHaveCount(0);
 });
 

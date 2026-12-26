@@ -95,8 +95,7 @@ test("такрор дубликат намесозад, Stories-ро нав ме
   const open = await profiles.getByUsername("mehrona.safar", "me");
   assert.equal(
     open.counts.posts,
-    (await db.post.count({ where: { authorId: open.id } })) +
-      (await db.reel.count({ where: { authorId: open.id } })),
+    await db.post.count({ where: { authorId: open.id } }),
   );
   const closed = await profiles.getByUsername("tanya.sad", "me");
   assert.equal(closed.canView, false);

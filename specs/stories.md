@@ -17,7 +17,7 @@
 | `GET`, `DELETE /api/stories/:id`                                         | як Story; ҳазф бо файл, тамошоҳо ва ҷавобҳо                            |
 | `GET /api/stories/{bar,archive,pending}`                                 | навор, Stories-и анҷомёфтаи худам, дар коркард ё ноком                 |
 | `GET /api/stories/account/:accountId`                                    | Stories-и фаъоли ҳисоб аз кӯҳна ба нав                                 |
-| `PUT /api/stories/:id/view`, `PUT`, `DELETE /api/stories/:id/like`       | як тамошо ва як лайк барои як шахс                                     |
+| `PUT /api/stories/:id/view`, `PUT`, `DELETE /api/stories/:id/like`       | як тамошо ва як лайк барои як шахс; ҳар кушодан барои омор: `StoryOpen` |
 | `POST`, `GET /api/stories/:id/elements/:elementId/answers`               | ҷавоб; рӯйхатро танҳо муаллиф мебинад                                  |
 | `GET /api/stories/:id/viewers`                                           | танҳо муаллиф                                                          |
 | `GET /api/close-friends?list=members\|suggested&q=`, `PUT`, `DELETE :id` | танҳо рӯйхати худам                                                    |
@@ -44,6 +44,7 @@
 - Ҳар сабаби таваққуф алоҳида аст: Pause, нигоҳ доштан, меню, навиштан, варақаи дигар. Бастани меню Pause-и дастиро намебардорад.
 - Клавиатура: тирчаҳо, фосила, `Esc`. Интихоби садо мемонад.
 - Натиҷаи Poll ва миёнаи лағжонак танҳо баъди ҷавоб меояд. Ҷавоби якум мемонад. Ба савол чанд ҷавоб мумкин аст.
+- Дар поёни Story-и дигарон: ҷавоб ба Direct, лайк ва Share (`specs/sharing.md`).
 - Баъди 24 соат тамошо, лайк ва ҷавоби нав қабул намешавад.
 
 ## Archive ва Highlights
@@ -55,4 +56,4 @@
 
 ## Ҳанӯз нест
 
-Мусиқӣ, стикер ва матн (017), ҷавоб ба Direct ва Share (009).
+Мусиқӣ, стикер ва матн (017).
