@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { lock } from "../db/lock.js";
-import { appError, tooMany } from "../utils/errors.js";
+import { AppError, appError, tooMany } from "../utils/errors.js";
 import { newToken } from "./tickets.js";
 
 const RESEND_MS = 60_000;
@@ -96,23 +96,28 @@ export function createChallengeService({ db, mailer, now, logger }) {
       };
     });
 
+  // digits ва deliver: рамзи SMS кӯтоҳ аст ва бо роҳи дигар меравад (R-283).
   async function issue(input) {
     const { row, token, send } = await reserve(input);
     if (!send) return answer(row, token, now());
-    const code = String(crypto.randomInt(1_000_000)).padStart(6, "0");
+    const { digits = 6 } = input;
+    const code = String(crypto.randomInt(10 ** digits)).padStart(digits, "0");
     const where = { id: row.id };
     try {
       // to: null — ҳисоб вуҷуд надорад, ҷавоб ҳамон аст, вале паём намеравад.
-      if (input.to !== null)
+      if (input.deliver) await input.deliver(code);
+      else if (input.to !== null)
         await mailer.send({ to: input.to ?? row.email, ...input.mail(code) });
     } catch (error) {
-      logger.error("mail.failed", {
-        errorName: error.name,
-        errorCode: error.code,
-      });
+      const known = error instanceof AppError;
+      if (!known)
+        logger.error("mail.failed", {
+          errorName: error.name,
+          errorCode: error.code,
+        });
       // Фиристодани ноком муҳлатро сар намекунад, рамзи пешина кор мекунад.
       await db.emailChallenge.updateMany({ where, data: { nextCodeAt: null } });
-      throw appError(503, "MAIL_UNAVAILABLE");
+      throw known ? error : appError(503, "MAIL_UNAVAILABLE");
     }
     const sent = await db.emailChallenge.update({
       where,

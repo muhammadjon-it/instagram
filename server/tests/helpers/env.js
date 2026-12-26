@@ -63,10 +63,13 @@ export async function startStack(options = {}) {
   // Санҷишҳо ҳеҷ гоҳ паёми воқеӣ намефиристанд.
   const mails = [];
   const mailer = { send: async (mail) => void mails.push(mail) };
+  const texts = [];
+  const sms = { send: async (message) => void texts.push(message) };
   const stack = createStack({
     authenticate: testAuth,
     write: (line) => logs.push(line),
     mailer,
+    sms,
     ...options,
     db,
     config: { ...loadConfig({}), ...options.config, mediaRoot: root },
@@ -81,6 +84,7 @@ export async function startStack(options = {}) {
     logs,
     mails,
     mailer,
+    texts,
     base,
     port,
     async call(user, method, url, body, headers = {}) {

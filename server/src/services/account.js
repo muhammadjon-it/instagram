@@ -3,9 +3,10 @@ import { forbidden, invalid, notFound } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
 import { logGained } from "./followLog.js";
 import { notifyAccepted } from "./notify.js";
+import { noEmail, realEmail } from "./emailOwner.js";
 import { blocksBetween } from "./restriction.js";
 
-// passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email ва language-ро танҳо соҳиб мебинад.
+// passwordHash ҳеҷ гоҳ аз ин ҷо намебарояд; email, phone ва language-ро танҳо соҳиб мебинад.
 export function toAccount(row, viewerId) {
   return {
     id: row.id,
@@ -17,7 +18,9 @@ export function toAccount(row, viewerId) {
     avatarMediaId: row.profile?.avatarMediaId ?? null,
     ...(row.id === viewerId
       ? {
-          email: row.email,
+          email: realEmail(row),
+          emailVerified: row.emailVerified,
+          phone: row.phone,
           language: row.profile?.language,
           theme: row.profile?.theme,
           timeZone: row.profile?.timeZone ?? null,
@@ -42,14 +45,20 @@ export async function acceptWaiting(tx, id) {
 
 export function createAccountService(db) {
   return {
-    // Route надорад: signup.js онро танҳо баъди тасдиқи почта даъват мекунад.
+    // Route надорад: signup.js онро танҳо баъди тасдиқи почта ё телефон даъват мекунад.
     async create(input) {
-      if (!input?.username || !input?.email || !input?.passwordHash)
+      if (
+        !input?.username ||
+        !(input.email || input.phone) ||
+        !input.passwordHash
+      )
         throw new Error("INVALID_ACCOUNT_INPUT");
       const row = await db.account.create({
         data: {
           username: input.username,
-          email: input.email,
+          email: input.email ?? noEmail(),
+          emailVerified: Boolean(input.email),
+          phone: input.phone ?? null,
           passwordHash: input.passwordHash,
           birthDate: input.birthDate ? new Date(input.birthDate) : null,
           profile: {

@@ -75,7 +75,7 @@ export function LoginForm({
         {add ? t.auth.login.addTitle : t.auth.login.title}
       </h1>
       <Field
-        label={t.auth.username}
+        label={t.auth.loginName}
         name="username"
         autoComplete="username"
         autoCapitalize="none"

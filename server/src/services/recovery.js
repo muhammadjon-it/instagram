@@ -1,8 +1,11 @@
 import { recoveryMail } from "../mail/templates.js";
+import { createSmsDelivery } from "../sms/deliver.js";
+import { codeText } from "../sms/texts.js";
 import { AppError, appError, invalid, tooMany } from "../utils/errors.js";
 import { canEnter, lockAccount } from "./accountState.js";
 import { LANGUAGES, passwordError } from "./authRules.js";
 import { createChallengeService } from "./challenges.js";
+import { readLogin } from "./loginName.js";
 import { hashPassword } from "./password.js";
 import { endSessions } from "./sessions.js";
 import { createThrottle } from "./throttle.js";
@@ -17,11 +20,16 @@ export function createRecoveryService(ctx) {
   const throttle = createThrottle({ db, now });
   const tickets = createTickets({ now });
   const challenges = createChallengeService(ctx);
-  const keyOf = ({ accountId, login }) => `recovery:${accountId ?? login}`;
+  const deliver = createSmsDelivery(ctx);
+  // Рақам ҳисоби худро дорад: вагарна манъ нишон медод, ки рақам аз они кадом ном аст.
+  const keyOf = ({ accountId, login }) =>
+    `recovery:${(readLogin(login).phone ? null : accountId) ?? login}`;
 
   async function send({ login, language, token, renew }) {
+    const { phone, where } = readLogin(login);
     const row = await db.account.findFirst({
-      where: { OR: [{ username: login }, { email: login }] },
+      // Рақам навишта шуд: танҳо соҳиби рақам, бо SMS.
+      where: phone ? { phone } : where,
       include: { profile: true },
     });
     const account = canEnter(row, now()) ? row : null;
@@ -35,7 +43,13 @@ export function createRecoveryService(ctx) {
       purpose: PURPOSE,
       token,
       email: login,
-      to: account?.email ?? null,
+      ...(phone && {
+        digits: 4,
+        deliver: (code) =>
+          deliver(phone, codeText(lang, code), { real: Boolean(account) }),
+      }),
+      // Ҳисоби бо SMS сохташуда шояд почта надорад (R-283).
+      to: account?.emailVerified ? account.email : null,
       payload,
       renew,
       mail: (code) => recoveryMail(lang, code),
@@ -48,7 +62,7 @@ export function createRecoveryService(ctx) {
       if (typeof login !== "string" || !login.trim())
         throw invalid("login", "REQUIRED");
       if (login.trim().length > 254) throw invalid("login", "TOO_LONG");
-      return send({ login: login.trim().toLowerCase(), language, token });
+      return send({ login: readLogin(login).key, language, token });
     },
 
     async resend({ language, token }) {
@@ -89,7 +103,7 @@ export function createRecoveryService(ctx) {
     async setPassword({ password, ticketToken }) {
       const ticket = await tickets.require(db, "RESET", ticketToken);
       const { accountId } = ticket;
-      const { username } = await db.account.findUniqueOrThrow({
+      const { username, email, phone } = await db.account.findUniqueOrThrow({
         where: { id: accountId },
       });
       const problem = passwordError(password, username);
@@ -105,7 +119,12 @@ export function createRecoveryService(ctx) {
         });
         await tx.authTicket.deleteMany({ where: { accountId } });
         // Танҳо манъи вуруд бардошта мешавад, ҳисоби хатоҳои 2FA мемонад.
-        await throttle.clear(username, tx);
+        await throttle.clear(
+          [username, email, phone ?? username].map(
+            (name) => readLogin(name).key,
+          ),
+          tx,
+        );
         return endSessions(tx, accountId);
       });
     },

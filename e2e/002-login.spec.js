@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { alert } from "./helpers.js";
 
-const username = (page) => page.getByLabel("Username", { exact: true });
+const username = (page) =>
+  page.getByLabel("Username, phone or email", { exact: true });
 const password = (page) => page.getByLabel("Password", { exact: true });
 const submit = (page) => page.getByRole("button", { name: "Log in" });
 
@@ -49,7 +50,7 @@ test("[002-AC11] wrong name and wrong password look the same", async ({
     await page.goto("/login");
     await fill(page, name, "wrong-one");
     await submit(page).click();
-    await expect(alert(page)).toHaveText("Wrong username or password");
+    await expect(alert(page)).toHaveText("Wrong login or password");
     await expect(username(page)).toHaveValue(name);
   }
 });
@@ -89,7 +90,9 @@ test("[002-AC16] language switch keeps typed text", async ({ page }) => {
   await fill(page, "ali", "half");
   await page.getByRole("combobox").selectOption("tg");
   await expect(page.getByRole("button", { name: "Ворид шудан" })).toBeVisible();
-  await expect(page.getByLabel("Номи корбар")).toHaveValue("ali");
+  await expect(page.getByLabel("Номи корбар, рақам ё почта")).toHaveValue(
+    "ali",
+  );
   await expect(page.getByLabel("Парол", { exact: true })).toHaveValue("half");
 });
 

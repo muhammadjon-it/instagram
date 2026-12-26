@@ -29,7 +29,7 @@ async function fill(page, changes = {}) {
     year: "2000",
     ...changes,
   };
-  for (const name of ["Email", "Password", "Username"])
+  for (const name of ["Mobile number or email", "Password", "Username"])
     await box(page, name).fill(form[name]);
   await box(page, "Day").selectOption("1");
   await box(page, "Month").selectOption("1");
@@ -37,7 +37,7 @@ async function fill(page, changes = {}) {
   return form;
 }
 async function logIn(page, name, secret) {
-  await box(page, "Username").fill(name);
+  await box(page, "Username, phone or email").fill(name);
   await box(page, "Password").fill(secret);
   await submit(page).click();
 }
@@ -46,7 +46,7 @@ test("login page and its states", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL("/login");
   await shot(page, 1, 42);
-  await box(page, "Username").focus();
+  await box(page, "Username, phone or email").focus();
   await page.keyboard.press("Tab");
   await shot(page, 29);
   await logIn(page, "ali", "wrong-pass");
@@ -65,7 +65,7 @@ test("login page and its states", async ({ page }) => {
   await logIn(page, "ali", "sanjish-2026");
   await expect(alert(page)).toBeVisible();
   await shot(page, 26);
-  await box(page, "Username").fill("typed_text");
+  await box(page, "Username, phone or email").fill("typed_text");
   await page
     .getByRole("combobox", { name: /Language|Язык|Забон/ })
     .selectOption("ru");

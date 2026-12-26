@@ -10,7 +10,12 @@ import { CodeForm } from "./CodeForm";
 import { FormError } from "./FormError";
 import { PasswordField } from "./PasswordField";
 import { useSignup, type CodeSent } from "./session";
-import { checkForm, type FieldCodes, type SignupForm } from "./signupSchema";
+import {
+  checkForm,
+  splitContact,
+  type FieldCodes,
+  type SignupForm,
+} from "./signupSchema";
 import { formatTime, useCountdown } from "./useCountdown";
 
 const toCodes = (errors: Record<string, { code: string }> = {}): FieldCodes =>
@@ -18,13 +23,18 @@ const toCodes = (errors: Record<string, { code: string }> = {}): FieldCodes =>
     Object.entries(errors).map(([field, { code }]) => [field, code]),
   );
 
+// Почта ва рақам дар экран як майдонанд.
+type Values = Omit<SignupForm, "email" | "channel" | "phone"> & {
+  contact: string;
+};
+
 // onLogin: форма дар равзанаи «Иваз кардани ҳисоб» аст, аккаунти нав ба рӯйхат илова мешавад.
 export function SignupForm({ onLogin }: { onLogin?: () => void }) {
   const t = useT();
   const signup = useSignup();
   const formRef = useRef<HTMLFormElement>(null);
-  const [form, setForm] = useState<SignupForm>({
-    email: "",
+  const [form, setForm] = useState<Values>({
+    contact: "",
     password: "",
     username: "",
     birthDate: "",
@@ -42,16 +52,27 @@ export function SignupForm({ onLogin }: { onLogin?: () => void }) {
       ?.focus();
   }, [codes]);
 
-  function change(field: keyof SignupForm, value: string) {
+  function change(field: keyof Values, value: string) {
     setForm({ ...form, [field]: value });
-    if (codes[field]) setCodes({ ...codes, [field]: undefined });
+    if (field === "contact") {
+      setCodes({ ...codes, email: undefined, phone: undefined });
+      setWaitUntil(0);
+      signup.reset();
+    } else if (codes[field]) setCodes({ ...codes, [field]: undefined });
   }
-  const text = (field: keyof SignupForm) => {
+  const text = (field: keyof Values): string | undefined => {
+    if (field === "contact") {
+      if (codes.email === "REQUIRED") return t.auth.contactRequired;
+      return errorOf("phone") ?? errorOf("email");
+    }
+    return errorOf(field);
+  };
+  function errorOf(field: keyof SignupForm) {
     const code = codes[field];
     const texts: Record<string, string> = t.auth.fieldErrors[field];
     return code && (texts[code] ?? t.errors.validationFailed);
-  };
-  const input = (field: keyof SignupForm) => ({
+  }
+  const input = (field: keyof Values) => ({
     name: field,
     value: form[field],
     error: text(field),
@@ -62,10 +83,12 @@ export function SignupForm({ onLogin }: { onLogin?: () => void }) {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (signup.isPending) return;
-    const wrong = checkForm(form);
+    const { contact, ...rest } = form;
+    const body = { ...rest, ...splitContact(contact) };
+    const wrong = checkForm(body);
     setCodes(wrong);
     if (Object.keys(wrong).length) return;
-    signup.mutate(form, {
+    signup.mutate(body, {
       onSuccess: setSent,
       onError(error) {
         setCodes(toCodes(error.fieldErrors));
@@ -80,8 +103,16 @@ export function SignupForm({ onLogin }: { onLogin?: () => void }) {
     <>
       {sent && (
         <CodeForm
+          key={sent.phone ?? sent.email}
           sent={sent}
           add={Boolean(onLogin)}
+          toEmail={() => {
+            setSent(null);
+            change("contact", "");
+            requestAnimationFrame(() =>
+              formRef.current?.querySelector("input")?.focus(),
+            );
+          }}
           onBack={(errors) => {
             setSent(null);
             setCodes(toCodes(errors));
@@ -97,10 +128,12 @@ export function SignupForm({ onLogin }: { onLogin?: () => void }) {
       >
         <h1 className="mb-3 text-xl font-semibold">{t.auth.signup.title}</h1>
         <Field
-          {...input("email")}
-          label={t.auth.email}
-          type="email"
+          {...input("contact")}
+          label={t.auth.contact}
+          inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
         />
         <PasswordField {...input("password")} autoComplete="new-password" />
         <BirthDateField

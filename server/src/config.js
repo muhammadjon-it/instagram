@@ -25,6 +25,12 @@ export function loadConfig(env = process.env) {
     mediaRoot: env.MEDIA_ROOT || "./var/media",
     smtpUrl: env.SMTP_URL,
     from: env.MAIL_FROM,
+    // Zud SMS (docs/database-setup.md). Бе калид SMS ба outbox навишта мешавад.
+    sms: {
+      login: env.ZUDSMS_LOGIN,
+      key: env.ZUDSMS_HASH,
+      sender: env.ZUDSMS_SENDER,
+    },
     origins,
     totpKey: readTotpKey(env.TOTP_KEY),
     iceServers: readIceServers(env.ICE_SERVERS),

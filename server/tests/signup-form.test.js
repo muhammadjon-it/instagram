@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkForm } from "../../client/src/features/auth/signupSchema.ts";
+import {
+  checkForm,
+  splitContact,
+} from "../../client/src/features/auth/signupSchema.ts";
 import { checkSignup } from "../src/services/authRules.js";
 
 const good = {
@@ -33,6 +36,12 @@ test("[002-AC30] the form and the server name the same broken rule", () => {
     { birthDate: `${new Date().getFullYear() - 3}-01-01` },
     { displayName: "x".repeat(65) },
     { displayName: "a\u0007b" },
+    { channel: "SMS", phone: "" },
+    { channel: "SMS", phone: "90 123 45 67" },
+    { channel: "SMS", phone: "+992 (90) 123-45-67" },
+    { channel: "SMS", phone: "+79001234567" },
+    { channel: "SMS", phone: "901234567", email: "" },
+    { channel: "EMAIL", phone: "x" },
   ];
   for (const change of changes) {
     const form = { ...good, ...change };
@@ -42,6 +51,18 @@ test("[002-AC30] the form and the server name the same broken rule", () => {
     );
     assert.deepEqual(checkForm(form), expected, JSON.stringify(change));
   }
+});
+
+test("[042-AC1] one field: digits mean a phone, anything else an email", () => {
+  for (const phone of [
+    "901234567",
+    "+992 90 123-45-67",
+    " (90) 1234567 ",
+    "12",
+  ])
+    assert.deepEqual(splitContact(phone), { channel: "SMS", phone, email: "" });
+  for (const email of ["", "a@b.test", "901234567@b.test", "ali", "90a"])
+    assert.deepEqual(splitContact(email), { channel: "EMAIL", email });
 });
 
 test("[002-AC30] a misplaced dot has its own message", () => {

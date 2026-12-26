@@ -75,7 +75,7 @@ for (const width of [360, 1440])
     const username = unique();
     const email = `${username}@example.test`;
     await page.reload();
-    await page.locator("input[name=email]").fill(email);
+    await page.locator("input[name=contact]").fill(email);
     await page.locator("input[name=password]").fill("gulu-bulbul");
     await page.getByLabel("Day").selectOption("1");
     await page.getByLabel("Month").selectOption("1");

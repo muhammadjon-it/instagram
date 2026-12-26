@@ -117,7 +117,7 @@ test("[005-AC37] add an account by creating a new one, the old one stays", async
   await button(form, "I already have an account").click();
   await expect(button(form, "Log in")).toBeVisible();
   await button(form, "Create new account").click();
-  await field(form, "Email").fill(email);
+  await field(form, "Mobile number or email").fill(email);
   await field(form, "Password").fill(PASSWORD);
   await form.getByLabel("Day").selectOption("31");
   await form.getByLabel("Month").selectOption("1");
@@ -164,7 +164,9 @@ test("[005-AC39] an ended session asks for the password", async ({ page }) => {
   });
   await expect(row).toContainText("Log in again");
   await row.click();
-  await expect(field(switcher(page), "Username")).toHaveValue(first.username);
+  await expect(field(switcher(page), "Username, phone or email")).toHaveValue(
+    first.username,
+  );
   await field(switcher(page), "Password").fill(PASSWORD);
   await button(switcher(page), "Log in").click();
   await inside(page, first);

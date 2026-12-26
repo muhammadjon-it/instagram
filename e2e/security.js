@@ -49,7 +49,7 @@ export async function enableEmail(page, account) {
 }
 
 export async function logIn(page, username, password = PASSWORD) {
-  await field(page, "Username").fill(username);
+  await field(page, "Username, phone or email").fill(username);
   await field(page, "Password").fill(password);
   await button(page, "Log in").click();
 }

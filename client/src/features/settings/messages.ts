@@ -152,6 +152,13 @@ export default {
       download: "Боргирии ZIP",
       part: (part: number, total: number) => `Қисми ${part} аз ${total}`,
     },
+    emailConfirm: {
+      title: "Почта илова нашудааст",
+      hint: "Шумо бо SMS сабти ном кардед. Почта барои 2FA бо Email лозим аст ва ҳангоми гум кардани рақам паролро барқарор мекунад.",
+      open: "Илова кардани почта",
+      send: "Фиристодани рамз",
+      done: "Почта илова шуд",
+    },
     account: {
       deactivate: "Хомӯш кардани ҳисоб",
       deactivateHint:
@@ -334,6 +341,13 @@ export default {
       download: "Скачать ZIP",
       part: (part: number, total: number) => `Часть ${part} из ${total}`,
     },
+    emailConfirm: {
+      title: "Почта не добавлена",
+      hint: "Вы зарегистрировались по SMS. Почта нужна для 2FA по Email и поможет восстановить пароль, если вы потеряете номер.",
+      open: "Добавить почту",
+      send: "Отправить код",
+      done: "Почта добавлена",
+    },
     account: {
       deactivate: "Отключить аккаунт",
       deactivateHint:
@@ -515,6 +529,13 @@ export default {
       ready: "The archive is ready. The link works for 10 minutes.",
       download: "Download ZIP",
       part: (part: number, total: number) => `Part ${part} of ${total}`,
+    },
+    emailConfirm: {
+      title: "No email yet",
+      hint: "You signed up by SMS. An email is needed for 2FA by email and helps you reset the password if you lose your number.",
+      open: "Add email",
+      send: "Send the code",
+      done: "Email added",
     },
     account: {
       deactivate: "Deactivate account",

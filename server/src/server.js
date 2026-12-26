@@ -6,6 +6,7 @@ import { loadConfig } from "./config.js";
 import { createLive } from "./live.js";
 import { getDb } from "./db/client.js";
 import { createMailer } from "./mail/mailer.js";
+import { createSms } from "./sms/sms.js";
 import { createSafeLogger } from "./utils/logger.js";
 import { createMediaPipeline } from "./media/pipeline.js";
 import { createPrivateStorage } from "./media/storage.js";
@@ -37,6 +38,7 @@ export function createStack({
   callRingMs,
   callGraceMs,
   mailer = createMailer(config),
+  sms = createSms(config),
 } = {}) {
   const logger = createSafeLogger(write);
   const storage = createPrivateStorage({ root: config.mediaRoot });
@@ -83,6 +85,7 @@ export function createStack({
     uploads,
     now,
     mailer,
+    sms,
     live,
     chatEvents,
     rankedLists: createRankedLists({ now }),

@@ -16,7 +16,10 @@ export type Account = {
   avatarMediaId: string | null;
   accountType: "PERSONAL" | "BUSINESS";
   visibility: "PUBLIC" | "PRIVATE";
-  email: string;
+  // null: ҳисоб бо SMS сохта шуд, почта ҳанӯз нест
+  email: string | null;
+  emailVerified: boolean;
+  phone: string | null;
   language: Locale;
   theme: Theme;
   // null: минтақаи браузер
@@ -129,7 +132,10 @@ export function useLogout() {
   });
 }
 
-export type CodeSent = { email: string; resendInSeconds: number };
+// phone: рамзи 4-рақама бо SMS рафт, вагарна рамзи 6-рақама ба почта.
+export type CodeSent = (
+  { email: string; phone?: undefined } | { phone: string; email?: undefined }
+) & { resendInSeconds: number };
 
 export function useSignup() {
   const { locale } = useLocale();
