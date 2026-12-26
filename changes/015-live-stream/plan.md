@@ -86,17 +86,17 @@ created: 2026-12-26
 
 - [ ] T0 — Шарти оғоз: 013 ва 014 дар `vahob`, тестҳо сабз, spec, нақша ва `mediasoup` тасдиқшуда, коди камераи 014 дида шуд (D15)
 - [ ] T1 — Прототип дар папкаи алоҳида, ба `main` намеравад: як пахшкунанда, ду тамошобин, як меҳмон ва сабти 5-дақиқа дар Chrome. Чен мекунем: таъхир, процессор, хотира, сабт дар табби пинҳон. Натиҷа ва ADR-и нав · AC: 015-AC8, 015-AC31
-- [ ] T2 — Migration, `liveAccess.js`, танзимҳо · AC: 015-AC4, 015-AC9 · files: prisma/, server/src/services/liveAccess.js, server/tests/integration/015-access.test.js
-- [ ] T3 — Оғоз, анҷом, ҳад, 4 соат, 60 сония · AC: 015-AC2, 015-AC4, 015-AC7, 015-AC24, 015-AC28 · files: server/src/services/live.js, server/tests/integration/015-life.test.js
-- [ ] T4 — Ҳуҷраи медиаӣ ва воридшавӣ, ҳадди 50, баровардани фаврӣ · AC: 015-AC8–AC11, 015-AC17, 015-AC29–AC31 · files: server/src/liveRoom/, server/tests/integration/015-room.test.js
-- [ ] T5 — Шарҳ, дил, савол дар сервер · AC: 015-AC12–AC16 · files: server/src/services/liveComment.js, server/tests/integration/015-comments.test.js
-- [ ] T6 — Меҳмонон дар сервер · AC: 015-AC19–AC23 · files: server/src/services/liveGuest.js, server/tests/integration/015-guests.test.js
-- [ ] T7 — Огоҳинома, навори Stories, нишонаи LIVE, корти Direct · AC: 015-AC5, 015-AC6, 015-AC18 · files: server/src/services/{notify,storyBar,card}.js, server/tests/integration/015-notify.test.js
-- [ ] T8 — Сабт: қисмҳо, якҷоякунӣ, 30 рӯз, буридан барои Reel, ҳазфи ҳисоб, экспорт · AC: 015-AC25–AC27, 015-AC32 · files: server/src/services/liveRecording.js, server/tests/integration/015-recording.test.js
-- [ ] T9 — Экрани омодагӣ ва пахшкунанда · AC: 015-AC1–AC4, 015-AC7, 015-AC14, 015-AC24 · files: client/src/features/live/, e2e/015-host.spec.js
-- [ ] T10 — Экрани тамошобин: видео, шарҳ, дил, савол, Retry, «Эфир пур аст» · AC: 015-AC8–AC18, 015-AC28, 015-AC29 · files: client/src/features/live/, e2e/015-watch.spec.js
-- [ ] T11 — Меҳмонон дар браузер: розигӣ, тақсими экран, огоҳии Block · AC: 015-AC19–AC23 · files: client/src/features/live/, e2e/015-guests.spec.js
-- [ ] T12 — Сабт дар браузер, Archive, боргирӣ, Reel · AC: 015-AC25–AC27 · files: client/src/features/live/, e2e/015-recording.spec.js
+- [ ] T2 (код тайёр, тест нест) — Migration, `liveAccess.js`, танзимҳо · AC: 015-AC4, 015-AC9 · files: prisma/, server/src/services/liveAccess.js, server/tests/integration/015-access.test.js
+- [ ] T3 (код тайёр, тест нест) — Оғоз, анҷом, ҳад, 4 соат, 60 сония · AC: 015-AC2, 015-AC4, 015-AC7, 015-AC24, 015-AC28 · files: server/src/services/live.js, server/tests/integration/015-life.test.js
+- [ ] T4 (код тайёр, тест нест) — Ҳуҷраи медиаӣ ва воридшавӣ, ҳадди 50, баровардани фаврӣ · AC: 015-AC8–AC11, 015-AC17, 015-AC29–AC31 · files: server/src/liveRoom/, server/tests/integration/015-room.test.js
+- [ ] T5 (код тайёр, тест нест) — Шарҳ, дил, савол дар сервер · AC: 015-AC12–AC16 · files: server/src/services/liveComment.js, server/tests/integration/015-comments.test.js
+- [ ] T6 (код тайёр, тест нест) — Меҳмонон дар сервер · AC: 015-AC19–AC23 · files: server/src/services/liveGuest.js, server/tests/integration/015-guests.test.js
+- [ ] T7 (код тайёр, тест нест) — Огоҳинома, навори Stories, нишонаи LIVE, корти Direct · AC: 015-AC5, 015-AC6, 015-AC18 · files: server/src/services/{notify,storyBar,card}.js, server/tests/integration/015-notify.test.js
+- [ ] T8 (код тайёр, тест нест) — Сабт: қисмҳо, якҷоякунӣ, 30 рӯз, буридан барои Reel, ҳазфи ҳисоб, экспорт · AC: 015-AC25–AC27, 015-AC32 · files: server/src/services/liveRecording.js, server/tests/integration/015-recording.test.js
+- [ ] T9 (код тайёр, тест нест) — Экрани омодагӣ ва пахшкунанда · AC: 015-AC1–AC4, 015-AC7, 015-AC14, 015-AC24 · files: client/src/features/live/, e2e/015-host.spec.js
+- [ ] T10 (код тайёр, тест нест) — Экрани тамошобин: видео, шарҳ, дил, савол, Retry, «Эфир пур аст» · AC: 015-AC8–AC18, 015-AC28, 015-AC29 · files: client/src/features/live/, e2e/015-watch.spec.js
+- [ ] T11 (код тайёр, тест нест) — Меҳмонон дар браузер: розигӣ, тақсими экран, огоҳии Block · AC: 015-AC19–AC23 · files: client/src/features/live/, e2e/015-guests.spec.js
+- [ ] T12 (код тайёр, тест нест) — Сабт дар браузер, Archive, боргирӣ, Reel · AC: 015-AC25–AC27 · files: client/src/features/live/, e2e/015-recording.spec.js
 - [ ] T13 — 360 ва 1440 px, се забон, торик, клавиатура, роҳи пурра бо 4 браузер, specs ва evidence · AC: 015-AC33 · files: e2e/015-{layout,path}.spec.js, specs/live.md, changes/015-live-stream/evidence.md
 
 Тартиб: T0 → T1 → T2 → T3 → T4 → (T5, T6, T7, T8) → T9 → T10 → T11 → T12 → T13. Агар вақт кам бошад, баъди T10 эфири оддӣ бо шарҳ ва дил аллакай кор мекунад. Меҳмонон (T6, T11) ва сабт (T8, T12) баъд илова мешаванд, вале то онҳо 015 «тайёр» ҳисоб намешавад.
@@ -129,3 +129,7 @@ Chrome камераи сохта дорад (`--use-fake-device-for-media-stream
 
 - 2026-12-26 — навишта шуд. Ваҳоб гуфт, ки код баъди тайёр шудани 013 ва 014 сар мешавад. Тасдиқи spec, нақша ва `mediasoup`-ро интизор аст.
 - 2026-12-26 — Ваҳоб spec, нақша ва `mediasoup`-ро тасдиқ кард. Барои T0 мондааст: 013 ва 014 дар `vahob`, розигии Муҳаммадҷон ба `mediasoup`.
+- 2026-12-26 — Ваҳоб гуфт: аввал бе тест, зудтар. Коди T2–T12 навишта шуд, тестҳои `[015-ACn]` нестанд, пас вазифаҳо қайд нашудаанд. Прототипи алоҳида (T1) сохта нашуд: худи эфир дар Chrome бо камераи сохта ва ду ҳисоб санҷида шуд.
+  - Кор кард: оғоз, тамошо, шарҳ, дил, савол дар экран, меҳмон бо дархост, аз нав кушодани саҳифаи пахшкунанда, Block (0,4 сония), хориҷ кардан, натиҷа, сабт, Reel, корти Direct, огоҳинома, LIVE дар навор.
+  - Санҷида нашуд: эфири Close Friends, даъват, меҳмони дуюм ва сеюм, ҳадди 50, огоҳии Block бо меҳмон, анҷоми 4 соат, 60 сония, нест шудани файл баъди 30 рӯз, экспорт ва ҳазфи ҳисоб, намуди торик, клавиатура, камераи воқеӣ.
+  - Фарқ аз нақша: ҳуқуқ ба ҷои hook-ҳо (D5) ҳар 2 сония санҷида мешавад, пас файлҳои Block, Close Friends ва Settings дахл нашуданд; ҳадди тамошобин дар хотираи ҳуҷра аст, на бо қулфи база (сервер як раванда аст); меҳмонон дар `services/live.js`, на дар файли алоҳида; сабт дар худи `MEDIA_ROOT`, на дар папкаи `live/`.

@@ -76,7 +76,8 @@ export type Story = {
 };
 export type BarAccount = Account & { ring: Ring };
 type BarPage = {
-  own: { ring: Ring };
+  own: { ring: Ring; liveId: string | null };
+  lives: (Account & { liveId: string })[]; // танҳо дар саҳифаи якум
   accounts: BarAccount[];
   nextCursor: string | null;
 };

@@ -1,10 +1,11 @@
 import { forbidden, invalid } from "../utils/errors.js";
 import { viewablePosts } from "./access.js";
 import { postInclude, toMedia, toPostDto } from "./publication.js";
+import { viewableLives } from "./liveAccess.js";
 import { notBlocked } from "./relations.js";
 import { activeStories } from "./storyAccess.js";
 
-export const CARD_KINDS = ["POST", "REEL", "STORY", "PROFILE"];
+export const CARD_KINDS = ["POST", "REEL", "STORY", "PROFILE", "LIVE"];
 
 const toPerson = (row) => ({
   id: row.id,
@@ -58,6 +59,19 @@ const readers = {
       media: row.media && toMedia(row.media),
     }));
   },
+  // Баъди анҷом корт мемонад, вале «Эфир тамом шуд» менависад (015-AC18).
+  async LIVE(db, viewerId, ids) {
+    const rows = await db.live.findMany({
+      where: { AND: [{ id: { in: ids } }, viewableLives(viewerId)] },
+      include: { owner: postInclude.author },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      author: toPerson(row.owner),
+      title: row.title,
+      ended: row.status === "ENDED",
+    }));
+  },
   async PROFILE(db, viewerId, ids) {
     const rows = await db.account.findMany({
       where: { id: { in: ids }, ...notBlocked(viewerId) },
@@ -103,6 +117,18 @@ export async function requireCard(db, senderId, card) {
   if (!CARD_KINDS.includes(card?.kind) || typeof card.id !== "string")
     throw invalid("card");
   if (!(await readers[card.kind](db, senderId, [card.id])).length)
+    throw forbidden();
+  // Эфири Close Friends-ро танҳо пахшкунанда мефиристад (015-AC18).
+  if (
+    card.kind === "LIVE" &&
+    !(await db.live.count({
+      where: {
+        id: card.id,
+        status: "LIVE",
+        OR: [{ audience: "ALL" }, { ownerId: senderId }],
+      },
+    }))
+  )
     throw forbidden();
   return { cardKind: card.kind, cardId: card.id };
 }

@@ -3,6 +3,7 @@ import { viewablePosts } from "./access.js";
 import { afterCursor, toCursor } from "./cursor.js";
 import { toMedia } from "./publication.js";
 import { notBlocked } from "./relations.js";
+import { viewableLives } from "./liveAccess.js";
 import { activeStories } from "./storyAccess.js";
 
 const PAGE = 20;
@@ -19,6 +20,8 @@ const visible = (recipientId) => ({
     { story: { authorId: recipientId } },
     { story: activeStories(recipientId) },
   ],
+  // Эфири хусусӣ баъди аз Close Friends баромадан дар рӯйхат намемонад (R-138).
+  AND: { OR: [{ liveId: null }, { live: viewableLives(recipientId) }] },
 });
 
 export const countUnread = (db, accountId) =>
@@ -107,6 +110,7 @@ export function createNotificationService(db) {
               username: story.author.username,
               media: story.media && toMedia(story.media),
             },
+            liveId: row.liveId,
             available: !row.postId || Boolean(post),
             text:
               post &&

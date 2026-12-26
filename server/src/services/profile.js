@@ -13,6 +13,7 @@ import { publicBusiness } from "./business.js";
 import { canReadPrivateMedia } from "./permissions.js";
 import { toRestriction } from "./restriction.js";
 import { hasReposts } from "./repost.js";
+import { activeLives } from "./liveAccess.js";
 import { readRings } from "./storyAccess.js";
 
 const LANGUAGES = new Set(["tg", "ru", "en"]);
@@ -146,6 +147,7 @@ export function createProfileService(db) {
       return {
         ...profile,
         ring: null,
+        liveId: null,
         note: null,
         bio: null,
         links: [],
@@ -174,6 +176,7 @@ export function createProfileService(db) {
       followers,
       following,
       requests,
+      [live],
     ] = await Promise.all([
       canView &&
         db.post.count({ where: taggedPosts(row.id, viewerId), take: 1 }),
@@ -204,10 +207,12 @@ export function createProfileService(db) {
             },
           })
         : 0,
+      activeLives(db, viewerId, { id: row.id }),
     ]);
     return {
       ...profile,
       ring: rings(row.id),
+      liveId: live?.id ?? null,
       note,
       // Дар телефон бахши холӣ намебарояд (R-122). Қайди одамон дар пост ҳанӯз дар база нест.
       hasReposts: reposted,

@@ -5,6 +5,7 @@ import { Archive, ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import { InstantArchive } from "@/features/instants/InstantArchive";
+import { LiveArchive } from "@/features/live/LiveArchive";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { Empty, GridSkeleton } from "@/features/profile/ProfileTabs";
@@ -19,6 +20,7 @@ const TABS = [
   ["stories", "/archive/stories"],
   ["posts", "/archive"],
   ["instants", "/archive/instants"],
+  ["live", "/archive/live"],
 ] as const;
 
 // Сарлавҳаи се саҳифаи Бойгонӣ. Ҳар таб суроғаи худро дорад.
@@ -26,7 +28,7 @@ function ArchiveFrame({
   tab,
   children,
 }: {
-  tab: "stories" | "posts" | "instants";
+  tab: "stories" | "posts" | "instants" | "live";
   children: ReactNode;
 }) {
   const t = useT();
@@ -59,7 +61,11 @@ function ArchiveFrame({
                 : "border-transparent text-muted hover:text-ink",
             )}
           >
-            {name === "instants" ? t.instants.archive : t.stories.archive[name]}
+            {name === "instants"
+              ? t.instants.archive
+              : name === "live"
+                ? t.live.archive.tab
+                : t.stories.archive[name]}
           </SafeLink>
         ))}
       </nav>
@@ -84,6 +90,18 @@ export function InstantArchivePage() {
   return (
     <ArchiveFrame tab="instants">
       <InstantArchive />
+    </ArchiveFrame>
+  );
+}
+
+export function LiveArchivePage() {
+  const t = useT();
+  return (
+    <ArchiveFrame tab="live">
+      <p className="px-4 py-4 text-center text-xs text-muted">
+        {t.live.archive.hint}
+      </p>
+      <LiveArchive />
     </ArchiveFrame>
   );
 }

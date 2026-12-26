@@ -2,6 +2,7 @@ import { lockAccount } from "./accountState.js";
 import { dropFollows } from "./followLog.js";
 import { leaveAllGroups } from "./group.js";
 import { removeOldInstants } from "./instant.js";
+import { createLiveRecordings } from "./liveRecording.js";
 import { deletePosts, keysOf, mediaKeys, postFiles } from "./postFiles.js";
 import { removeLostRemixes } from "./remixSweep.js";
 import { createThrottle } from "./throttle.js";
@@ -40,6 +41,7 @@ export function createAccountRemoval({
         ...(await postFiles(db, { authorId: id })),
       ]),
     );
+    await createLiveRecordings({ db, storage, now, logger }).removeAll(id);
     const left = await db.$transaction(async (tx) => {
       const row = await lockAccount(tx, id);
       if (row?.state !== "DELETING" || row.deleteAt > now()) return [];
@@ -51,6 +53,10 @@ export function createAccountRemoval({
       await tx.storyView.deleteMany({ where: { accountId } });
       await tx.storyAnswer.deleteMany({ where: { accountId } });
       await tx.storyElement.deleteMany({ where: { accountId } });
+      await tx.live.deleteMany({ where: { ownerId: id } });
+      await tx.liveComment.deleteMany({ where: { authorId: id } });
+      await tx.liveViewer.deleteMany({ where: { accountId } });
+      await tx.liveGuest.deleteMany({ where: { accountId } });
       await tx.closeFriend.deleteMany({
         where: { OR: [{ ownerId: id }, { friendId: id }] },
       });

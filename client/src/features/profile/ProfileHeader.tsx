@@ -18,6 +18,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { ContactDialog, hasContact } from "@/features/business/ContactDialog";
 import { useOpenChat } from "@/features/direct/NewMessage";
+import { LiveBadge } from "@/features/live/LiveBadge";
 import { ProfileNote } from "@/features/notes/ProfileNote";
 import { LogoutDialog } from "@/features/settings/LogoutDialog";
 import { useLeave } from "@/features/settings/MoreItems";
@@ -317,7 +318,7 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
 function ProfilePhoto({ profile }: { profile: Profile }) {
   const t = useT();
   const label = useRingLabel();
-  const { id, username, isOwner, ring = null } = profile;
+  const { id, username, isOwner, ring = null, liveId } = profile;
   const photo = (
     <RingAvatar
       name={username}
@@ -327,6 +328,18 @@ function ProfilePhoto({ profile }: { profile: Profile }) {
       width="p-0.5 md:p-1"
     />
   );
+  // Эфири зинда аз Story пештар меистад (015-AC6).
+  if (liveId)
+    return (
+      <SafeLink
+        href={`/live/${liveId}`}
+        aria-label={t.live.watch(username)}
+        className="relative block shrink-0 rounded-full p-1 ring-3 ring-badge"
+      >
+        {photo}
+        <LiveBadge className="absolute -bottom-2 left-1/2 -translate-x-1/2" />
+      </SafeLink>
+    );
   // Бо ҳалқа акс Story-ро мекушояд. Худи акс дар «Таҳрири профил» низ иваз мешавад.
   if (ring)
     return (

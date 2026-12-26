@@ -56,6 +56,7 @@ enum CardKind {
   REEL
   STORY
   PROFILE
+  LIVE
 }
 
 // Reel навъи пост аст (ADR-0033)
@@ -119,6 +120,8 @@ enum NotificationKind {
   MESSAGE
   STORY_REPLY
   POST_TAG
+  LIVE_STARTED
+  LIVE_INVITE
 }
 
 enum StoryAudience {
@@ -245,6 +248,10 @@ model Account {
   scheduledMessages  ScheduledMessage[]
   instants           Instant[]
   receivedInstants   InstantRecipient[]
+  lives              Live[]
+  liveViews          LiveViewer[]
+  liveGuests         LiveGuest[]
+  liveComments       LiveComment[]
 
   @@index([state, deleteAt])
 }
@@ -542,6 +549,7 @@ model Notification {
   postId      String?
   commentId   String?
   storyId     String?
+  liveId      String?
   active      Boolean          @default(true)
   readAt      DateTime?
   createdAt   DateTime         @default(now())
@@ -550,8 +558,10 @@ model Notification {
   post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
   comment     Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
   story       Story?           @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  live        Live?            @relation(fields: [liveId], references: [id], onDelete: Cascade)
 
   @@unique([recipientId, actorId, kind, targetKey])
+  @@index([liveId])
   @@index([recipientId, createdAt, id])
   @@index([actorId])
   @@index([postId])
@@ -1209,4 +1219,115 @@ model InstantRecipient {
 
   @@id([instantId, accountId])
   @@index([accountId, openedAt])
+}
+
+enum LiveStatus {
+  LIVE
+  ENDED
+}
+
+enum LiveGuestStatus {
+  INVITED
+  REQUESTED
+  JOINED
+  LEFT
+  REMOVED
+  DECLINED
+}
+
+enum LiveCommentKind {
+  COMMENT
+  QUESTION
+}
+
+enum LiveRecordingState {
+  RECORDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+// Эфири зинда (015). Як ҳисоб дар як вақт танҳо як эфир: index-и қисмӣ дар migration.
+model Live {
+  id              String         @id @default(cuid())
+  ownerId         String
+  title           String?
+  audience        StoryAudience  @default(ALL)
+  status          LiveStatus     @default(LIVE)
+  startedAt       DateTime       @default(now())
+  endedAt         DateTime?
+  endReason       String?
+  hearts          Int            @default(0)
+  commentsOff     Boolean        @default(false)
+  pinnedCommentId String?
+  shownQuestionId String?
+  // Аз кай боз пахшкунанда пайваст нест: баъди 60 сония эфир тамом мешавад (R-141)
+  hostLostAt      DateTime?
+  owner           Account        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  viewers         LiveViewer[]
+  guests          LiveGuest[]
+  comments        LiveComment[]
+  recording       LiveRecording?
+  notifications   Notification[]
+
+  @@index([ownerId, startedAt])
+  @@index([status])
+}
+
+model LiveViewer {
+  liveId    String
+  accountId String
+  joinedAt  DateTime  @default(now())
+  removedAt DateTime?
+  live      Live      @relation(fields: [liveId], references: [id], onDelete: Cascade)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([liveId, accountId])
+  @@index([accountId])
+}
+
+model LiveGuest {
+  liveId    String
+  accountId String
+  status    LiveGuestStatus
+  updatedAt DateTime        @default(now())
+  live      Live            @relation(fields: [liveId], references: [id], onDelete: Cascade)
+  account   Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([liveId, accountId])
+  @@index([accountId])
+}
+
+model LiveComment {
+  id         String          @id @default(cuid())
+  liveId     String
+  authorId   String
+  kind       LiveCommentKind @default(COMMENT)
+  body       String
+  // Restrict ё Hidden Words: танҳо нависандааш мебинад (015-AC13)
+  hidden     Boolean         @default(false)
+  // Савол ба экран баромада буд
+  answeredAt DateTime?
+  createdAt  DateTime        @default(now())
+  live       Live            @relation(fields: [liveId], references: [id], onDelete: Cascade)
+  author     Account         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([liveId, kind, createdAt])
+  @@index([authorId])
+}
+
+// Файлҳо дар MEDIA_ROOT бо номи live-..., дар ҷадвали Media нестанд (R-140)
+model LiveRecording {
+  liveId     String             @id
+  state      LiveRecordingState @default(RECORDING)
+  parts      Int                @default(0)
+  // Қисми сабт гум шудааст
+  incomplete Boolean            @default(false)
+  fileKey    String?
+  durationMs Int?
+  size       BigInt?
+  expiresAt  DateTime?
+  live       Live               @relation(fields: [liveId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }

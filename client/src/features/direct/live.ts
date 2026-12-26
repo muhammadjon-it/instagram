@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { SESSION_KEY } from "@/features/auth/session";
 import { bindCalls } from "@/features/calls/session";
 import { INSTANTS_KEY } from "@/features/instants/api";
+import { bindLive } from "@/features/live/session";
 import {
   chatKey,
   merge,
@@ -172,6 +173,7 @@ export function useLive() {
     const live = connect(client);
     socket = live;
     const unbindCalls = bindCalls(live);
+    const unbindLive = bindLive(live, client);
     // Браузер баргашти шабакаро зудтар аз интизории Socket.IO медонад.
     const online = () => {
       if (!live.connected) live.disconnect().connect();
@@ -185,6 +187,7 @@ export function useLive() {
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
       unbindCalls();
+      unbindLive();
       live.disconnect();
       if (socket === live) socket = null;
     };

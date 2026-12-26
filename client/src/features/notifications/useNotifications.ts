@@ -32,6 +32,8 @@ export const KINDS = [
   "POST_TAG",
   "MESSAGE",
   "STORY_REPLY",
+  "LIVE_STARTED",
+  "LIVE_INVITE",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -47,6 +49,7 @@ export type Notification = {
   };
   post: { id: string; media: Media | null } | null;
   story: { id: string; username: string; media: Media | null } | null;
+  liveId: string | null;
   conversationId: string | null; // паём ва ҷавоб ба Story
   available: boolean;
   text: string | null;

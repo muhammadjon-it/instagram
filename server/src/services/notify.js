@@ -16,10 +16,12 @@ export const NOTIFICATION_KINDS = [
   "MESSAGE",
   "STORY_REPLY",
   "POST_TAG",
+  "LIVE_STARTED",
+  "LIVE_INVITE",
 ];
 
-const keyOf = ({ commentId, postId, storyId }) =>
-  commentId ?? postId ?? storyId ?? "";
+const keyOf = ({ commentId, postId, storyId, liveId }) =>
+  commentId ?? postId ?? storyId ?? liveId ?? "";
 
 // Дар ҳамон транзаксияи худи амал даъват мешавад. Такрори амал сатри нав намесозад, танҳо пинҳоншударо бармегардонад.
 export async function notify(tx, recipients, { kind, actorId, ...target }) {
@@ -42,6 +44,7 @@ export async function notify(tx, recipients, { kind, actorId, ...target }) {
       postId: target.postId ?? null,
       commentId: target.commentId ?? null,
       storyId: target.storyId ?? null,
+      liveId: target.liveId ?? null,
     })),
     skipDuplicates: true,
   });

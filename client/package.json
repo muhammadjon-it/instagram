@@ -13,6 +13,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.96.0",
+    "mediasoup-client": "3.29",
     "next": "^16.5.3",
     "radix-ui": "^1.9.1",
     "react": "^19.0.0",

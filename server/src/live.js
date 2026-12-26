@@ -51,6 +51,7 @@ export function createLive({
   const leaving = new Set();
   let events;
   let calls;
+  let rooms;
 
   // Касоне, ки ҳоло чати ин ҳисобро дар экран доранд, ҳолати навро мегиранд.
   function tellPresence(accountId) {
@@ -116,8 +117,10 @@ export function createLive({
       }
     });
     calls?.attach(socket);
+    rooms?.attach(socket);
     socket.on("disconnect", async () => {
       calls?.dropped(socket);
+      rooms?.dropped(socket);
       if (isOnline(accountId)) return;
       await touch(accountId);
       const timer = setTimeout(() => {
@@ -168,6 +171,10 @@ export function createLive({
     // Зангҳо (R-112) ҳамин пайвастро истифода мебаранд.
     useCalls(value) {
       calls = value;
+    },
+    // Эфирҳо (015) низ.
+    useRooms(value) {
+      rooms = value;
     },
     // ack: оё ақаллан як браузери ин ҳисоб паёмро гирифт.
     async emit(accountId, event, payload, { ack = false } = {}) {

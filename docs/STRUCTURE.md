@@ -27,30 +27,31 @@ prisma/                     база (муштарак)
 
 ## Папкаҳои Муҳаммадҷон
 
-| Папка          | Вазифа | Чӣ ҳаст                                  | API                                                                                                      | Саҳифаҳо                                   |
-| -------------- | ------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `auth`         | 002    | вуруд, сабти ном, сессия                 | `/api/auth`                                                                                              | `login, signup`                            |
-| `posts`        | 004    | Create, карточкаи пост, лентаи Following | `/api/posts, /api/feed`                                                                                  | `p/[id], create` |
-| `interactions` | 006    | лайк, шарҳ, захира, бознашр              | `/api/likes, /api/comments, /api/saves, /api/collections, /api/reposts, /api/reports, /api/hidden-posts` | `saved, archive`                           |
-| `stories`      | 008    | Stories, Archive, Highlights             | `/api/stories, /api/highlights, /api/close-friends`                                                                          | `stories`                                  |
-| `notes`        | R-115  | Note дар профил ва Messages              | `/api/notes`                                                                                              | `(дар direct ва профил)`                   |
-| `reels`        | 010    | плеер, Create Reel, садо, таърихи тамошо | `/api/reels, /api/audio`                                                                                 | `reels, audio, saved/audio`                |
-| `explore`      | 012    | Explore, тавсияҳо, Favorites, Hidden Words | `/api/explore, /api/recommendations, /api/favorites, /api/hidden-words` | `explore, explore/people, about, help, privacy, terms` |
-| `groups`       | 014    | чатҳои гурӯҳӣ                            | `/api/groups`                                                                                            | `(дар дохили direct)`                      |
-| `instants`     | R-136  | Instants: камера, як бор дидан, бойгонӣ  | `/api/instants`                                                                                          | `archive/instants`                         |
-| `calls`        | 014    | занги аудио ва видео                     | `/api/calls`                                                                                             | `calls`                                    |
+| Папка          | Вазифа | Чӣ ҳаст                                    | API                                                                                                      | Саҳифаҳо                                               |
+| -------------- | ------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `auth`         | 002    | вуруд, сабти ном, сессия                   | `/api/auth`                                                                                              | `login, signup`                                        |
+| `posts`        | 004    | Create, карточкаи пост, лентаи Following   | `/api/posts, /api/feed`                                                                                  | `p/[id], create`                                       |
+| `interactions` | 006    | лайк, шарҳ, захира, бознашр                | `/api/likes, /api/comments, /api/saves, /api/collections, /api/reposts, /api/reports, /api/hidden-posts` | `saved, archive`                                       |
+| `stories`      | 008    | Stories, Archive, Highlights               | `/api/stories, /api/highlights, /api/close-friends`                                                      | `stories`                                              |
+| `notes`        | R-115  | Note дар профил ва Messages                | `/api/notes`                                                                                             | `(дар direct ва профил)`                               |
+| `reels`        | 010    | плеер, Create Reel, садо, таърихи тамошо   | `/api/reels, /api/audio`                                                                                 | `reels, audio, saved/audio`                            |
+| `explore`      | 012    | Explore, тавсияҳо, Favorites, Hidden Words | `/api/explore, /api/recommendations, /api/favorites, /api/hidden-words`                                  | `explore, explore/people, about, help, privacy, terms` |
+| `groups`       | 014    | чатҳои гурӯҳӣ                              | `/api/groups`                                                                                            | `(дар дохили direct)`                                  |
+| `instants`     | R-136  | Instants: камера, як бор дидан, бойгонӣ    | `/api/instants`                                                                                          | `archive/instants`                                     |
+| `live`         | 015    | эфири зинда, меҳмонон, сабт                | `/api/live`                                                                                              | `live`, `create/live`, `archive/live`                  |
+| `calls`        | 014    | занги аудио ва видео                       | `/api/calls`                                                                                             | `calls`                                                |
 
 ## Папкаҳои Ваҳоб
 
-| Папка                          | Вазифа   | Чӣ ҳаст                        | API                                        | Саҳифаҳо               |
-| ------------------------------ | -------- | ------------------------------ | ------------------------------------------ | ---------------------- |
-| `profile`                      | 003      | профил, обуна, махфият, Block  | `/api/profiles, /api/follows, /api/blocks` | `[username]`           |
-| `settings`                     | 005      | танзимот, 2FA, парол, More     | `/api/settings, /api/security`             | `settings`             |
-| `notifications`                | 007      | огоҳиномаҳо                    | `/api/notifications`                       | `notifications`        |
-| `search`                       | 007      | ҷустуҷӯ, ҳештег, ҷой           | `/api/search`                              | `search, tags, places` |
-| `direct`                       | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages, /api/shares`        | `direct`               |
-| `business`                     | 011      | Business ва омор               | `/api/business, /api/insights`             | `business`             |
-| `live` (дар 015 сохта мешавад) | 015      | прямой эфир                    | `/api/live`                                | `live/[id]`            |
+| Папка                          | Вазифа   | Чӣ ҳаст                        | API                                              | Саҳифаҳо               |
+| ------------------------------ | -------- | ------------------------------ | ------------------------------------------------ | ---------------------- |
+| `profile`                      | 003      | профил, обуна, махфият, Block  | `/api/profiles, /api/follows, /api/blocks`       | `[username]`           |
+| `settings`                     | 005      | танзимот, 2FA, парол, More     | `/api/settings, /api/security`                   | `settings`             |
+| `notifications`                | 007      | огоҳиномаҳо                    | `/api/notifications`                             | `notifications`        |
+| `search`                       | 007      | ҷустуҷӯ, ҳештег, ҷой           | `/api/search`                                    | `search, tags, places` |
+| `direct`                       | 009, 013 | чатҳо, паёмҳо, Share, Instants | `/api/conversations, /api/messages, /api/shares` | `direct`               |
+| `business`                     | 011      | Business ва омор               | `/api/business, /api/insights`                   | `business`             |
+| `live` (дар 015 сохта мешавад) | 015      | прямой эфир                    | `/api/live`                                      | `live/[id]`            |
 
 ## Муштарак — пеш аз тағйир хабар диҳед
 

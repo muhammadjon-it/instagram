@@ -244,6 +244,23 @@ async function readData(db, accountId) {
     })),
     drafts,
     taggedIn: taggedIn.map(({ postId }) => postId),
+    lives: await db.live.findMany({
+      where: { ownerId: accountId },
+      orderBy: { startedAt: "asc" },
+      select: {
+        id: true,
+        title: true,
+        audience: true,
+        startedAt: true,
+        endedAt: true,
+        hearts: true,
+      },
+    }),
+    liveComments: await db.liveComment.findMany({
+      where: own,
+      ...order,
+      select: { liveId: true, kind: true, body: true, createdAt: true },
+    }),
     stories: stories.map((row) => ({
       ...item(row),
       audience: row.audience,
@@ -328,6 +345,17 @@ export function createExportService({
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { id: true, byteSize: true },
       });
+      // Сабтҳои эфир дар Media нестанд: ID-и онҳо бо «live:» навишта мешавад (015-AC32).
+      const recordings = await db.liveRecording.findMany({
+        where: { live: { ownerId: accountId }, state: "READY" },
+        select: { liveId: true, size: true },
+      });
+      files.push(
+        ...recordings.map((row) => ({
+          id: `live:${row.liveId}`,
+          byteSize: row.size,
+        })),
+      );
       const parts = [[]];
       let size = 0;
       for (const file of files) {
@@ -364,10 +392,27 @@ export function createExportService({
             JSON.stringify(await readData(db, accountId), null, 2),
           ),
         );
-      for (const row of rows) {
+      const recordings = await db.liveRecording.findMany({
+        where: {
+          liveId: {
+            in: ids
+              .filter((id) => id.startsWith("live:"))
+              .map((id) => id.slice(5)),
+          },
+          live: { ownerId: accountId },
+          state: "READY",
+        },
+      });
+      for (const row of [
+        ...rows.map((one) => ({ ...one, name: fileName(one) })),
+        ...recordings.map(({ liveId, fileKey }) => ({
+          objectKey: fileKey,
+          name: `live/${liveId}.${fileKey.split(".").at(-1)}`,
+        })),
+      ]) {
         const open = async () => (await storage.read(row.objectKey)).stream;
         try {
-          entries.push(await fileEntry(fileName(row), open));
+          entries.push(await fileEntry(row.name, open));
         } catch (error) {
           // Файли дар диск гумшуда набояд ҳамаи архивро боздорад.
           if (error.code !== "ENOENT") throw error;

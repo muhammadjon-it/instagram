@@ -5,6 +5,7 @@ import { Images, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMe } from "@/features/auth/session";
 import { postPath } from "@/features/posts/api";
+import { LiveBadge } from "@/features/live/LiveBadge";
 import { Thumb } from "@/features/posts/Thumb";
 import { openViewer } from "@/features/stories/viewerStore";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -31,6 +32,27 @@ export function MessageCard({
   const me = useMe();
   if (!card.available)
     return <Unavailable>{t.direct.card[card.kind]}</Unavailable>;
+  if (card.kind === "LIVE")
+    return (
+      <SafeLink href={`/live/${card.id}`} className={BOX}>
+        <span className="flex items-center gap-3 p-3 text-sm">
+          <Avatar
+            name={card.author.username}
+            mediaId={card.author.avatarMediaId}
+            className="size-11"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">
+              {card.author.username}
+            </span>
+            <span className="block truncate text-muted">
+              {card.ended ? t.live.ended : (card.title ?? t.live.card)}
+            </span>
+          </span>
+          {!card.ended && <LiveBadge />}
+        </span>
+      </SafeLink>
+    );
   if (card.kind === "POST" || card.kind === "REEL")
     return (
       <SafeLink

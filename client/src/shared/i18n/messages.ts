@@ -7,6 +7,7 @@ import stories from "@/features/stories/messages";
 import reels from "@/features/reels/messages";
 import explore from "@/features/explore/messages";
 import groups from "@/features/groups/messages";
+import live from "@/features/live/messages";
 import calls from "@/features/calls/messages";
 import profile from "@/features/profile/messages";
 import shell from "@/features/shell/messages";
@@ -35,6 +36,7 @@ const parts = {
   reels,
   explore,
   groups,
+  live,
   calls,
   profile,
   settings,

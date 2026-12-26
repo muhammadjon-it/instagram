@@ -4,6 +4,7 @@ import { createApp } from "./app.js";
 import { authenticate as sessionAuthenticate } from "./middleware/auth.js";
 import { loadConfig } from "./config.js";
 import { createLive } from "./live.js";
+import { createLiveRooms } from "./liveRoom/rooms.js";
 import { getDb } from "./db/client.js";
 import { createMailer } from "./mail/mailer.js";
 import { createSms } from "./sms/sms.js";
@@ -15,6 +16,7 @@ import { createAccountRemoval } from "./services/accountRemoval.js";
 import { createCalls } from "./services/call.js";
 import { createChatEvents } from "./services/chatEvents.js";
 import { createConversationService } from "./services/conversation.js";
+import { createLiveRecordings } from "./services/liveRecording.js";
 import { createMessageService } from "./services/message.js";
 import { createRankedLists } from "./services/rankedLists.js";
 import { createScheduler } from "./services/scheduled.js";
@@ -75,6 +77,16 @@ export function createStack({
     graceMs: callGraceMs,
   });
   live.useCalls(calls);
+  const liveRecordings = createLiveRecordings({ db, storage, now, logger });
+  const liveRooms = createLiveRooms({
+    db,
+    live,
+    config: config.broadcast,
+    recordings: liveRecordings,
+    now,
+    logger,
+  });
+  live.useRooms(liveRooms);
   const scheduler = createScheduler({ db, live, chatEvents, now, logger });
   const app = createApp({
     db,
@@ -87,6 +99,9 @@ export function createStack({
     mailer,
     sms,
     live,
+    liveRooms,
+    liveRecordings,
+    liveConfig: config.broadcast,
     chatEvents,
     rankedLists: createRankedLists({ now }),
     origins: config.origins,
@@ -101,6 +116,7 @@ export function createStack({
     storage,
     pipeline,
     live,
+    liveRooms,
     removal,
     scheduler,
     logger,
@@ -113,6 +129,7 @@ export function createStack({
       await removal.close();
       await scheduler.close();
       calls.close();
+      await liveRooms.close();
       live.close();
       await new Promise((resolve) => {
         server.close(resolve);
@@ -127,7 +144,7 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const config = loadConfig();
-  const { server, pipeline, removal, scheduler } = createStack({
+  const { server, pipeline, removal, scheduler, liveRooms } = createStack({
     db: getDb(),
     config,
   });
@@ -136,5 +153,6 @@ if (
     pipeline.start();
     removal.start();
     scheduler.start();
+    liveRooms.start();
   });
 }

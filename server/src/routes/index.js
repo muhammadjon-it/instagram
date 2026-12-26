@@ -24,6 +24,7 @@ import { groupRoutes } from "./group.routes.js";
 import { highlightRoutes } from "./highlight.routes.js";
 import { instantRoutes } from "./instant.routes.js";
 import { likeRoutes } from "./like.routes.js";
+import { liveRoutes } from "./live.routes.js";
 import { mediaRoutes } from "./media.routes.js";
 import { messageRoutes } from "./message.routes.js";
 import { noteRoutes } from "./note.routes.js";
@@ -50,6 +51,7 @@ apiRoutes.use("/auth", authRoutes);
 apiRoutes.use(requireAuth);
 
 apiRoutes.use("/uploads", uploadRoutes);
+apiRoutes.use("/live", liveRoutes);
 apiRoutes.use(readJson);
 
 apiRoutes.use("/accounts", accountRoutes);

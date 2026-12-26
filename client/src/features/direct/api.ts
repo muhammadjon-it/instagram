@@ -22,7 +22,15 @@ export type Person =
   | { id: string; deleted: true };
 export type Presence = { online: boolean; lastActiveAt: string | null } | null;
 export type Content =
-  "TEXT" | "IMAGE" | "VIDEO" | "VOICE" | "POST" | "STORY" | "PROFILE" | "EVENT";
+  | "TEXT"
+  | "IMAGE"
+  | "VIDEO"
+  | "VOICE"
+  | "POST"
+  | "STORY"
+  | "PROFILE"
+  | "LIVE"
+  | "EVENT";
 // Сатри хурди чат: гурӯҳ ё занг (014)
 export type ChatEvent =
   | {
@@ -82,7 +90,18 @@ type Author = {
   avatarMediaId: string | null;
 };
 export type Card =
-  | { kind: "POST" | "REEL" | "STORY" | "PROFILE"; available: false }
+  | {
+      kind: "POST" | "REEL" | "STORY" | "PROFILE" | "LIVE";
+      available: false;
+    }
+  | {
+      kind: "LIVE";
+      available: true;
+      id: string;
+      author: Author;
+      title: string | null;
+      ended: boolean;
+    }
   | {
       kind: "POST" | "REEL";
       available: true;
@@ -470,7 +489,7 @@ export const useChatSearch = (q: string) =>
   });
 
 export type ShareCard = {
-  kind: "POST" | "REEL" | "STORY" | "PROFILE";
+  kind: "POST" | "REEL" | "STORY" | "PROFILE" | "LIVE";
   id: string;
 };
 // Аввал дӯстон. Барои «Паёми нав» ва панели Share.

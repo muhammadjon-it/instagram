@@ -1,6 +1,14 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    liveFollowers: "Барои эфир обуначиён кофӣ нестанд",
+    liveActive: "Эфири шумо аллакай меравад",
+    liveEnded: "Эфир тамом шуд",
+    liveFull: "Эфир пур аст",
+    liveGuestsFull: "Дар эфир аллакай 3 меҳмон ҳаст",
+    liveGuestUnavailable: "Ин шахс ҳоло ба эфир ҳамроҳ шуда наметавонад",
+    liveTooFast: "Дар як сония як шарҳ фиристодан мумкин аст",
+    liveQuestionLimit: "То 3 саволи беҷавоб мумкин аст. Ҷавобро интизор шавед",
     apiUnavailable: "Пайвастшавӣ нашуд, дубора кӯшиш кунед",
     businessOnly: "Ин танҳо барои ҳисоби Business аст",
     publicRequired: "Профил бояд кушода (Public) шавад",
@@ -66,6 +74,15 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    liveFollowers: "Недостаточно подписчиков для эфира",
+    liveActive: "Ваш эфир уже идёт",
+    liveEnded: "Эфир завершён",
+    liveFull: "Эфир заполнен",
+    liveGuestsFull: "В эфире уже 3 гостя",
+    liveGuestUnavailable: "Этот человек сейчас не может присоединиться к эфиру",
+    liveTooFast: "Можно отправлять один комментарий в секунду",
+    liveQuestionLimit:
+      "Можно задать до 3 вопросов без ответа. Дождитесь ответа",
     apiUnavailable: "Не удалось подключиться, попробуйте ещё раз",
     businessOnly: "Это доступно только аккаунтам Business",
     publicRequired: "Профиль должен быть открытым (Public)",
@@ -130,6 +147,15 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    liveFollowers: "You do not have enough followers to go live",
+    liveActive: "You are already live",
+    liveEnded: "The live video has ended",
+    liveFull: "This live is full",
+    liveGuestsFull: "There are already 3 guests in the live",
+    liveGuestUnavailable: "This person cannot join the live now",
+    liveTooFast: "You can send one comment per second",
+    liveQuestionLimit:
+      "You can have up to 3 unanswered questions. Wait for an answer",
     apiUnavailable: "Couldn't connect, please try again",
     businessOnly: "This is only for Business accounts",
     publicRequired: "The profile has to be public",

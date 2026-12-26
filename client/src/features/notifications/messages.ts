@@ -32,6 +32,8 @@ export default {
       POST_TAG: "шуморо дар пост қайд кард",
       MESSAGE: "ба шумо паём навишт",
       STORY_REPLY: "ба Story-и шумо ҷавоб дод",
+      LIVE_STARTED: "эфири зинда сар кард",
+      LIVE_INVITE: "шуморо ба эфири зинда даъват кард",
     },
   },
   ru: {
@@ -67,6 +69,8 @@ export default {
       POST_TAG: "отмечает вас на публикации",
       MESSAGE: "пишет вам сообщение",
       STORY_REPLY: "отвечает на вашу историю",
+      LIVE_STARTED: "начинает прямой эфир",
+      LIVE_INVITE: "приглашает вас в прямой эфир",
     },
   },
   en: {
@@ -102,6 +106,8 @@ export default {
       POST_TAG: "tagged you in a post",
       MESSAGE: "sent you a message",
       STORY_REPLY: "replied to your story",
+      LIVE_STARTED: "started a live video",
+      LIVE_INVITE: "invited you to a live video",
     },
   },
 };

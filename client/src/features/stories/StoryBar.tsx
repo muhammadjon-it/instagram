@@ -17,10 +17,13 @@ import {
 } from "react";
 import { useMe } from "@/features/auth/session";
 import { useFail } from "@/features/interactions/api";
+import { LiveBadge } from "@/features/live/LiveBadge";
 import { LoadError } from "@/features/profile/LoadError";
 import { LoadMore } from "@/features/profile/LoadMore";
 import { useT } from "@/shared/i18n/LocaleProvider";
+import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
+import { SafeLink } from "@/shared/ui/SafeLink";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
   barAccounts,
@@ -56,6 +59,8 @@ export function StoryBar() {
       <BarSkeleton />
     );
   const own = data.pages[0].own.ring;
+  const { lives } = data.pages[0];
+  const myLive = data.pages[0].own.liveId;
   const accounts = barAccounts(data);
   const ids = accounts.map(({ id }) => id);
   return (
@@ -92,6 +97,27 @@ export function StoryBar() {
             </span>
           )}
         </li>
+        {[...(myLive ? [{ ...me, liveId: myLive }] : []), ...lives].map(
+          ({ liveId, username, avatarMediaId }) => (
+            <li key={liveId} className={cell}>
+              <SafeLink
+                href={`/live/${liveId}`}
+                className={item}
+                aria-label={t.live.watch(username)}
+              >
+                <span className="relative flex size-21.75 items-center justify-center rounded-full border-3 border-badge">
+                  <Avatar
+                    name={username}
+                    mediaId={avatarMediaId}
+                    className="size-18.75 text-2xl"
+                  />
+                  <LiveBadge className="absolute -bottom-1.5" />
+                </span>
+                <span className="w-full truncate text-center">{username}</span>
+              </SafeLink>
+            </li>
+          ),
+        )}
         {accounts.map((account, index) => (
           <li key={account.id} className={cell}>
             <button

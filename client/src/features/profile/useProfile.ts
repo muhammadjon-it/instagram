@@ -35,6 +35,7 @@ export type Profile = {
   bio: string | null;
   avatarMediaId: string | null;
   ring?: Ring; // ҳалқаи Story
+  liveId?: string | null; // эфири зинда
   note?: Note | null; // null: нест ё барои ман нест (R-153)
   links: string[];
   business: PublicBusiness | null; // null: Personal
