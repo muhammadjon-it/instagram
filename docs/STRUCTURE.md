@@ -37,6 +37,7 @@ prisma/                     база (муштарак)
 | `reels`        | 010    | плеер, Create Reel, садо, таърихи тамошо | `/api/reels, /api/audio`                                                                                 | `reels, audio, saved/audio`                |
 | `explore`      | 012    | Explore, тавсияҳо, Favorites, Hidden Words | `/api/explore, /api/recommendations, /api/favorites, /api/hidden-words` | `explore, explore/people, about, help, privacy, terms` |
 | `groups`       | 014    | чатҳои гурӯҳӣ                            | `/api/groups`                                                                                            | `(дар дохили direct)`                      |
+| `instants`     | R-136  | Instants: камера, як бор дидан, бойгонӣ  | `/api/instants`                                                                                          | `archive/instants`                         |
 | `calls`        | 014    | занги аудио ва видео                     | `/api/calls`                                                                                             | `calls`                                    |
 
 ## Папкаҳои Ваҳоб

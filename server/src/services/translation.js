@@ -1,5 +1,7 @@
 import { appError, forbidden, invalid } from "../utils/errors.js";
 import { viewablePosts } from "./access.js";
+import { readChat } from "./chatRows.js";
+import { canSee } from "./message.js";
 
 const URL_DEFAULT = "https://api.mymemory.translated.net/get";
 // Ҳадди MyMemory барои як дархост 500 байт аст.
@@ -50,6 +52,33 @@ async function ask(text, from, to) {
   throw unavailable();
 }
 
+// Ба хизмати беруна танҳо худи матн меравад: на ном, на ID.
+async function translateText(text, from, to) {
+  const lines = [];
+  for (const line of text.split("\n")) {
+    const parts = [];
+    for (const piece of pieces(line))
+      parts.push(await ask(piece.trim(), from, to));
+    lines.push(parts.join(" "));
+  }
+  return lines.join("\n");
+}
+
+// Паёми Direct (R-106). Матни чат дар хотираи сервер намемонад.
+export async function translateMessage(db, viewerId, id, language) {
+  if (!LANGUAGES.includes(language)) throw invalid("language");
+  const message = await db.message.findUnique({
+    where: { id },
+    select: { conversationId: true, seq: true, body: true },
+  });
+  const chat =
+    message && (await readChat(db, viewerId, message.conversationId));
+  if (!chat || !canSee(chat, message.seq) || !message.body) throw forbidden();
+  const from = languageOf(message.body);
+  if (!from || from === language) throw unavailable();
+  return { text: await translateText(message.body, from, language) };
+}
+
 export async function translateCaption(db, viewerId, postId, language) {
   if (!LANGUAGES.includes(language)) throw invalid("language");
   const post = await db.post.findFirst({
@@ -63,14 +92,7 @@ export async function translateCaption(db, viewerId, postId, language) {
     throw unavailable();
   const key = `${from}|${language}|${post.caption}`;
   if (cache.has(key)) return { text: cache.get(key) };
-  const lines = [];
-  for (const line of post.caption.split("\n")) {
-    const parts = [];
-    for (const piece of pieces(line))
-      parts.push(await ask(piece.trim(), from, language));
-    lines.push(parts.join(" "));
-  }
-  const text = lines.join("\n");
+  const text = await translateText(post.caption, from, language);
   cache.set(key, text);
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value);
   return { text };

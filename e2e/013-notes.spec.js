@@ -6,11 +6,6 @@ import { button } from "./posts.js";
 import { toast } from "./stories.js";
 
 test.afterAll(() => db.$disconnect());
-// Баъди сохтани экран ин сатрро бардоред.
-test.fixme(
-  true,
-  "013: экрани Note ҳанӯз сохта нашудааст, сервераш дар 013-notes.test.js",
-);
 const shot = (page, name) =>
   process.env.EVIDENCE &&
   page.screenshot({ path: `design/check/mobile/${name}.png` });
@@ -32,7 +27,7 @@ for (const [width, height] of [
   [393, 852],
   [1440, 900],
 ])
-  test(`[013-R115] [013-R153] ${width}px: write, a friend answers, a stranger and a blocked friend see nothing, gone after 24 hours`, async ({
+  test(`[013-AC13] [013-AC14] ${width}px: write, a friend answers, a stranger and a blocked friend see nothing, gone after 24 hours`, async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -107,15 +102,15 @@ for (const [width, height] of [
       where: { accountId: me.id },
       data: { expiresAt: new Date(Date.now() + 3_600_000) },
     });
-    await db.block.create({
-      data: { blockerId: me.id, blockedId: friend.id },
+    await db.restriction.create({
+      data: { ownerId: me.id, targetId: friend.id, blocked: true },
     });
     await signIn(page, friend.username);
     await page.goto("/direct");
     await expect(row(page).getByRole("listitem")).toHaveCount(1);
   });
 
-test("[013-R115] Close Friends, a new note replaces the old one, deleting", async ({
+test("[013-AC13] Close Friends, a new note replaces the old one, deleting", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });

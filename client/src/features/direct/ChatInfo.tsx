@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Play, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { GroupInfo } from "@/features/groups/GroupInfo";
 import { ReportDialog } from "@/features/interactions/ReportDialog";
 import { ConfirmDialog } from "@/features/profile/ConfirmDialog";
 import { LoadError } from "@/features/profile/LoadError";
@@ -23,8 +24,9 @@ import {
   type ChatData,
 } from "./api";
 import { Thumb } from "@/features/posts/Thumb";
+import { ChatSettings } from "./ChatOptions";
 import { MediaViewer } from "./MediaViewer";
-import { PersonAvatar, usePersonName, useSnippet } from "./people";
+import { PersonAvatar, useChatName, useSnippet } from "./people";
 
 const ROW =
   "flex min-h-13 w-full items-center px-6 text-left -outline-offset-2 hover:bg-surface";
@@ -40,7 +42,6 @@ export function ChatInfo({
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
-  const nameOf = usePersonName();
   const snippet = useSnippet();
   const restrict = useRestrict();
   const remove = useDeleteChat(chat.id, () => router.replace("/direct"));
@@ -48,14 +49,16 @@ export function ChatInfo({
     null,
   );
   const close = () => setDialog(null);
-  const { other } = chat;
-  const name = nameOf(other);
+  const { other, group } = chat;
+  const name = useChatName()(chat);
   const refresh = () => {
     client.invalidateQueries({ queryKey: chatKey(chat.id) });
     refreshChats(client);
   };
-  const lastTheirs = messages.findLast((m) => m.senderId === other.id);
-  const person = (
+  const lastTheirs = messages.findLast(
+    (m) => other && m.senderId === other.id && !m.event,
+  );
+  const person = other && (
     <>
       <PersonAvatar person={other} className="size-14 text-xl" />
       <span className="min-w-0 text-sm">
@@ -84,25 +87,29 @@ export function ChatInfo({
         </Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <section className="border-b border-line py-3">
-          <h3 className="px-6 pb-2 font-semibold">{t.direct.info.member}</h3>
-          {other.deleted ? (
-            <div className="flex items-center gap-3 px-6 py-2">{person}</div>
-          ) : (
-            <SafeLink
-              href={`/${other.username}`}
-              className="flex items-center gap-3 px-6 py-2 -outline-offset-2 hover:bg-surface"
-            >
-              {person}
-            </SafeLink>
-          )}
-        </section>
+        {group && <GroupInfo chat={chat} group={group} />}
+        {other && (
+          <section className="border-b border-line py-3">
+            <h3 className="px-6 pb-2 font-semibold">{t.direct.info.member}</h3>
+            {other.deleted ? (
+              <div className="flex items-center gap-3 px-6 py-2">{person}</div>
+            ) : (
+              <SafeLink
+                href={`/${other.username}`}
+                className="flex items-center gap-3 px-6 py-2 -outline-offset-2 hover:bg-surface"
+              >
+                {person}
+              </SafeLink>
+            )}
+          </section>
+        )}
+        <ChatSettings chat={chat} />
         <section className="border-b border-line py-3">
           <h3 className="px-6 pb-2 font-semibold">{t.direct.info.files}</h3>
           <Files id={chat.id} count={messages.length} />
         </section>
         <div className="py-2 text-sm">
-          {!other.deleted && (
+          {other && !other.deleted && (
             <>
               {!chat.blocked && (
                 <div className="px-6 py-1">
@@ -159,7 +166,7 @@ export function ChatInfo({
           onClose={close}
         />
       )}
-      {dialog === "block" && (
+      {dialog === "block" && other && (
         <ConfirmDialog
           title={
             chat.blocked

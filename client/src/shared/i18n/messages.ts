@@ -14,6 +14,9 @@ import settings from "@/features/settings/messages";
 import notifications from "@/features/notifications/messages";
 import search from "@/features/search/messages";
 import direct from "@/features/direct/messages";
+import chatExtras from "@/features/direct/extraMessages";
+import notes from "@/features/notes/messages";
+import instants from "@/features/instants/messages";
 import business from "@/features/business/messages";
 import common from "./common";
 import errors from "./errors";
@@ -39,6 +42,9 @@ const parts = {
   notifications,
   search,
   direct,
+  chatExtras,
+  notes,
+  instants,
   business,
 };
 

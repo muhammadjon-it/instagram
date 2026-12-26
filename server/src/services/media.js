@@ -23,6 +23,21 @@ async function openMedia(db, id, viewerId) {
         where: {
           conversation: { participants: { some: { accountId: viewerId } } },
         },
+        select: {
+          seq: true,
+          conversation: {
+            select: {
+              participants: {
+                where: { accountId: viewerId },
+                select: { leftSeq: true },
+              },
+            },
+          },
+        },
+        take: 1,
+      },
+      groupPhotos: {
+        where: { participants: { some: { accountId: viewerId } } },
         select: { id: true },
         take: 1,
       },
@@ -47,11 +62,18 @@ async function openMedia(db, id, viewerId) {
     isVisible(media.owner) &&
     media.owner.profile?.avatarMediaId === id &&
     !media.owner.restrictions.length;
+  // Файли паёми баъди баромадан аз гурӯҳ баста аст (014-AC5).
+  const inChat = media.messages.some(({ seq, conversation }) =>
+    conversation.participants.some(
+      ({ leftSeq }) => leftSeq === null || seq <= leftSeq,
+    ),
+  );
   // Қоидаи Story (24 соат, Close Friends, Highlight) дар худи дархост санҷида шуд.
   if (
     !isDraft &&
     !isAvatar &&
-    !media.messages.length &&
+    !inChat &&
+    !media.groupPhotos.length &&
     !media.stories.length
   ) {
     const open = (model, rowId, where) =>

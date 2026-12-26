@@ -22,7 +22,30 @@ export type Person =
   | { id: string; deleted: true };
 export type Presence = { online: boolean; lastActiveAt: string | null } | null;
 export type Content =
-  "TEXT" | "IMAGE" | "VIDEO" | "VOICE" | "POST" | "STORY" | "PROFILE";
+  "TEXT" | "IMAGE" | "VIDEO" | "VOICE" | "POST" | "STORY" | "PROFILE" | "EVENT";
+// Сатри хурди чат: гурӯҳ ё занг (014)
+export type ChatEvent =
+  | {
+      kind: "created" | "added" | "removed" | "left" | "renamed" | "photo";
+      targets: Person[];
+      title?: string | null;
+    }
+  | {
+      kind: "call";
+      targets: Person[];
+      video: boolean;
+      status: "ENDED" | "DECLINED" | "MISSED";
+      durationMs?: number;
+    };
+export type Member = Person & { seenSeq: number; joinedAt: string };
+export type Group = {
+  title: string | null;
+  avatarMediaId: string | null;
+  adminId: string | null;
+  left: boolean; // бинанда дигар дар гурӯҳ нест
+  members: Member[];
+};
+export type ChatTheme = "LIGHT" | "DARK" | null;
 export type Chat = {
   id: string;
   folder: "CHATS" | "REQUESTS" | "HIDDEN";
@@ -31,17 +54,24 @@ export type Chat = {
   blocked: boolean;
   canSend: boolean;
   canVoice: boolean;
-  other: Person;
+  other: Person | null; // дар гурӯҳ нест
+  group: Group | null;
+  pinned: boolean;
+  archived: boolean;
+  mutedUntil: string | null;
+  theme: ChatTheme;
   unread: number;
-  otherSeenSeq: number;
-  otherDeliveredSeq: number;
+  otherSeenSeq: number | null;
+  otherDeliveredSeq: number | null;
   presence: Presence;
   lastMessage: {
     id: string;
     seq: number;
     senderId: string;
+    sender: Person;
     content: Content;
     body: string | null;
+    event: ChatEvent | null;
     createdAt: string;
   } | null;
 };
@@ -77,6 +107,7 @@ export type Reply =
       id: string;
       seq: number;
       senderId: string;
+      sender: Person;
       content: Content;
       body: string | null;
       media: Media | null;
@@ -96,6 +127,7 @@ export type Message = Base & {
   content: Content;
   body: string | null;
   media: Media | null;
+  event: ChatEvent | null;
   card: Card | null;
   replyTo: Reply | null;
   reactions: { accountId: string; emoji: string }[];
@@ -107,6 +139,7 @@ type ListPage = {
   conversations: Chat[];
   requestCount: number;
   hiddenCount: number;
+  archivedCount: number;
   nextCursor: string | null;
 };
 type MessagesPage = { messages: AnyMessage[]; nextCursor: string | null };
@@ -120,13 +153,19 @@ export type ChatData = {
 };
 
 // hidden: дархостҳо бо калимаи Hidden Words (R-127)
-const FOLDERS = ["chats", "requests", "hidden"] as const;
+const FOLDERS = ["chats", "requests", "hidden", "archived"] as const;
 export type Folder = (typeof FOLDERS)[number];
-export const FOLDER_PATHS: Record<Chat["folder"], string> = {
-  CHATS: "/direct",
-  REQUESTS: "/direct/requests",
-  HIDDEN: "/direct/requests/hidden",
+export const FOLDER_PATHS: Record<Folder, string> = {
+  chats: "/direct",
+  requests: "/direct/requests",
+  hidden: "/direct/requests/hidden",
+  archived: "/direct/archived",
 };
+// Бойгонӣ барои сервер ҳамон CHATS аст, дар экран рӯйхати дигар (013-AC3).
+export const folderOf = (chat: Chat): Folder =>
+  chat.folder === "CHATS" && chat.archived
+    ? "archived"
+    : (chat.folder.toLowerCase() as Folder);
 const LIST = ["direct"];
 export const chatKey = (id: string) => ["direct-chat", id];
 
@@ -203,17 +242,26 @@ export function patchList(client: QueryClient, chat: Chat) {
           conversations: page.conversations.filter((row) => row.id !== chat.id),
         }));
         const { lastMessage } = chat;
-        if (lastMessage && chat.folder.toLowerCase() === folder) {
-          const index = pages.findIndex((page) =>
-            page.conversations.some(
-              (row) => row.lastMessage!.seq < lastMessage.seq,
-            ),
-          );
+        if (lastMessage && folderOf(chat) === folder) {
+          // Чатҳои маҳкам ҳамеша дар саҳифаи аввал ва болотар аз дигаронанд.
+          const pinned = folder === "chats" && chat.pinned;
+          const index = pinned
+            ? 0
+            : pages.findIndex((page) =>
+                page.conversations.some(
+                  (row) =>
+                    !(folder === "chats" && row.pinned) &&
+                    row.lastMessage!.seq < lastMessage.seq,
+                ),
+              );
           const page = pages[index < 0 ? pages.length - 1 : index];
           // Чати кӯҳнатар аз саҳифаи охирин бо саҳифаи худаш меояд.
           if (index >= 0 || !page.nextCursor)
             page.conversations = [...page.conversations, chat].sort(
-              (a, b) => b.lastMessage!.seq - a.lastMessage!.seq,
+              (a, b) =>
+                (folder === "chats"
+                  ? Number(b.pinned) - Number(a.pinned)
+                  : 0) || b.lastMessage!.seq - a.lastMessage!.seq,
             );
         }
         return { ...data, pages };
@@ -292,6 +340,54 @@ export async function seeChat(client: QueryClient, id: string) {
 export const openChat = (accountId: string) =>
   api<Chat>("/conversations", { method: "POST", body: { accountId } });
 
+// Маҳкам, Mute, бойгонӣ ва мавзӯъ: танҳо барои худам, дар ҳамаи дастгоҳҳоям (R-103, R-116).
+export type Mute = "15m" | "1h" | "8h" | "24h" | "forever";
+export function useConfigure(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      pinned?: boolean;
+      archived?: boolean;
+      mute?: Mute | null;
+      theme?: ChatTheme;
+    }) => api<Chat>(`/conversations/${id}`, { method: "PATCH", body }),
+    onSuccess(chat) {
+      patchChat(client, id, (data) => ({ ...data, chat }));
+      patchList(client, chat);
+      client.invalidateQueries({ queryKey: SESSION_KEY });
+      return refreshChats(client);
+    },
+    onError: useFail(),
+  });
+}
+
+// Паёмҳои ба вақт мондашуда (R-105)
+export type Scheduled = {
+  id: string;
+  conversationId: string;
+  body: string;
+  sendAt: string;
+  state: "WAITING" | "FAILED";
+};
+export const SCHEDULED_KEY = ["direct-scheduled"];
+export const useScheduled = (id: string) =>
+  useQuery({
+    queryKey: [...SCHEDULED_KEY, id],
+    queryFn: () =>
+      api<{ scheduled: Scheduled[] }>(`/conversations/${id}/scheduled`),
+    staleTime: 0,
+  });
+export function useScheduledAction<Input>(
+  run: (input: Input) => Promise<unknown>,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSettled: () => client.invalidateQueries({ queryKey: SCHEDULED_KEY }),
+    onError: useFail(),
+  });
+}
+
 export function useAccept(id: string) {
   const client = useQueryClient();
   return useMutation({
@@ -358,7 +454,8 @@ export type Found = {
     senderId: string;
     body: string;
     createdAt: string;
-    other: Person;
+    other: Person | null;
+    group: Group | null;
   }[];
 };
 export const useChatSearch = (q: string) =>
@@ -380,7 +477,7 @@ export const useSharePeople = (q: string) =>
   useInfiniteQuery({
     queryKey: ["share-people", q],
     queryFn: ({ pageParam }) =>
-      api<{ people: Author[]; nextCursor: string | null }>(
+      api<{ groups: Chat[]; people: Author[]; nextCursor: string | null }>(
         `/shares/people?q=${encodeURIComponent(q)}${pageParam ? `&cursor=${pageParam}` : ""}`,
       ),
     initialPageParam: null as string | null,

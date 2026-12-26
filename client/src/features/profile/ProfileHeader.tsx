@@ -18,6 +18,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { ContactDialog, hasContact } from "@/features/business/ContactDialog";
 import { useOpenChat } from "@/features/direct/NewMessage";
+import { ProfileNote } from "@/features/notes/ProfileNote";
 import { LogoutDialog } from "@/features/settings/LogoutDialog";
 import { useLeave } from "@/features/settings/MoreItems";
 import { EDIT_PROFILE } from "@/features/settings/sections";
@@ -61,9 +62,12 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
   } = profile;
   const { blocked } = restriction;
   return (
-    <header className="mx-auto flex max-w-[680px] flex-col gap-4 px-4 pt-4 pb-6 md:pt-9">
+    <header className="mx-auto flex max-w-[680px] flex-col gap-4 px-4 pt-7 pb-6 md:pt-9">
       <div className="flex items-center gap-5 md:gap-7">
-        <ProfilePhoto profile={profile} />
+        <div className="relative shrink-0">
+          <ProfileNote profile={profile} />
+          <ProfilePhoto profile={profile} />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2">
           <div className="flex items-center gap-1">
             <h1 className="text-xl leading-tight font-bold break-all md:text-2xl">

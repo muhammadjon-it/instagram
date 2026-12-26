@@ -7,6 +7,14 @@ function readTotpKey(value) {
   return key;
 }
 
+// ICE_SERVERS: рӯйхати JSON барои зангҳо, масалан [{"urls":"stun:..."}]. Холӣ: танҳо дар як шабака (R-112).
+function readIceServers(value) {
+  if (!value) return [];
+  const list = JSON.parse(value);
+  if (!Array.isArray(list)) throw new Error("ICE_SERVERS бояд рӯйхат бошад");
+  return list;
+}
+
 export function loadConfig(env = process.env) {
   const origins = (env.APP_ORIGIN || "http://localhost:3000")
     .split(",")
@@ -19,6 +27,7 @@ export function loadConfig(env = process.env) {
     from: env.MAIL_FROM,
     origins,
     totpKey: readTotpKey(env.TOTP_KEY),
+    iceServers: readIceServers(env.ICE_SERVERS),
     // Cookie-и Secure танҳо дар https кор мекунад.
     secure: origins.every((origin) => origin.startsWith("https:")),
   };

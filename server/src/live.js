@@ -50,6 +50,7 @@ export function createLive({
     Boolean(io.sockets.adapter.rooms.get(room(accountId))?.size);
   const leaving = new Set();
   let events;
+  let calls;
 
   // Касоне, ки ҳоло чати ин ҳисобро дар экран доранд, ҳолати навро мегиранд.
   function tellPresence(accountId) {
@@ -91,23 +92,32 @@ export function createLive({
       socket.data.watching = null;
       if (typeof id !== "string") return;
       try {
-        const other = await db.conversationParticipant.findFirst({
-          where: {
-            conversationId: id,
-            accountId: { not: accountId },
-            conversation: { participants: { some: { accountId } } },
+        const people = await db.conversationParticipant.findMany({
+          where: { conversationId: id },
+          select: {
+            accountId: true,
+            leftSeq: true,
+            conversation: { select: { isGroup: true } },
           },
-          select: { accountId: true },
         });
-        // Дар байн чати дигар кушода шуд.
-        if (!other || socket.data.watchTurn !== turn) return;
-        socket.data.watching = { id, otherId: other.accountId };
+        const mine = people.find((row) => row.accountId === accountId);
+        // Дар байн чати дигар кушода шуд. Касе, ки аз гурӯҳ рафт, онро намебинад.
+        if (!mine || mine.leftSeq !== null) return;
+        if (socket.data.watchTurn !== turn) return;
+        const other = people.find((row) => row.accountId !== accountId);
+        // Дар гурӯҳ Active Status нест, танҳо «чат дар экран аст».
+        socket.data.watching = {
+          id,
+          otherId: mine.conversation.isGroup ? null : other?.accountId,
+        };
         events?.presence(id, accountId, socket);
       } catch (error) {
         logger.error("live.watch_failed", { errorName: error.name });
       }
     });
+    calls?.attach(socket);
     socket.on("disconnect", async () => {
+      calls?.dropped(socket);
       if (isOnline(accountId)) return;
       await touch(accountId);
       const timer = setTimeout(() => {
@@ -121,6 +131,7 @@ export function createLive({
       await touch(accountId);
       tellPresence(accountId);
     }
+    calls?.connected(socket);
     await events?.connected(accountId);
   }
 
@@ -153,6 +164,10 @@ export function createLive({
       ),
     useEvents(value) {
       events = value;
+    },
+    // Зангҳо (R-112) ҳамин пайвастро истифода мебаранд.
+    useCalls(value) {
+      calls = value;
     },
     // ack: оё ақаллан як браузери ин ҳисоб паёмро гирифт.
     async emit(accountId, event, payload, { ack = false } = {}) {

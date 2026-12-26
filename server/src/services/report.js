@@ -1,6 +1,7 @@
 import { forbidden, invalid } from "../utils/errors.js";
 import { readChat } from "./chatRows.js";
 import { openComment } from "./comment.js";
+import { canSee } from "./message.js";
 import { readPublication } from "./publication.js";
 
 const REASONS = ["SPAM", "NUDITY", "HATE", "VIOLENCE", "FALSE_INFO", "OTHER"];
@@ -17,7 +18,7 @@ async function openMessage(db, id, viewerId) {
   const message = await db.message.findUnique({ where: { id } });
   const chat =
     message && (await readChat(db, viewerId, message.conversationId));
-  if (!chat || message.unsentAt || message.seq <= chat.clearedSeq)
+  if (!chat || message.unsentAt || message.event || !canSee(chat, message.seq))
     throw forbidden();
   return message;
 }

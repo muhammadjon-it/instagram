@@ -10,6 +10,7 @@ import { RightPanel } from "@/features/explore/RightPanel";
 import { CreateDialog } from "@/features/posts/create/CreateDialog";
 import { onHomeClick } from "@/features/posts/feedStore";
 import { CreateReel } from "@/features/reels/create/CreateReel";
+import { CallLayer } from "@/features/calls/CallLayer";
 import { Composer } from "@/features/stories/Composer";
 import { StoryViewer } from "@/features/stories/StoryViewer";
 import { useT } from "@/shared/i18n/LocaleProvider";
@@ -84,6 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CreateReel />
       <Composer />
       <StoryViewer />
+      <CallLayer />
     </>
   );
 }

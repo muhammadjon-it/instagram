@@ -23,6 +23,10 @@
 
 Баъди `git pull` ё `git merge`: `npm install`, баъд `npm run db:local`. Он маълумоти мавҷударо нест намекунад.
 
+## Занг байни ду шабака (`ICE_SERVERS`, ихтиёрӣ)
+
+Дар як компютер ё як Wi-Fi занг бе танзим кор мекунад. Байни шабакаҳои гуногун суроғаи STUN/TURN лозим аст: дар `.env` сатри `ICE_SERVERS=[{"urls":"stun:..."}]` (JSON). Браузер микрофон ва камераро танҳо дар `localhost` ё HTTPS медиҳад.
+
 ## Google Authenticator (`TOTP_KEY`)
 
 Сервер калидҳои Authenticator-ро дар база бо `TOTP_KEY` рамзгузорӣ мекунад. Бе он 2FA танҳо бо Email кор мекунад.

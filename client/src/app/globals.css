@@ -34,6 +34,21 @@
     --scroll-hover: rgb(255 255 255 / 0.4);
   }
 }
+/* Чате, ки корбар равшан кардааст, дар дохили намуди торик (R-116). */
+[data-theme] [data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f3f5f7;
+  --secondary: #f0f2f5;
+  --popover: #ffffff;
+  --line: #dbdfe4;
+  --ink: #0c1014;
+  --muted: #6a717a;
+  --danger-ink: #c7253a;
+  --link: #4150f7;
+  --scroll: rgb(0 0 0 / 0.25);
+  --scroll-hover: rgb(0 0 0 / 0.4);
+}
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #0c1014;

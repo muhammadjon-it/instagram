@@ -2,9 +2,10 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
-import { Check } from "lucide-react";
+import { Check, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { NewGroup } from "@/features/groups/NewGroup";
 import { useFail } from "@/features/interactions/api";
 import { RowsSkeleton } from "@/features/interactions/RowsSkeleton";
 import { LoadError } from "@/features/profile/LoadError";
@@ -52,6 +53,8 @@ function NewMessageDialog() {
   const query = useSharePeople(useDebounced(text));
   const start = useOpenChat();
   const people = query.data?.pages.flatMap((page) => page.people);
+  const [group, setGroup] = useState(false);
+  if (group) return <NewGroup onClose={closeNewMessage} />;
   return (
     <Dialog open onOpenChange={(open) => !open && closeNewMessage()}>
       <DialogContent title={t.direct.newMessage} className="md:w-[548px]">
@@ -68,6 +71,14 @@ function NewMessageDialog() {
               className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
             />
           </label>
+          <button
+            type="button"
+            onClick={() => setGroup(true)}
+            className="flex min-h-13 shrink-0 items-center gap-3 border-b border-line px-4 text-left text-sm font-semibold -outline-offset-2 hover:bg-surface"
+          >
+            <Users className="size-5" aria-hidden="true" />
+            {t.groups.create}
+          </button>
           <div className="min-h-0 flex-1 overflow-y-auto py-2">
             {!people ? (
               query.error ? (

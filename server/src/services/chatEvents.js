@@ -20,13 +20,16 @@ export function createChatEvents({ db, live, logger }) {
       }
     };
   const tellDelivered = (accountId, changed) => {
+    // Дар гурӯҳ «Расид» нест, танҳо «Кӣ дидааст».
     for (const { conversationId, otherId, seq } of changed)
-      live.emit(otherId, "delivered", { conversationId, accountId, seq });
+      if (otherId)
+        live.emit(otherId, "delivered", { conversationId, accountId, seq });
   };
-  const members = async (conversationId) =>
+  // active: бе касоне, ки аз гурӯҳ баромадаанд.
+  const members = async (conversationId, active = false) =>
     (
       await db.conversationParticipant.findMany({
-        where: { conversationId },
+        where: { conversationId, ...(active && { leftSeq: null }) },
         select: { accountId: true },
       })
     ).map((row) => row.accountId);
@@ -62,9 +65,20 @@ export function createChatEvents({ db, live, logger }) {
         conversation: await chats.summary(conversationId, accountId),
       });
     }),
-    seen(conversationId, accountId, { seq, otherId }) {
-      live.emit(otherId, "seen", { conversationId, accountId, seq });
-    },
+    // Ҳамаи иштирокчиён: ном, акс, admin ё рӯйхат иваз шуд.
+    everyone: quietly(async (conversationId) => {
+      for (const accountId of await members(conversationId))
+        if (live.isOnline(accountId))
+          live.emit(accountId, "conversation", {
+            conversation: await chats.summary(conversationId, accountId),
+          });
+    }),
+    seen: quietly(async (conversationId, accountId, { seq, otherId }) => {
+      const people = otherId ? [otherId] : await members(conversationId, true);
+      for (const id of people)
+        if (id !== accountId)
+          live.emit(id, "seen", { conversationId, accountId, seq });
+    }),
     connected: quietly(async (accountId) =>
       tellDelivered(accountId, await chats.delivered(accountId)),
     ),
@@ -73,10 +87,17 @@ export function createChatEvents({ db, live, logger }) {
       // Restrict ва дархости қабулнашуда Typing-ро низ пинҳон мекунанд.
       if (chat.folder !== "CHATS" || chat.blocked || chat.blockedByOther)
         return;
-      live.emit(chat.otherId, "typing", { conversationId, accountId });
+      if (chat.leftSeq !== null) return;
+      const people = chat.otherId
+        ? [chat.otherId]
+        : await members(conversationId, true);
+      for (const id of people)
+        if (id !== accountId)
+          live.emit(id, "typing", { conversationId, accountId });
     }),
     presence: quietly(async (conversationId, viewerId, socket) => {
       const { presence, other } = await chats.summary(conversationId, viewerId);
+      if (!other) return;
       socket.emit("presence", {
         conversationId,
         accountId: other.id,

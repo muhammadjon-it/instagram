@@ -27,6 +27,10 @@
 ## Муҳаммадҷон · branch `muhammadjon`
 
 - **017** (`changes/017-create-extras/`): дар кор, T1 тайёр (база, китобхонаи оҳангҳои худамон). **Ба Ваҳоб гуфтан:** migration-ҳои нав `20261226100000_create_extras` ва `20261226110000_library_file`: баъди merge `npm run db:local` ва `npx prisma generate`; `Audio.ownerId` ва `mediaId` метавонанд холӣ бошанд.
+- **013 ва 014 (2026-12-26):** ҳамаи код навишта шуд, typecheck ва build гузаштанд. **Тестҳо навишта, вале иҷро нашудаанд** (Муҳаммадҷон гуфт, то фармони ӯ тест накунем), пас ин ду вазифа ҳанӯз исбот нестанд. Тавсиф: `specs/{direct,notes,instants,calls}.md`, фарқ аз нақша дар Log-и `changes/{013-direct-extras,014-groups-calls}/plan.md`.
+  - Қадами баъдӣ: «утверждаю 013 ва 014» аз Муҳаммадҷон, баъди фармони ӯ тестҳои 017, 013, 014, баъд push.
+  - Занг: ҳолаташ дар хотираи сервер аст; байни шабакаҳои гуногун `ICE_SERVERS` ва HTTPS лозим (`docs/database-setup.md`).
+  - **Ба Ваҳоб гуфтан:** 013 дар ин ҷо сохта шуд, ӯ онро сар накунад. Migration-ҳои нав `20261226130000_direct_extras` ва `20261226140000_groups_calls`: баъди merge `npm run db:local` ва `npx prisma generate`. `Chat.other` ва `otherId` акнун метавонанд `null` бошанд (гурӯҳ). Дар файлҳои ӯ иваз шуд: `features/direct/` (қариб ҳама), `features/profile/{ProfileHeader.tsx,useProfile.ts}`, `globals.css`, `shared/i18n/{errors,messages}.ts`; сервер `live.js`, `server.js`, `config.js`, `services/{chatRows,conversation,message,chatEvents,share,report,security,accountRemoval,dataExport,media,translation}.js`.
 - **Вазифа:** 002 тайёр ва баррасӣ шуд: ҳамаи 46 AC исбот (`changes/002-app-shell-auth/report.md`). Pull Request ба `main` мондааст, матнаш `evidence/pr-body.md`.
 - **004 тайёр:** ҳамаи 16 вазифа, исбот `changes/004-posts-feed/evidence.md`. Баррасии мустақил шуд, эродҳои ҷиддӣ ислоҳ шуданд (`report.md`). Мондааст: тасдиқи қоидаи «Аслӣ» аз Муҳаммадҷон ва Pull Request ба `main`. Migration-и нав `20261224210000_post_media`: баъди merge `npm run db:local`. Қисми дуюми 004 вазифаи 017 аст.
 - **008 тайёр** (`changes/008-stories-highlights/`): Stories, тамошогар, элементҳо, Close Friends, Archive, Highlights. Тавсиф: `specs/stories.md`, исбот: `evidence.md`. Мондааст: баррасӣ.
@@ -54,7 +58,7 @@
 - **Мавқуф:** Swagger.
 - **2026-12-26, merge-и `vahob` (009, 010, 011) ба `muhammadjon`:** conflict-ҳо ҳал шуданд. Баъди merge: `npm install`, `npm install --prefix client`, `npx prisma generate` (аввал dev server-ро қатъ кунед), `npm run db:local`.
 - **012:** қисми Home-и ман бо 012-и пурраи Ваҳоб иваз шуд (merge 2026-12-26, `specs/explore.md`). `changes/012-home-feed/spec.md` (`draft`) дигар амал намекунад.
-- **013:** танҳо сервер (Note, ҷавоб ба Note, `hasReposts`, шумораи тамошо дар API). Интерфейси Note ва намуди телефон **сохта нашудааст**, гарчанде `e2e/013-mobile.spec.js`, `e2e/013-notes.spec.js` ва бахши «Телефон» дар `specs/app-shell.md` ҳастанд.
+- **013:** танҳо сервер (Note, ҷавоб ба Note, `hasReposts`, шумораи тамошо дар API). Экрани Note акнун тайёр аст. Намуди телефон (R-031) **сохта нашудааст**, гарчанде `e2e/013-mobile.spec.js` ва бахши «Телефон» дар `specs/app-shell.md` ҳастанд.
 - **Тестҳои браузер баъди merge ҳанӯз сабз нестанд:** аз 346 тест 272-тоаш рафт, камаш 20-тоаш афтод, қисми боқимонда аз камии хотира қатъ шуд. Як сабаби дидашуда: тестҳои пештара тавсияҳои навро дар лента пешбинӣ накардаанд (`article` бисёр мешавад). Боқимонда санҷида нашудааст.
 - **2026-12-26, merge-и дуюми `vahob`:** typecheck ва build гузаштанд; `npm test` 511 аз 513, боқимонда timeout-и тестҳои schema (PostgreSQL `DROP DATABASE`-ро суст иҷро мекунад). Тестҳои браузер иҷро нашуданд.
 - **Ба Ваҳоб гуфтан:** шумораи тамошо аз `PostView`-и 011 гирифта мешавад (ҳисобкунаки дуюм нест шуд). Migration-и нав `20261225160000_notes_views`. 012 (Home) ва 013-ро ман сар кардаам, пеш аз сар кардани онҳо гап занем.

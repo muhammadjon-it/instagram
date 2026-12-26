@@ -1,12 +1,14 @@
 import { Prisma } from "@prisma/client";
 import { withTransaction } from "../db/transaction.js";
-import { forbidden, invalid } from "../utils/errors.js";
+import { appError, forbidden, invalid } from "../utils/errors.js";
 import { isVisible } from "./accountState.js";
 import { countUnreadChats, lockChat, readChat, readChats } from "./chatRows.js";
 import {
   canVoice,
   contentOf,
   messageInclude,
+  readEvents,
+  seqRange,
   toMessages,
   toSender,
 } from "./message.js";
@@ -20,7 +22,25 @@ const MESSAGES = 30;
 const FILES = 24;
 const CHANGES = 200;
 const JUMP = 1000;
-const FOLDERS = ["chats", "requests", "hidden"];
+const FOLDERS = ["chats", "requests", "hidden", "archived"];
+export const MAX_PINNED = 3;
+const HOUR = 60 * 60_000;
+// То бекор кардан: санаи хеле дур, то дар ҳама ҷо як муқоиса кифоя бошад (013-AC2).
+const FOREVER = new Date("9999-12-31T00:00:00.000Z");
+const MUTES = {
+  "15m": HOUR / 4,
+  "1h": HOUR,
+  "8h": 8 * HOUR,
+  "24h": 24 * HOUR,
+};
+const THEMES = ["LIGHT", "DARK"];
+// Бойгонӣ папкаи ҷудо нест: чат дар CHATS мемонад, танҳо дар рӯйхати дигар намоён аст (013-AC3).
+const inFolder = (folder) =>
+  folder === "archived"
+    ? Prisma.sql`x."folder" = 'CHATS' AND x."archivedAt" IS NOT NULL AND x."lastSeq" IS NOT NULL`
+    : folder === "chats"
+      ? Prisma.sql`x."folder" = 'CHATS' AND x."archivedAt" IS NULL AND x."lastSeq" IS NOT NULL`
+      : Prisma.sql`x."folder" = ${folder.toUpperCase()} AND x."lastSeq" IS NOT NULL`;
 
 const readSeq = (value, field) => {
   if (value === undefined || value === "") return null;
@@ -30,18 +50,57 @@ const readSeq = (value, field) => {
 const literal = (text) => text.replace(/[\\%_]/g, "\\$&");
 
 // online: оё ҳисоб ҳоло пайвасти кушода дорад.
-export function createConversationService(db, { online = () => false } = {}) {
+export function createConversationService(
+  db,
+  { online = () => false, now = () => new Date() } = {},
+) {
   const visibleTo = (chat) => ({
     conversationId: chat.id,
     unsentAt: null,
-    seq: { gt: chat.clearedSeq },
+    seq: seqRange(chat),
   });
 
-  // Сатрҳои рӯйхат: ҳамсуҳбат, паёми охирин, ҳолати фаъолият.
+  // Иштирокчиёни ҳозираи гурӯҳҳо бо тартиби дохилшавӣ.
+  async function readMembers(chats) {
+    const ids = chats.filter((chat) => chat.isGroup).map((chat) => chat.id);
+    if (!ids.length) return () => null;
+    const rows = await db.conversationParticipant.findMany({
+      where: { conversationId: { in: ids }, leftSeq: null },
+      orderBy: [{ joinedAt: "asc" }, { accountId: "asc" }],
+      include: {
+        account: {
+          select: {
+            username: true,
+            state: true,
+            profile: { select: { displayName: true, avatarMediaId: true } },
+          },
+        },
+      },
+    });
+    return (chat) =>
+      chat.isGroup
+        ? {
+            title: chat.title,
+            avatarMediaId: chat.avatarMediaId,
+            adminId: chat.adminId,
+            left: chat.leftSeq !== null,
+            members: rows
+              .filter((row) => row.conversationId === chat.id)
+              .map((row) => ({
+                ...toSender(row.accountId, row.account),
+                // Кӣ дидааст (014-AC9). Барои касе, ки баромад, хабари нав нест.
+                seenSeq: chat.leftSeq === null ? row.seenSeq : 0,
+                joinedAt: row.joinedAt,
+              })),
+          }
+        : null;
+  }
+
+  // Сатрҳои рӯйхат: ҳамсуҳбат ё гурӯҳ, паёми охирин, ҳолати фаъолият.
   async function toChats(viewerId, chats) {
     if (!chats.length) return [];
-    const ids = chats.map((chat) => chat.otherId);
-    const [people, last, presence] = await Promise.all([
+    const ids = chats.map((chat) => chat.otherId).filter(Boolean);
+    const [people, last, presence, group] = await Promise.all([
       db.account.findMany({
         where: { id: { in: ids } },
         select: {
@@ -53,13 +112,15 @@ export function createConversationService(db, { online = () => false } = {}) {
       }),
       db.message.findMany({
         where: { seq: { in: chats.map((c) => c.lastSeq).filter(Boolean) } },
-        include: { media: true },
+        include: { media: true, sender: messageInclude.sender },
       }),
       readPresence(db, viewerId, chats, online),
+      readMembers(chats),
     ]);
+    const event = await readEvents(db, last);
     return chats.map((chat) => {
       const account = people.find((row) => row.id === chat.otherId);
-      const person = toSender(chat.otherId, account);
+      const person = chat.isGroup ? null : toSender(chat.otherId, account);
       const message = last.find((row) => row.seq === chat.lastSeq);
       return {
         id: chat.id,
@@ -72,13 +133,19 @@ export function createConversationService(db, { online = () => false } = {}) {
           !chat.pending &&
           !chat.blocked &&
           !chat.blockedByOther &&
-          !person.deleted,
+          (chat.isGroup ? chat.leftSeq === null : !person.deleted),
         canVoice: canVoice(chat),
         // Касе, ки маро бастааст, аксашро нишон намедиҳад.
         other:
           chat.blockedByOther && !person.deleted
             ? { ...person, avatarMediaId: null }
             : person,
+        group: group(chat),
+        // Танҳо барои худи бинанда (013-AC5)
+        pinned: Boolean(chat.pinnedAt),
+        archived: Boolean(chat.archivedAt),
+        mutedUntil: chat.mutedUntil > now() ? chat.mutedUntil : null,
+        theme: chat.theme,
         follows: chat.follows,
         followedBy: chat.followedBy,
         unread: chat.unread,
@@ -91,8 +158,10 @@ export function createConversationService(db, { online = () => false } = {}) {
               id: message.id,
               seq: message.seq,
               senderId: message.senderId,
+              sender: toSender(message.senderId, message.sender),
               content: contentOf(message),
               body: message.body,
+              event: event(message),
               createdAt: message.createdAt,
             }
           : null,
@@ -123,14 +192,34 @@ export function createConversationService(db, { online = () => false } = {}) {
     };
   };
 
+  const update = (tx, id, viewerId, data) =>
+    tx.conversationParticipant.update({
+      where: {
+        conversationId_accountId: { conversationId: id, accountId: viewerId },
+      },
+      data,
+    });
+
   return {
     requireChat,
+    describe: toChats,
     async list(viewerId, { folder = "chats", cursor }) {
       if (!FOLDERS.includes(folder)) throw invalid("folder");
       const before = readSeq(cursor, "cursor");
-      const name = folder.toUpperCase();
+      const inThis = inFolder(folder);
+      // Чатҳои маҳкам танҳо болои саҳифаи аввал меоянд (013-AC1).
+      const pinned =
+        folder === "chats" && before === null
+          ? await readChats(db, viewerId, {
+              where: Prisma.sql`${inThis} AND x."pinnedAt" IS NOT NULL`,
+            })
+          : [];
       const rows = await readChats(db, viewerId, {
-        where: Prisma.sql`x."folder" = ${name} AND x."lastSeq" IS NOT NULL ${
+        where: Prisma.sql`${inThis} ${
+          folder === "chats"
+            ? Prisma.sql`AND x."pinnedAt" IS NULL`
+            : Prisma.empty
+        } ${
           before === null
             ? Prisma.empty
             : Prisma.sql`AND x."lastSeq" < ${before}`
@@ -138,15 +227,15 @@ export function createConversationService(db, { online = () => false } = {}) {
         limit: PAGE + 1,
       });
       const shown = rows.slice(0, PAGE);
-      const requests = await readChats(db, viewerId, {
-        where: Prisma.sql`x."folder" <> 'CHATS' AND x."lastSeq" IS NOT NULL`,
+      const aside = await readChats(db, viewerId, {
+        where: Prisma.sql`(x."folder" <> 'CHATS' OR x."archivedAt" IS NOT NULL) AND x."lastSeq" IS NOT NULL`,
       });
-      const count = (kind) =>
-        requests.filter((row) => row.folder === kind).length;
+      const count = (kind) => aside.filter((row) => row.folder === kind).length;
       return {
-        conversations: await toChats(viewerId, shown),
+        conversations: await toChats(viewerId, [...pinned, ...shown]),
         requestCount: count("REQUESTS"),
         hiddenCount: count("HIDDEN"),
+        archivedCount: count("CHATS"),
         nextCursor: rows.length > PAGE ? String(shown.at(-1).lastSeq) : null,
       };
     },
@@ -226,7 +315,7 @@ export function createConversationService(db, { online = () => false } = {}) {
       const rows = await db.message.findMany({
         where: {
           conversationId: id,
-          seq: { gt: chat.clearedSeq },
+          seq: seqRange(chat),
           version: { gt: readSeq(since, "since") ?? 0 },
         },
         orderBy: { version: "asc" },
@@ -258,6 +347,49 @@ export function createConversationService(db, { online = () => false } = {}) {
         FILES,
       );
     },
+    // Маҳкам, Mute, бойгонӣ ва мавзӯъ: сутунҳои худи иштирокчӣ, пас дигарон онҳоро намебинанд (013-AC5).
+    async configure(id, viewerId, input) {
+      const { pinned, mute, archived, theme } = input;
+      const data = {};
+      for (const [name, value] of Object.entries({ pinned, archived }))
+        if (value !== undefined && typeof value !== "boolean")
+          throw invalid(name);
+      if (mute !== undefined) {
+        if (mute === null) data.mutedUntil = null;
+        else if (mute === "forever") data.mutedUntil = FOREVER;
+        else if (typeof mute === "string" && Object.hasOwn(MUTES, mute))
+          data.mutedUntil = new Date(now().getTime() + MUTES[mute]);
+        else throw invalid("mute");
+      }
+      if (theme !== undefined) {
+        if (theme !== null && !THEMES.includes(theme)) throw invalid("theme");
+        data.theme = theme;
+      }
+      if (archived !== undefined) {
+        data.archivedAt = archived ? now() : null;
+        if (archived) data.pinnedAt = null;
+      }
+      if (pinned !== undefined && !(pinned && archived))
+        data.pinnedAt = pinned ? now() : null;
+      if (!Object.keys(data).length) throw invalid("conversation");
+      await withTransaction(db, async (tx) => {
+        // Ду маҳкамкунии ҳамзамон пайи ҳам мераванд, вагарна чоруми он мегузарад.
+        await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${viewerId} FOR NO KEY UPDATE`;
+        const chat = await requireChat(id, viewerId, tx);
+        if (chat.folder !== "CHATS" && (pinned || archived)) throw forbidden();
+        if (data.pinnedAt && !chat.pinnedAt) {
+          if (chat.archivedAt && archived === undefined)
+            throw invalid("pinned");
+          const others = await readChats(tx, viewerId, {
+            where: Prisma.sql`${inFolder("chats")} AND x."pinnedAt" IS NOT NULL`,
+          });
+          if (others.length >= MAX_PINNED)
+            throw appError(409, "CHAT_PIN_LIMIT");
+        }
+        await update(tx, id, viewerId, data);
+      });
+      return this.summary(id, viewerId);
+    },
     async accept(id, viewerId) {
       await withTransaction(db, async (tx) => {
         await lockChat(tx, id);
@@ -277,14 +409,9 @@ export function createConversationService(db, { online = () => false } = {}) {
         if (chat.folder !== "CHATS" || !chat.lastSeq) return null;
         await withdrawMessages(tx, viewerId, id);
         if (chat.seenSeq >= chat.lastSeq) return null;
-        await tx.conversationParticipant.update({
-          where: {
-            conversationId_accountId: {
-              conversationId: id,
-              accountId: viewerId,
-            },
-          },
-          data: { seenSeq: chat.lastSeq, deliveredSeq: chat.lastSeq },
+        await update(tx, id, viewerId, {
+          seenSeq: chat.lastSeq,
+          deliveredSeq: chat.lastSeq,
         });
         return { seq: chat.lastSeq, otherId: chat.otherId };
       });
@@ -326,14 +453,10 @@ export function createConversationService(db, { online = () => false } = {}) {
           where: { conversationId: id },
           _max: { seq: true },
         });
-        await tx.conversationParticipant.update({
-          where: {
-            conversationId_accountId: {
-              conversationId: id,
-              accountId: viewerId,
-            },
-          },
-          data: { clearedSeq: _max.seq ?? 0 },
+        await update(tx, id, viewerId, {
+          clearedSeq: _max.seq ?? 0,
+          pinnedAt: null,
+          archivedAt: null,
         });
         await withdrawMessages(tx, viewerId, id);
       });
@@ -346,18 +469,23 @@ export function createConversationService(db, { online = () => false } = {}) {
       if (!q.isWellFormed() || q.includes("\0")) throw invalid("q");
       const text = q.normalize("NFC").trim().replace(/^@/, "");
       const chats = await readChats(db, viewerId, {
-        where: Prisma.sql`x."lastSeq" IS NOT NULL AND search_key(${text}) <> '' AND EXISTS (
+        where: Prisma.sql`x."lastSeq" IS NOT NULL AND search_key(${text}) <> '' AND (
+          strpos(search_key(coalesce(x."title", '')), search_key(${text})) > 0 OR EXISTS (
           SELECT 1 FROM "Account" a LEFT JOIN "Profile" p ON p."accountId" = a."id"
-          WHERE a."id" = x."otherId" AND a."state" = 'ACTIVE' AND (
+          WHERE (a."id" = x."otherId" OR (x."isGroup" AND x."leftSeq" IS NULL AND EXISTS (
+            SELECT 1 FROM "ConversationParticipant" g WHERE g."conversationId" = x."id"
+              AND g."accountId" = a."id" AND g."accountId" <> ${viewerId} AND g."leftSeq" IS NULL)))
+          AND a."state" = 'ACTIVE' AND (
             strpos(search_key(a."username"), search_key(${text})) > 0 OR
-            strpos(search_key(coalesce(p."displayName", '')), search_key(${text})) > 0))`,
+            strpos(search_key(coalesce(p."displayName", '')), search_key(${text})) > 0)))`,
         limit: PAGE,
       });
       const hits = await db.$queryRaw`
         SELECT m."id" FROM "Message" m
         JOIN "ConversationParticipant" me
           ON me."conversationId" = m."conversationId" AND me."accountId" = ${viewerId}
-        WHERE m."unsentAt" IS NULL AND m."seq" > me."clearedSeq" AND (
+        WHERE m."unsentAt" IS NULL AND m."seq" > me."clearedSeq"
+          AND m."seq" <= coalesce(me."leftSeq", 2147483647) AND (
           (search_key(${text}) <> '' AND strpos(search_key(m."body"), search_key(${text})) > 0)
           OR m."body" ILIKE ${`%${literal(text)}%`})
         ORDER BY m."seq" DESC LIMIT ${PAGE}`;
@@ -384,10 +512,14 @@ export function createConversationService(db, { online = () => false } = {}) {
         : [];
       return {
         conversations: await toChats(viewerId, chats),
-        messages: rows.map((row) => ({
-          ...row,
-          other: owners.find((chat) => chat.id === row.conversationId)?.other,
-        })),
+        messages: rows.map((row) => {
+          const chat = owners.find(({ id }) => id === row.conversationId);
+          return {
+            ...row,
+            other: chat?.other ?? null,
+            group: chat?.group ?? null,
+          };
+        }),
       };
     },
     unread: (viewerId) => countUnreadChats(db, viewerId),
