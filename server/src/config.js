@@ -36,9 +36,9 @@ export function loadConfig(env = process.env) {
     origins,
     totpKey: readTotpKey(env.TOTP_KEY),
     iceServers: readIceServers(env.ICE_SERVERS),
-    // Эфири зинда (docs/database-setup.md). Барои намоиш LIVE_MIN_FOLLOWERS-ро кам кардан мумкин аст.
+    // Эфири зинда (docs/database-setup.md). Пешфарз 1 обуначӣ, бо LIVE_MIN_FOLLOWERS зиёд кардан мумкин аст.
     broadcast: {
-      minFollowers: Number(env.LIVE_MIN_FOLLOWERS || 1000),
+      minFollowers: Number(env.LIVE_MIN_FOLLOWERS || 1),
       maxViewers: Number(env.LIVE_MAX_VIEWERS || 50),
       ip: env.LIVE_IP || "127.0.0.1",
       port: Number(env.LIVE_PORT || 40000),
