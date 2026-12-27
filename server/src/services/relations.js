@@ -10,6 +10,8 @@ export const notBlocked = (viewerId) => ({
 // Шарҳе, ки бинанда мебинад ва дар шумора ҳаст: дар интизорӣ ё бо Hidden Words (R-127) танҳо барои нависандааш.
 const shown = (viewerId) => ({
   author: notBlocked(viewerId),
+  // Шарҳи пинҳонкардаи admin ба ҳеҷ кас намоён нест (043-AC8).
+  state: { not: "HIDDEN" },
   OR: [{ state: "VISIBLE", hidden: false }, { authorId: viewerId }],
 });
 // Ҷавоб бо шарҳи асосии худ пинҳон мешавад.

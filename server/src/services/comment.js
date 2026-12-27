@@ -27,6 +27,7 @@ const include = {
 // Шарҳҳое, ки бинанда мебинад. Шарҳи дар интизорӣ ё бо Hidden Words танҳо барои нависанда ва муаллифи пост аст.
 const listed = (post, viewerId) => ({
   author: notBlocked(viewerId),
+  state: { not: "HIDDEN" },
   ...(post.authorId === viewerId
     ? {}
     : {
@@ -82,7 +83,7 @@ async function toComments(db, post, viewerId, rows) {
     replies({
       OR: [
         { state: "VISIBLE", ...(isAuthor ? {} : { hidden: false }) },
-        { authorId: viewerId },
+        { authorId: viewerId, state: { not: "HIDDEN" } },
       ],
     }),
     isAuthor ? replies({ state: "PENDING" }) : [],

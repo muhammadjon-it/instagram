@@ -9,6 +9,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { SESSION_KEY, type Session } from "@/features/auth/session";
+import reasons from "@/features/interactions/messages";
 import type { Media } from "@/features/posts/api";
 import type { FollowStatus } from "@/features/profile/useProfile";
 import { api } from "@/shared/api/client";
@@ -43,10 +44,12 @@ export const KINDS = [
   "INSTANT_SCREENSHOT",
 ] as const;
 export type Kind = (typeof KINDS)[number];
+export type Reason = keyof typeof reasons.tg.reasons;
 
 export type Notification = {
   id: string;
-  kind: Kind;
+  kind: Kind | "CONTENT_REMOVED"; // онро хомӯш кардан мумкин нест, пас дар KINDS нест
+  removed: { kind: string; reason: Reason } | null;
   actor: {
     id: string;
     username: string;

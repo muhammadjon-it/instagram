@@ -132,6 +132,14 @@ export function createNotificationService(db) {
               media: story.media && toMedia(story.media),
             },
             liveId: row.liveId,
+            // targetKey: навъ:ID:сабаб (043-AC8)
+            removed:
+              row.kind === "CONTENT_REMOVED"
+                ? {
+                    kind: row.targetKey.split(":")[0],
+                    reason: row.targetKey.split(":")[2],
+                  }
+                : null,
             available: !row.postId || Boolean(post),
             text:
               post &&

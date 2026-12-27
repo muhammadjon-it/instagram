@@ -28,7 +28,7 @@ export const remixOpen = (viewerId) => ({
 // Ягона қоидаи «кӣ пост ё Reel-ро мебинад». Draft-ро танҳо services/reel.js мекушояд.
 export const viewablePosts = (viewerId) => ({
   AND: [
-    { state: { not: "DRAFT" } },
+    { state: { notIn: ["DRAFT", "HIDDEN"] } },
     remixOpen(viewerId),
     // Trial Reel-ро обуначиён намебинанд, то муаллиф онро ба ҳама кушояд (R-170).
     {

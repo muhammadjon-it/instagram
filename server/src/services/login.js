@@ -104,7 +104,10 @@ export function createLoginService(ctx) {
         include: { profile: true, twoFactor: true },
       });
       // Номи корбар шояд аз рақамҳо иборат ва ба рақами каси дигар монанд бошад: парол соҳибро муайян мекунад.
-      const known = found.filter((one) => canEnter(one, now()));
+      const known = found.filter(
+        // Ҳисоби баста низ паролро месанҷад: сабабро танҳо соҳибаш мефаҳмад (043-AC10).
+        (one) => canEnter(one, now()) || one.state === "BANNED",
+      );
       let row = null;
       for (const one of known.length ? known : [null])
         if (
@@ -120,6 +123,7 @@ export function createLoginService(ctx) {
           ? tooMany("TOO_MANY_ATTEMPTS", blockedFor)
           : appError(401, "INVALID_CREDENTIALS");
       await throttle.reset(key, address);
+      if (row.state === "BANNED") throw appError(403, "ACCOUNT_BANNED");
       const adding = add === true;
       const { others, ended } = await accounts.join(row.id, adding);
       if (row.twoFactor) await throttle.check(factorKey(row.id), address);

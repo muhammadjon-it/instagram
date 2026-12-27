@@ -42,6 +42,8 @@ enum Visibility {
 enum CommentState {
   VISIBLE
   PENDING
+  // Admin пинҳон кард (R-284)
+  HIDDEN
 }
 
 enum ReportKind {
@@ -129,6 +131,7 @@ enum NotificationKind {
   CHAT_EVENT
   SAVE_REMINDER
   COUNTDOWN
+  CONTENT_REMOVED
 }
 
 // LIST: рӯйхати худии муаллиф (R-179)
@@ -174,6 +177,8 @@ enum PublicationState {
   ARCHIVED
   // Файлҳо тайёр, нашр дар publishAt (R-143)
   SCHEDULED
+  // Admin пинҳон кард: барои ҳама, аз ҷумла муаллиф, баста аст (R-284)
+  HIDDEN
 }
 
 // Кӣ шарҳ менависад (R-150). «Ҳеҷ кас» commentsOff аст
@@ -194,6 +199,13 @@ enum AccountState {
   DEACTIVATED
   DELETING
   DELETED
+  // Admin баст (R-284)
+  BANNED
+}
+
+enum AccountRole {
+  USER
+  ADMIN
 }
 
 // username ва email дар база ҳамеша бо ҳарфи хурданд (CHECK дар migration-и signup_sessions)
@@ -235,6 +247,10 @@ model Account {
   hiddenPosts        HiddenPost[]
   reports            Report[]
   state              AccountState              @default(ACTIVE)
+  // ADMIN танҳо бо npm run admin гузошта мешавад (043-AC2)
+  role               AccountRole               @default(USER)
+  adminActions       AdminAction[]             @relation("adminActor")
+  adminDecisions     AdminAction[]             @relation("adminTarget")
   deleteAt           DateTime?
   twoFactor          TwoFactor?
   backupCodes        BackupCode[]
@@ -651,9 +667,44 @@ model Report {
   // Нусхаи паём: баъди Unsend низ мемонад (009-AC33)
   snapshot   Json?
   createdAt  DateTime     @default(now())
+  // Admin қарор кард (R-284)
+  resolvedAt DateTime?
   reporter   Account      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([reporterId, kind, targetId])
+  @@index([kind, targetId])
+  @@index([resolvedAt])
+}
+
+enum AdminActionKind {
+  DISMISS
+  HIDE
+  RESTORE
+  BAN
+  UNBAN
+}
+
+// Журнали қарорҳо. Номҳо нусха мешаванд, то баъди ҳазфи ҳисоб низ хонда шаванд (043-AC13)
+model AdminAction {
+  id          String          @id @default(cuid())
+  kind        AdminActionKind
+  adminId     String?
+  adminName   String
+  accountId   String?
+  accountName String
+  targetKind  ReportKind?
+  targetId    String?
+  reason      ReportReason?
+  // Ҳолати мавод пеш аз пинҳон кардан, барои барқарор кардан
+  before      String?
+  createdAt   DateTime        @default(now())
+  admin       Account?        @relation("adminActor", fields: [adminId], references: [id], onDelete: SetNull)
+  account     Account?        @relation("adminTarget", fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt, id])
+  @@index([accountId])
+  @@index([adminId])
+  @@index([targetKind, targetId])
 }
 
 // targetKey: пост, шарҳ ё холӣ (обуна). Калиди ягона такрорро манъ мекунад.
