@@ -1,4 +1,5 @@
 // Матнҳои ҳар feature зери номи худаш: messages.tg.profile.title
+import admin from "@/features/admin/messages";
 import auth from "@/features/auth/messages";
 import posts from "@/features/posts/messages";
 import extras from "@/features/posts/extraMessages";
@@ -37,6 +38,7 @@ const parts = {
   common,
   errors,
   topics,
+  admin,
   auth,
   posts,
   extras,

@@ -21,6 +21,7 @@ export function toAccount(row, viewerId) {
           email: realEmail(row),
           emailVerified: row.emailVerified,
           phone: row.phone,
+          role: row.role,
           language: row.profile?.language,
           theme: row.profile?.theme,
           timeZone: row.profile?.timeZone ?? null,

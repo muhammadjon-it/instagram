@@ -177,8 +177,17 @@ function Row({
     <>
       <Avatar name={actor.username} mediaId={actor.avatarMediaId} />
       <span className="min-w-0 flex-1 text-sm break-words">
-        <span className="font-semibold">{actor.username}</span>{" "}
-        {t.notifications.text[kind]}
+        {kind === "CONTENT_REMOVED" ? (
+          <>
+            <span className="font-semibold">{t.notifications.removed}</span>
+            {row.removed && `: ${t.interactions.reasons[row.removed.reason]}`}
+          </>
+        ) : (
+          <>
+            <span className="font-semibold">{actor.username}</span>{" "}
+            {t.notifications.text[kind]}
+          </>
+        )}
         {row.text && <span className="line-clamp-2">«{row.text}»</span>}{" "}
         <time
           dateTime={row.createdAt}

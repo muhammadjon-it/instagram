@@ -16,7 +16,11 @@ export function createActivityService(db) {
       if (!Object.hasOwn(KINDS, kind)) throw notFound();
       const { model, owner } = KINDS[kind];
       const rows = await db[model].findMany({
-        where: { [owner]: accountId, ...afterCursor(cursor) },
+        where: {
+          [owner]: accountId,
+          ...(kind === "comments" && { state: { not: "HIDDEN" } }),
+          ...afterCursor(cursor),
+        },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: PAGE + 1,
       });

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { readJson } from "../middleware/readJson.js";
 import { accountRoutes } from "./account.routes.js";
+import { adminRoutes } from "./admin.routes.js";
 import { audioRoutes } from "./audio.routes.js";
 import { authRoutes } from "./auth.routes.js";
 import { businessRoutes, insightsRoutes } from "./business.routes.js";
@@ -57,6 +58,7 @@ apiRoutes.use("/uploads", uploadRoutes);
 apiRoutes.use("/live", liveRoutes);
 apiRoutes.use(readJson);
 
+apiRoutes.use("/admin", adminRoutes);
 apiRoutes.use("/accounts", accountRoutes);
 apiRoutes.use("/profiles", profileRoutes);
 apiRoutes.use("/follows", followRoutes);

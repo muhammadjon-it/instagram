@@ -1,5 +1,6 @@
 export default {
   tg: {
+    removed: "Маводи шумо барои вайрон кардани қоидаҳо пинҳон шуд",
     title: "Огоҳиномаҳо",
     filters: "Бахшҳо",
     all: "Ҳама",
@@ -44,6 +45,7 @@ export default {
     },
   },
   ru: {
+    removed: "Ваша публикация скрыта за нарушение правил",
     title: "Уведомления",
     filters: "Разделы",
     all: "Все",
@@ -88,6 +90,7 @@ export default {
     },
   },
   en: {
+    removed: "Your content was hidden for breaking the rules",
     title: "Notifications",
     filters: "Sections",
     all: "All",

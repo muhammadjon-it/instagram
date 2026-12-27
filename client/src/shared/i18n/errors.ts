@@ -1,6 +1,8 @@
 // Матни хатоҳои сервер. Калид ҳамон messageKey бе "errors." аст.
 export default {
   tg: {
+    accountBanned: "Ҳисоби шумо барои вайрон кардани қоидаҳо баста шудааст",
+    reportResolved: "Ин шикоятро аллакай ҳал карданд",
     liveFollowers: "Барои эфир обуначиён кофӣ нестанд",
     liveActive: "Эфири шумо аллакай меравад",
     liveEnded: "Эфир тамом шуд",
@@ -104,6 +106,8 @@ export default {
       "Барномаи рамз ҳоло дастнорас аст. Рамзи эҳтиётӣ ё Email-ро истифода баред",
   },
   ru: {
+    accountBanned: "Ваш аккаунт заблокирован за нарушение правил",
+    reportResolved: "Эту жалобу уже рассмотрели",
     liveFollowers: "Недостаточно подписчиков для эфира",
     liveActive: "Ваш эфир уже идёт",
     liveEnded: "Эфир завершён",
@@ -205,6 +209,8 @@ export default {
       "Приложение для кодов сейчас недоступно. Используйте резервный код или Email",
   },
   en: {
+    accountBanned: "Your account is banned for breaking the rules",
+    reportResolved: "This report is already resolved",
     liveFollowers: "You do not have enough followers to go live",
     liveActive: "You are already live",
     liveEnded: "The live video has ended",

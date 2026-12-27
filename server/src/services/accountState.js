@@ -10,7 +10,7 @@ export const deletionDate = (now) =>
 // Оё бо ин ҳисоб ҳанӯз ворид шудан мумкин аст?
 export const canEnter = (account, now) =>
   Boolean(account) &&
-  account.state !== "DELETED" &&
+  !["DELETED", "BANNED"].includes(account.state) &&
   !(account.state === "DELETING" && account.deleteAt <= now);
 
 // Сатрро то анҷоми транзаксия қулф мекунад: вуруд, ивази парол ва ҳазф пайи ҳам мераванд.

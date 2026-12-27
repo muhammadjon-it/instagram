@@ -20,6 +20,7 @@ export type Account = {
   email: string | null;
   emailVerified: boolean;
   phone: string | null;
+  role: "USER" | "ADMIN";
   language: Locale;
   theme: Theme;
   // null: минтақаи браузер
