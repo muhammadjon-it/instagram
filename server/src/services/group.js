@@ -50,7 +50,10 @@ async function passAdmin(tx, conversationId, leavingId) {
   const rows = await tx.conversationParticipant.findMany({
     where: { conversationId, leftSeq: null, accountId: { not: leavingId } },
     orderBy: [{ joinedAt: "asc" }, { accountId: "asc" }],
-    select: { accountId: true, account: { select: { state: true } } },
+    select: {
+      accountId: true,
+      account: { select: { state: true, role: true } },
+    },
   });
   const next = rows.find((row) => row.account.state === "ACTIVE") ?? rows[0];
   await tx.conversation.update({

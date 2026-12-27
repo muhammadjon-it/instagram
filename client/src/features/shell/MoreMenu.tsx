@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Archive, Bookmark, ShieldCheck } from "lucide-react";
+import { Archive, Bookmark } from "lucide-react";
 import { useState } from "react";
 import {
   MoreDialogs,
@@ -32,7 +32,7 @@ import { NavItemContent, navItemClass } from "./NavItem";
 
 function MoreContent({ onOpen }: { onOpen: (dialog: MoreDialog) => void }) {
   const t = useT();
-  const { id, role } = useMe();
+  const { id } = useMe();
   const { locale, setLocale } = useLocale();
   // Забон фавран иваз мешавад. Агар сабт нашавад, забони пештара бармегардад.
   const save = useMutation({
@@ -78,14 +78,6 @@ function MoreContent({ onOpen }: { onOpen: (dialog: MoreDialog) => void }) {
           {t.interactions.archiveTitle}
         </SafeLink>
       </MenuItem>
-      {role === "ADMIN" && (
-        <MenuItem asChild>
-          <SafeLink href="/admin">
-            <ShieldCheck className="size-5" aria-hidden="true" />
-            {t.admin.title}
-          </SafeLink>
-        </MenuItem>
-      )}
       <MoreItems onOpen={onOpen} />
     </MenuContent>
   );

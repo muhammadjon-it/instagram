@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import { isAdmin } from "./middleware/admin.js";
 import { liveSessions, sessionId } from "./services/sessions.js";
 import { GRACE } from "./services/presence.js";
 
@@ -30,6 +31,9 @@ export function createLive({
     try {
       const session = await authenticate(socket.request.headers, { db, now });
       if (!session) return next(new Error("UNAUTHENTICATED"));
+      // Чат, занг ва эфир барои admin нест (043-AC17).
+      if (await isAdmin(db, session.accountId))
+        return next(new Error("FORBIDDEN"));
       Object.assign(socket.data, session);
       next();
     } catch (error) {

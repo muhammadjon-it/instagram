@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { readSession } from "@/features/auth/readSession";
 import { SessionProvider } from "@/features/auth/SessionProvider";
+import { AdminPanel } from "@/features/admin/AdminPanel";
 import { AppShell } from "@/features/shell/AppShell";
 import { AppSkeleton } from "@/features/shell/AppSkeleton";
 import { AccountLocaleProvider } from "@/shared/i18n/LocaleProvider";
@@ -21,7 +22,12 @@ async function Gate({ children }: { children: ReactNode }) {
   return (
     <AccountLocaleProvider initial={session.account.language}>
       <SessionProvider session={session}>
-        <AppShell>{children}</AppShell>
+        {/* Admin ғайр аз панел чизе надорад (043-AC17). */}
+        {session.account.role === "ADMIN" ? (
+          <AdminPanel />
+        ) : (
+          <AppShell>{children}</AppShell>
+        )}
       </SessionProvider>
     </AccountLocaleProvider>
   );

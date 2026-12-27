@@ -84,7 +84,7 @@ export function createReelFeed(db, lists) {
       SELECT f."followingId" AS id FROM "Follow" f
         JOIN "Follow" b ON b."followerId" = f."followingId" AND b."followingId" = f."followerId"
           AND b."status" = 'ACCEPTED'
-        JOIN "Account" a ON a."id" = f."followingId" AND a."state" = 'ACTIVE'
+        JOIN "Account" a ON a."id" = f."followingId" AND a."state" = 'ACTIVE' AND a."role" = 'USER'
         WHERE f."followerId" = ${viewerId} AND f."status" = 'ACCEPTED'
     ),
     acts AS (

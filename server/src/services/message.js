@@ -18,6 +18,7 @@ const KINDS = ["message-image", "message-video", "message-voice"];
 const senderSelect = {
   username: true,
   state: true,
+  role: true,
   profile: { select: { displayName: true, avatarMediaId: true } },
 };
 export const messageInclude = {
@@ -179,7 +180,7 @@ export async function openChat(tx, conversationId, viewerId) {
   } else {
     const other = await tx.account.findUnique({
       where: { id: chat.otherId },
-      select: { state: true },
+      select: { state: true, role: true },
     });
     if (!isVisible(other) || chat.blocked || chat.blockedByOther)
       throw forbidden();

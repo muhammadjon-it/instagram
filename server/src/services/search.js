@@ -85,21 +85,21 @@ export function createSearchService(db) {
           (SELECT f."status" FROM "Follow" f
             WHERE f."followerId" = ${viewerId} AND f."followingId" = a."id") AS "followStatus"
         FROM q, "Account" a LEFT JOIN "Profile" p ON p."accountId" = a."id"
-        WHERE a."state" = 'ACTIVE' AND q.key <> '' AND (
+        WHERE a."state" = 'ACTIVE' AND a."role" = 'USER' AND q.key <> '' AND (
           strpos(search_key(a."username"), q.key) > 0 OR
           strpos(search_key(coalesce(p."displayName", '')), q.key) > 0)
       ),
       r AS (
         SELECT m.*,
           (SELECT count(*)::int FROM "Follow" f JOIN "Account" x ON x."id" = f."followerId"
-            WHERE f."followingId" = m."id" AND f."status" = 'ACCEPTED' AND x."state" = 'ACTIVE') AS "followerCount",
+            WHERE f."followingId" = m."id" AND f."status" = 'ACCEPTED' AND x."state" = 'ACTIVE' AND x."role" = 'USER') AS "followerCount",
           -- Дӯстони умумии профили пӯшида танҳо ба обуначии он намоёнанд (R-016).
           CASE WHEN m."id" = ${viewerId} OR (m."visibility" = 'PRIVATE' AND m."followStatus" IS DISTINCT FROM 'ACCEPTED')
             THEN ARRAY[]::text[]
             ELSE ARRAY(SELECT f."username" FROM "Follow" mine
               JOIN "Follow" theirs ON theirs."followerId" = mine."followingId"
                 AND theirs."followingId" = m."id" AND theirs."status" = 'ACCEPTED'
-              JOIN "Account" f ON f."id" = mine."followingId" AND f."state" = 'ACTIVE'
+              JOIN "Account" f ON f."id" = mine."followingId" AND f."state" = 'ACTIVE' AND f."role" = 'USER'
               WHERE mine."followerId" = ${viewerId} AND mine."status" = 'ACCEPTED' AND NOT ${blocked(friend)}
               ORDER BY f."username") END AS friends
         FROM m WHERE NOT ${blocked(own)}

@@ -22,16 +22,16 @@ const readPeople = (db, viewerId, ids) => {
       EXISTS (SELECT 1 FROM "Follow" f WHERE f."followerId" = a."id"
         AND f."followingId" = ${viewerId} AND f."status" = 'ACCEPTED') AS "followsYou",
       (SELECT count(*)::int FROM "Follow" f JOIN "Account" x ON x."id" = f."followerId"
-        WHERE f."followingId" = a."id" AND f."status" = 'ACCEPTED' AND x."state" = 'ACTIVE') AS "followerCount",
+        WHERE f."followingId" = a."id" AND f."status" = 'ACCEPTED' AND x."state" = 'ACTIVE' AND x."role" = 'USER') AS "followerCount",
       CASE WHEN a."visibility" = 'PRIVATE' THEN ARRAY[]::text[]
         ELSE ARRAY(SELECT m."username" FROM "Follow" mine
           JOIN "Follow" theirs ON theirs."followerId" = mine."followingId"
             AND theirs."followingId" = a."id" AND theirs."status" = 'ACCEPTED'
-          JOIN "Account" m ON m."id" = mine."followingId" AND m."state" = 'ACTIVE'
+          JOIN "Account" m ON m."id" = mine."followingId" AND m."state" = 'ACTIVE' AND m."role" = 'USER'
           WHERE mine."followerId" = ${viewerId} AND mine."status" = 'ACCEPTED'
           ORDER BY m."username") END AS mutuals
     FROM "Account" a LEFT JOIN "Profile" p ON p."accountId" = a."id"
-    WHERE a."state" = 'ACTIVE' AND a."id" <> ${viewerId}
+    WHERE a."state" = 'ACTIVE' AND a."role" = 'USER' AND a."id" <> ${viewerId}
       ${ids ? Prisma.sql`AND a."id" = ANY(${ids})` : Prisma.empty}
       AND NOT EXISTS (SELECT 1 FROM "Follow" f WHERE f."followerId" = ${viewerId} AND f."followingId" = a."id")
       AND NOT EXISTS (SELECT 1 FROM "SuggestionBlock" s WHERE s."ownerId" = ${viewerId} AND s."targetId" = a."id")

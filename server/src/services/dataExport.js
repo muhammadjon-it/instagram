@@ -123,7 +123,9 @@ async function readData(db, accountId) {
       include: {
         media: files,
         elements: {
-          include: { account: { select: { username: true, state: true } } },
+          include: {
+            account: { select: { username: true, state: true, role: true } },
+          },
         },
       },
       ...order,

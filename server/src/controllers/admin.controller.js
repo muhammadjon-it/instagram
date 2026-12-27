@@ -5,6 +5,8 @@ import { createAdminUsers } from "../services/adminUsers.js";
 import { ok } from "../utils/respond.js";
 import { sendFile } from "./media.controller.js";
 
+export const setLanguage = async (ctx) =>
+  ok(await createAdminUsers(ctx).setLanguage(ctx.actorId, ctx.body.language));
 export const getStats = async (ctx) =>
   ok(await createAdminReports(ctx).stats(ctx.actorId));
 export const getReports = async (ctx) =>

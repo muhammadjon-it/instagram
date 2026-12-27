@@ -10,7 +10,8 @@ import {
 import type { Reason } from "@/features/notifications/useNotifications";
 import { api } from "@/shared/api/client";
 import { errorText } from "@/shared/i18n/errorText";
-import { useT } from "@/shared/i18n/LocaleProvider";
+import type { Locale } from "@/shared/i18n/locale";
+import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
 import { showToast } from "@/shared/ui/toast";
 
 export type { Reason };
@@ -161,6 +162,24 @@ export const useActions = () =>
     getNextPageParam: (page) => page.nextCursor,
     staleTime: 0,
   });
+
+// Забон фавран иваз мешавад. Агар сабт нашавад, забони пештара бармегардад.
+export function useSaveLanguage() {
+  const t = useT();
+  const { locale, setLocale } = useLocale();
+  return useMutation({
+    mutationFn: (language: Locale) =>
+      api("/admin/language", { method: "PATCH", body: { language } }),
+    onMutate(language) {
+      setLocale(language);
+      return locale;
+    },
+    onError(error, _language, previous) {
+      if (previous) setLocale(previous);
+      showToast(errorText(t, error), "error");
+    },
+  });
+}
 
 type Input =
   | { action: Decision; target: Target; reason?: Reason }
