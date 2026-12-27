@@ -9,6 +9,7 @@ import {
   getUsers,
   readReportedMedia,
   readReportedPoster,
+  setLanguage,
   unbanAccount,
 } from "../controllers/admin.controller.js";
 import { requireAdmin } from "../middleware/admin.js";
@@ -18,6 +19,7 @@ export const adminRoutes = Router();
 
 adminRoutes.use(requireAdmin);
 
+adminRoutes.patch("/language", handle(setLanguage));
 adminRoutes.get("/stats", handle(getStats));
 adminRoutes.get("/reports", handle(getReports));
 adminRoutes.get("/reports/:kind/:targetId", handle(getReport));

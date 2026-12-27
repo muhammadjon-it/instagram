@@ -56,6 +56,42 @@ test("[043-AC1] a common user has no Admin item and no page", async ({
   );
 });
 
+test("[043-AC17] the admin logs in with the form, sees only the panel and is not found by others", async ({
+  page,
+}) => {
+  const admin = await addAccount("boss", { role: "ADMIN" });
+  const other = await addAccount("other");
+  await page.goto("/login");
+  await page.getByLabel(/Username, phone or email/).fill(admin.username);
+  await page.getByLabel("Password", { exact: true }).fill("sanjish-2026");
+  await page.keyboard.press("Enter");
+  const title = page.getByRole("heading", { name: "Admin panel" });
+  await expect(title).toBeVisible();
+  // Ҳар суроғаи дигар низ танҳо панел аст, меню ва Create нестанд.
+  for (const path of ["/reels", "/direct", `/${other.username}`, "/admin"]) {
+    await page.goto(path);
+    await expect(title).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Create" })).toHaveCount(0);
+  }
+  await page.getByLabel("Language").selectOption("ru");
+  await expect(
+    page.getByRole("heading", { name: "Панель админа" }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Выйти" }).click();
+  await expect(page).toHaveURL(/login/);
+
+  await signIn(page, other.username);
+  await page.goto(`/${admin.username}`);
+  await expect(
+    page.locator("main").getByText(/available|not found/i),
+  ).toBeVisible();
+  await expect(page.getByText(admin.username)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Follow" })).toHaveCount(0);
+  await shot(page, "043-AC17-stranger");
+});
+
 test("[043-AC3] [043-AC4] [043-AC8] [043-AC14] the admin sees the picture and hides it, the next report opens", async ({
   page,
 }) => {

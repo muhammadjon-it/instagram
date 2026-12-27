@@ -10,7 +10,6 @@ import { useT } from "@/shared/i18n/LocaleProvider";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { SafeLink } from "@/shared/ui/SafeLink";
 import { useDecide, useUsers, type User } from "./api";
 import { ReasonDialog } from "./ReasonDialog";
 import { Badge } from "./ReportView";
@@ -115,16 +114,13 @@ function Row({
   const isBanned = user.state === "BANNED";
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-0">
-      <SafeLink
-        href={`/${user.username}`}
-        className="flex min-w-0 flex-1 basis-52 items-center gap-3 rounded-lg"
-      >
+      <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
         <Avatar name={user.username} mediaId={user.avatarMediaId} />
         <span className="min-w-0 text-sm">
           <span className="block truncate font-semibold">{user.username}</span>
           <span className="block truncate text-muted">{user.displayName}</span>
         </span>
-      </SafeLink>
+      </div>
       <span className="flex items-center gap-4 text-sm text-muted">
         <span>
           <b className="text-ink">{user.posts}</b> {t.admin.posts}

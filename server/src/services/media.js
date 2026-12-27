@@ -45,6 +45,7 @@ async function openMedia(db, id, viewerId) {
       owner: {
         select: {
           state: true,
+          role: true,
           profile: { select: { avatarMediaId: true } },
           restrictions: {
             where: { targetId: viewerId, blocked: true },

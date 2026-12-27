@@ -84,7 +84,7 @@ export function createShareService(db, options) {
               JOIN "ConversationParticipant" o ON o."conversationId" = c."id" AND o."accountId" = a."id"
               WHERE m."seq" > mine."clearedSeq" AND m."unsentAt" IS NULL) AS "last"
           FROM "Account" a LEFT JOIN "Profile" p ON p."accountId" = a."id"
-          WHERE a."state" = 'ACTIVE' AND a."id" <> ${viewerId}
+          WHERE a."state" = 'ACTIVE' AND a."role" = 'USER' AND a."id" <> ${viewerId}
             AND NOT EXISTS (SELECT 1 FROM "Restriction" r WHERE r."blocked" AND (
               (r."ownerId" = ${viewerId} AND r."targetId" = a."id") OR
               (r."targetId" = ${viewerId} AND r."ownerId" = a."id")))

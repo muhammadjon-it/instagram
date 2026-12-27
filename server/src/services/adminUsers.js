@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { invalid } from "../utils/errors.js";
 import { toPerson } from "./adminContent.js";
+import { LANGUAGES } from "./authRules.js";
 import { afterCursor, toCursor } from "./cursor.js";
 
 const PAGE = 30;
@@ -59,6 +60,13 @@ export function createAdminUsers({ db }) {
         nextCursor:
           rows.length > PAGE ? toCursor(page.at(-1), page.at(-1).id) : null,
       };
+    },
+
+    // Забони панел. Дигар танзимоти профил барои admin нест (043-AC17).
+    async setLanguage(accountId, language) {
+      if (!LANGUAGES.includes(language)) throw invalid("language");
+      await db.profile.update({ where: { accountId }, data: { language } });
+      return { language };
     },
 
     async actions(cursor) {

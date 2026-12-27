@@ -4,13 +4,16 @@
 
 ## Ҳуқуқ
 
-- `Account.role`: `USER` ё `ADMIN`. Admin танҳо бо `npm run admin -- <ном>` таъйин мешавад, бо `--remove` гирифта мешавад, бо `--render` дар базаи Render.
-- Сервер нақшро дар ҳар дархости `/api/admin/*` аз база мехонад, дигарон 403 мегиранд. `/admin` барои онҳо «ёфт нашуд» аст, банди More намоён нест.
+- Як ҳисоби алоҳида бо номи `admin`, `role = ADMIN`. `npm run admin` онро месозад ё паролашро иваз мекунад ва ҳамаи admin-ҳои дигарро корбари оддӣ мекунад. `npm run admin -- --render` ҳамонро дар базаи Render мекунад.
+- Admin барои ҳама ноаён аст: `visibleAccount` ва `isVisible` (`services/accountState.js`) `role = USER` мехоҳанд. Дар select-и нав барои `isVisible` ҳам `state` ва ҳам `role` лозим аст, дар SQL-и хом низ.
+- Ғайр аз панел чизе надорад: `keepAdminOut` ҳамаи API-и дигарро бо 403 мебандад (танҳо `GET /media` кушода аст), Socket.IO ҳам баста аст, ва дар ҳар суроға танҳо панел мебарояд.
+- Сервер нақшро дар ҳар дархости `/api/admin/*` аз база мехонад, дигарон 403 мегиранд. `/admin` барои онҳо «ёфт нашуд» аст.
 
 ## API
 
 | Суроға                                               | Кор                                       |
 | ---------------------------------------------------- | ----------------------------------------- |
+| `PATCH /api/admin/language`                          | забони панел                              |
 | `GET /api/admin/stats`                               | рақамҳо ва шикоятҳои 7 рӯз                |
 | `GET /api/admin/reports?status=&type=&reason=&page=` | шикоятҳо, ҳар мавод як сатр               |
 | `GET`, `POST /api/admin/reports/:kind/:targetId`     | мавод; қарор `DISMISS`, `HIDE`, `RESTORE` |

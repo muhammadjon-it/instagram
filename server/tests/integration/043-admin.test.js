@@ -1,6 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { verifyPassword } from "../../src/services/password.js";
 import { testDatabaseUrl } from "../helpers/env.js";
 import { DAY, startStories } from "../helpers/stories.js";
 
@@ -61,16 +62,8 @@ test("[043-AC1] only an active admin reaches the admin API", async () => {
 
 test("[043-AC1] the own account shows the role, a stranger does not see it", async () => {
   const { admin, one } = await world();
-  assert.equal(
-    (await w.ok(admin, "GET", `/accounts/${admin}`)).account?.role ??
-      (await w.ok(admin, "GET", `/accounts/${admin}`)).role,
-    "ADMIN",
-  );
-  assert.ok(
-    !JSON.stringify(await w.ok(one, "GET", `/accounts/${admin}`)).includes(
-      "ADMIN",
-    ),
-  );
+  assert.equal((await w.ok(admin, "GET", "/auth/me")).account.role, "ADMIN");
+  assert.equal(await w.status(one, "GET", `/accounts/${admin}`), 404);
 });
 
 test("[043-AC3] reports of one post are one row, the most reported is first", async () => {
@@ -372,40 +365,99 @@ test("[043-AC15] the user search shows the state and the reports, never the emai
   assert.ok(!text.includes(email) && !text.includes("900000043"));
 });
 
-test("[043-AC2] only the terminal command makes and removes an admin", async () => {
-  const [person] = await w.people("chosen");
-  const { username } = await w.s.db.account.findUnique({
-    where: { id: person },
-  });
+test("[043-AC2] the terminal command makes one separate admin and changes the password", async () => {
+  const { admin: old } = await world();
   // Фармон танҳо базаи санҷиширо мебинад.
-  const run = (...args) =>
+  const run = (input, ...args) =>
     spawnSync(process.execPath, ["prisma/admin.mjs", ...args], {
       env: { ...process.env, LOCAL_DATABASE_URL: testDatabaseUrl() },
       encoding: "utf8",
+      input,
     }).status;
-  const role = async () =>
-    (await w.s.db.account.findUnique({ where: { id: person } })).role;
+  const read = () =>
+    w.s.db.account.findUnique({
+      where: { username: "admin" },
+      include: { sessions: true },
+    });
 
-  assert.equal(await role(), "USER");
-  assert.equal(run(username.toUpperCase()), 0);
-  assert.equal(await role(), "ADMIN");
-  assert.equal(run(username, "--remove"), 0);
-  assert.equal(await role(), "USER");
-  assert.deepEqual(
-    [run(), run("nobody_here"), run(username, "--x")],
-    [1, 1, 1],
-  );
+  assert.equal(run("short\nshort\n"), 1);
+  assert.equal(run("first-pass-1\nother-pass-1\n"), 1);
+  assert.equal(run("first-pass-1\nfirst-pass-1\n", "someone"), 1);
+  assert.equal(await read(), null);
 
-  // Аккаунти санҷишӣ: паролаш дар GitHub кушода аст.
-  const demo = await w.s.db.account.create({
-    data: {
-      id: `demo_${person}`,
-      username: `d_${username}`,
-      email: `d_${username}@example.test`,
-      passwordHash: "x",
-    },
+  assert.equal(run("first-pass-1\nfirst-pass-1\n"), 0);
+  const made = await read();
+  assert.equal(made.role, "ADMIN");
+  assert.ok(await verifyPassword("first-pass-1", made.passwordHash));
+  // Admin-и пештара корбари оддӣ мешавад.
+  const before = await w.s.db.account.findUnique({ where: { id: old } });
+  assert.equal(before.role, "USER");
+
+  await w.s.db.session.create({
+    data: { tokenHash: "admin-old", accountId: made.id },
   });
-  assert.equal(run(demo.username), 1);
-  const after = await w.s.db.account.findUnique({ where: { id: demo.id } });
-  assert.equal(after.role, "USER");
+  assert.equal(run("second-pass-2\nsecond-pass-2\n"), 0);
+  const changed = await read();
+  assert.equal(changed.id, made.id);
+  assert.equal(changed.sessions.length, 0);
+  assert.ok(!(await verifyPassword("first-pass-1", changed.passwordHash)));
+  assert.ok(await verifyPassword("second-pass-2", changed.passwordHash));
+});
+
+test("[043-AC17] nobody can find, follow or write to the admin", async () => {
+  const { admin, one } = await world();
+  const { username } = await w.s.db.account.findUnique({
+    where: { id: admin },
+  });
+  for (const url of [
+    `/accounts/${admin}`,
+    `/profiles/${admin}`,
+    `/profiles/${admin}/content/posts`,
+  ])
+    assert.ok([403, 404].includes(await w.status(one, "GET", url)), url);
+  for (const [url, body] of [
+    ["/follows", { followingId: admin }],
+    ["/conversations", { accountId: admin }],
+  ]) {
+    const status = await w.status(one, "POST", url, body);
+    assert.ok([403, 404].includes(status), `${url} ${status}`);
+  }
+  for (const url of [
+    `/search?q=${username}`,
+    "/recommendations/accounts",
+    `/shares/people?q=${username}`,
+  ]) {
+    const { status, body } = await w.call(one, "GET", url);
+    assert.equal(status, 200, url);
+    assert.ok(!JSON.stringify(body ?? "").includes(admin), url);
+  }
+});
+
+test("[043-AC17] the admin has only the panel: no posts, stories, comments or messages", async () => {
+  const { admin, author } = await world();
+  const post = await w.post(author);
+  for (const [method, url] of [
+    ["POST", "/posts"],
+    ["POST", "/reels"],
+    ["POST", "/stories"],
+    ["POST", "/comments"],
+    ["POST", "/likes"],
+    ["POST", "/follows"],
+    ["POST", "/messages"],
+    ["POST", "/notes"],
+    ["POST", "/uploads/init"],
+    ["POST", "/live"],
+    ["PATCH", `/profiles/${admin}`],
+    ["GET", "/feed"],
+    ["GET", `/posts/${post.id}`],
+    ["GET", "/Conversations"],
+  ])
+    assert.equal(
+      await w.status(admin, method, url, method === "GET" ? undefined : {}),
+      403,
+      url,
+    );
+  await w.ok(admin, "PATCH", "/admin/language", { language: "ru" });
+  const me = await w.ok(admin, "GET", "/auth/me");
+  assert.equal(me.account.language, "ru");
 });

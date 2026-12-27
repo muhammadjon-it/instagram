@@ -22,7 +22,7 @@ export function createFollowService(db) {
       return withTransaction(db, async (tx) => {
         // То анҷоми обуна намоёнӣ ва Block-и ҳисоб иваз намешаванд, вагарна дархост дар Public мемонд.
         const [target] =
-          await tx.$queryRaw`SELECT "visibility"::text AS "visibility", "state"::text AS "state" FROM "Account" WHERE "id" = ${followingId} FOR SHARE`;
+          await tx.$queryRaw`SELECT "visibility"::text AS "visibility", "state"::text AS "state", "role"::text AS "role" FROM "Account" WHERE "id" = ${followingId} FOR SHARE`;
         if (!isVisible(target)) throw notFound();
         const block = await blocksBetween(tx, followerId, followingId);
         if (block.byOther) throw notFound();

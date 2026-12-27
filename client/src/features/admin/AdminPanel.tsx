@@ -1,15 +1,18 @@
 "use client";
 
 import { cn } from "cn";
-import { ShieldCheck } from "lucide-react";
-import { notFound } from "next/navigation";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { useMe } from "@/features/auth/session";
+import { useLogout } from "@/features/auth/session";
 import { formatCount } from "@/features/profile/format";
 import { dayAndMonth } from "@/shared/i18n/dates";
+import { localeNames } from "@/shared/i18n/LanguageSelect";
 import { useLocale, useT } from "@/shared/i18n/LocaleProvider";
+import { locales, type Locale } from "@/shared/i18n/locale";
+import { Button } from "@/shared/ui/button";
+import { Select } from "@/shared/ui/select";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { useStats } from "./api";
+import { useSaveLanguage, useStats } from "./api";
 import { Journal } from "./Journal";
 import { Reports } from "./Reports";
 import { Users } from "./Users";
@@ -17,16 +20,14 @@ import { Users } from "./Users";
 const TABS = ["reports", "users", "journal"] as const;
 const VIEWS = { reports: Reports, users: Users, journal: Journal };
 
-// Панели admin, суроға /admin (R-284). Ҳуқуқро сервер месанҷад, ин ҷо танҳо саҳифа пинҳон аст.
+// Ягона саҳифаи admin (R-284). Ҳуқуқро сервер месанҷад.
 export function AdminPanel() {
   const t = useT();
-  const { role } = useMe();
   const [tab, setTab] = useState<(typeof TABS)[number]>("reports");
-  if (role !== "ADMIN") notFound();
   const View = VIEWS[tab];
   return (
     // Дар телефон маводи кушода ҷойи омор ва рӯйхатро мегирад.
-    <div className="group/admin mx-auto w-full max-w-[1240px] px-4 pt-4 pb-10 md:px-8 md:pt-8">
+    <main className="group/admin mx-auto w-full max-w-[1240px] px-4 pt-4 pb-10 md:px-8 md:pt-8">
       <header className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         <h1 className="flex items-center gap-3 text-xl font-bold md:text-2xl">
           <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-white">
@@ -37,7 +38,7 @@ export function AdminPanel() {
         <div
           role="group"
           aria-label={t.admin.sections}
-          className="flex rounded-xl bg-surface p-1 max-md:w-full md:ml-auto"
+          className="flex rounded-xl bg-surface p-1 max-md:order-1 max-md:w-full md:ml-auto"
         >
           {TABS.map((name) => (
             <button
@@ -54,9 +55,43 @@ export function AdminPanel() {
             </button>
           ))}
         </div>
+        <Tools />
       </header>
       <Numbers />
       <View />
+    </main>
+  );
+}
+
+function Tools() {
+  const t = useT();
+  const { locale } = useLocale();
+  const save = useSaveLanguage();
+  const logout = useLogout();
+  return (
+    <div className="flex items-center gap-1 max-md:ml-auto">
+      <Select
+        aria-label={t.common.language}
+        value={locale}
+        onChange={(event) => save.mutate(event.target.value as Locale)}
+        className="border-transparent text-sm text-muted"
+      >
+        {locales.map((value) => (
+          <option key={value} value={value} lang={value}>
+            {localeNames[value]}
+          </option>
+        ))}
+      </Select>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t.auth.logout}
+        title={t.auth.logout}
+        disabled={logout.isPending || logout.isSuccess}
+        onClick={() => logout.mutate({ all: false })}
+      >
+        <LogOut className="size-5" aria-hidden="true" />
+      </Button>
     </div>
   );
 }

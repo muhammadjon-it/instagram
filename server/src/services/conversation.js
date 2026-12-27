@@ -98,6 +98,7 @@ export function createConversationService(
           select: {
             username: true,
             state: true,
+            role: true,
             profile: { select: { displayName: true, avatarMediaId: true } },
           },
         },
@@ -138,6 +139,7 @@ export function createConversationService(
           id: true,
           username: true,
           state: true,
+          role: true,
           profile: { select: { displayName: true, avatarMediaId: true } },
         },
       }),
@@ -306,7 +308,7 @@ export function createConversationService(
         if (check) {
           const other = await tx.account.findUnique({
             where: { id: accountId },
-            select: { state: true },
+            select: { state: true, role: true },
           });
           const block = await blocksBetween(tx, viewerId, accountId);
           if (!isVisible(other) || block.byViewer || block.byOther)
@@ -550,7 +552,7 @@ export function createConversationService(
           WHERE (a."id" = x."otherId" OR (x."isGroup" AND NOT x."isChannel" AND x."leftSeq" IS NULL AND EXISTS (
             SELECT 1 FROM "ConversationParticipant" g WHERE g."conversationId" = x."id"
               AND g."accountId" = a."id" AND g."accountId" <> ${viewerId} AND g."leftSeq" IS NULL)))
-          AND a."state" = 'ACTIVE' AND (
+          AND a."state" = 'ACTIVE' AND a."role" = 'USER' AND (
             strpos(search_key(a."username"), search_key(${text})) > 0 OR
             strpos(search_key(coalesce(p."displayName", '')), search_key(${text})) > 0)))`,
         limit: PAGE,

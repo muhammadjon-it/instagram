@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
+import { keepAdminOut } from "../middleware/admin.js";
 import { readJson } from "../middleware/readJson.js";
 import { accountRoutes } from "./account.routes.js";
 import { adminRoutes } from "./admin.routes.js";
@@ -53,6 +54,7 @@ export const apiRoutes = Router();
 // Route-и бе вуруд (масалан сабти ном) бояд болои ин сатр истад. Ҳама чизи поён сессия мехоҳад.
 apiRoutes.use("/auth", authRoutes);
 apiRoutes.use(requireAuth);
+apiRoutes.use(keepAdminOut);
 
 apiRoutes.use("/uploads", uploadRoutes);
 apiRoutes.use("/live", liveRoutes);

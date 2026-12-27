@@ -43,8 +43,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     "username" in params ||
     /^\/(settings|accounts|archive\/stories|explore)(\/|$)/.test(pathname);
   const isHome = pathname === "/";
-  // Панели admin дар компютер рӯйхат ва маводро паҳлӯи ҳам нишон медиҳад (043-AC16).
-  const isAdmin = /^\/admin(\/|$)/.test(pathname);
   // Direct тамоми экранро мегирад: рӯйхат ва чат. Дар телефон чати кушода меню надорад.
   const isDirect = /^\/direct(\/|$)/.test(pathname);
   const isChat = pathname.startsWith("/direct/t/");
@@ -71,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             "w-full min-w-0",
             isDirect
               ? "md:border-l md:border-line"
-              : isReels || isAdmin
+              : isReels
                 ? "max-w-none"
                 : isWide
                   ? "max-w-[1064px]"
@@ -84,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {isHome && <RightPanel />}
       </div>
       {!isChat && <BottomMenu dark={isReels} />}
-      {!isAdmin && <MessagesDock />}
+      <MessagesDock />
       <NotificationsPanel />
       <CreateDialog />
       <CreateReel />

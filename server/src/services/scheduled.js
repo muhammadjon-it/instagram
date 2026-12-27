@@ -120,7 +120,7 @@ export function createScheduledService(
           if (!locked.length) return null;
           const row = await tx.scheduledMessage.findUnique({
             where: { id },
-            include: { sender: { select: { state: true } } },
+            include: { sender: { select: { state: true, role: true } } },
           });
           if (row?.state !== "WAITING" || row.sendAt > now()) return null;
           if (row.sender.state !== "ACTIVE") throw forbidden();

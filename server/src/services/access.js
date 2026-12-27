@@ -63,6 +63,7 @@ export async function canViewAccount(db, ownerId, viewerId) {
     where: { id: ownerId },
     select: {
       state: true,
+      role: true,
       visibility: true,
       followers: {
         where: { followerId: viewerId, status: "ACCEPTED" },

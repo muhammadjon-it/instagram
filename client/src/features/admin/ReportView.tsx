@@ -200,8 +200,7 @@ function Content({ report, onDone }: { report: Report; onDone: () => void }) {
           </section>
         </aside>
       </div>
-      {/* Дар телефон болои менюи поён меистад. */}
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-bg p-3 max-md:bottom-(--nav) max-md:rounded-b-2xl md:px-6">
+      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-line bg-bg p-3 max-md:rounded-b-2xl md:px-6">
         {open && (
           <Button
             variant="secondary"
